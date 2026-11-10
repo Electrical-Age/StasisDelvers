@@ -37,19 +37,51 @@ public final class Launches {
         if (rate > Stasis.rateAt(en.level(), en.blockPosition())) en.setData(StasisRegistry.LAUNCH.get(), new Launch(e.getLevel().getGameTime(), (float) rate));
     }
 
-    /** The entity's rate where the place's is {@code place}: eased from its thrower's while the launch lasts. */
-    public static double rate(Entity en, double place, long now) {
-        if (!en.hasData(StasisRegistry.LAUNCH.get())) return place;
+    /**
+     * The client's own start of each launch it has seen: its game clock can differ from the server's by a few ticks,
+     * and the attachment arrives just after the entity, so it counts the ease from when it first saw the launch
+     * (AdventurAgent 2026-11-10: with the server's tick, thrown things ran at 1x on the client and snapped back).
+     */
+    private static final java.util.Map<Entity, Long> CLIENT_START = new java.util.WeakHashMap<>();
+
+    /** Ticks since the launch on this side, or -1 if the entity has none. */
+    static long age(Entity en, long now) {
+        if (!en.hasData(StasisRegistry.LAUNCH.get())) return -1;
         Launch l = en.getData(StasisRegistry.LAUNCH.get());
-        long age = now - l.tick();
-        if (age < 0 || age >= EASE || l.rate() <= place) return place;
-        return l.rate() + (place - l.rate()) * age / (double) EASE;
+        if (l.tick() == Long.MIN_VALUE) return -1;
+        if (!en.level().isClientSide()) return now - l.tick();
+        Long start = CLIENT_START.get(en);
+        if (start == null) {
+            if (CLIENT_START.size() > 4096) CLIENT_START.clear();
+            CLIENT_START.put(en, start = now);
+        }
+        return now - start;
     }
 
     /** Is the entity still easing out of a launch (so not frozen yet, even in stopped land)? */
     public static boolean easing(Entity en, long now) {
-        if (!en.hasData(StasisRegistry.LAUNCH.get())) return false;
-        long age = now - en.getData(StasisRegistry.LAUNCH.get()).tick();
+        long age = age(en, now);
         return age >= 0 && age < EASE;
+    }
+
+    /**
+     * While easing where the place runs slower than the thrower did: does the entity tick now? The rate goes linearly
+     * from the thrower's to the place's over EASE ticks, and the entity ticks whenever the running sum of those rates
+     * passes a whole number: the same ticks on both sides, counted from each side's start (.8, .6, .4, .2, 0 into
+     * stopped land: ticks 1 and 3). Never at age 0, so it doesn't matter whether a side's first chance is in the tick
+     * it was thrown or the next, nor whether the client saw it a tick late. Null when the launch doesn't apply (over,
+     * or the place is as fast).
+     */
+    public static Boolean ticksNow(Entity en, double place, long now) {
+        long age = age(en, now);
+        if (age < 0 || age >= EASE) return null;
+        double from = en.getData(StasisRegistry.LAUNCH.get()).rate();
+        if (from <= place) return null;
+        double before = 0, sum = 0;
+        for (int i = 0; i <= age; i++) {
+            before = sum;
+            sum += from + (place - from) * (i + 1) / (double) EASE;
+        }
+        return Math.floor(sum + 1e-9) > Math.floor(before + 1e-9);
     }
 }

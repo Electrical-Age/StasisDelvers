@@ -4655,7 +4655,7 @@ public final class StasisGameTests {
             });
             return () -> {
                 double moved = thrown.getX() - a.x;
-                c.check("the thrown snowball flew on a little (eased over 5 ticks: under 5 full ticks' worth)", moved > 0.9 && moved < 2.3, String.format("moved %.2f", moved));
+                c.check("the thrown snowball flew on two ticks' worth (eased over 5 ticks)", moved > 0.9 && moved < 1.1, String.format("moved %.2f", moved));
                 c.check("... and is frozen now", Stasis.isFrozen(thrown));
                 c.check("the loose one never moved", Math.abs(loose.getX() - b.x) < 1e-6, String.format("moved %.3f", loose.getX() - b.x));
             };
