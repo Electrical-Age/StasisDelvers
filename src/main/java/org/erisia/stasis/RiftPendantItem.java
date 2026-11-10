@@ -101,5 +101,6 @@ public class RiftPendantItem extends Item implements IItemEnergyBattery, TimeSui
         int left = (int) Math.ceil(getEnergy(stack) / (4 * stasisDraw(stack)));   // (seconds, worn alone)
         out.accept(net.minecraft.network.chat.Component.translatable("item.stasisdelvers.rift_pendant.tooltip", left / 60, String.format("%02d", left % 60))
             .withStyle(net.minecraft.ChatFormatting.GRAY));
+        out.accept(DelverSuitItem.chargeLine(getEnergy(stack), getEnergyMax(stack)));
     }
 }

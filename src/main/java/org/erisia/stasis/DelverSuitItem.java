@@ -82,5 +82,14 @@ public class DelverSuitItem extends Item implements IItemEnergyBattery, TimeSuit
                                 java.util.function.Consumer<net.minecraft.network.chat.Component> out, net.minecraft.world.item.TooltipFlag flag) {
         if (stack.is(StasisRegistry.DELVER_CHEST.get()))
             out.accept(net.minecraft.network.chat.Component.translatable("item.stasisdelvers.delver_chestplate.tooltip").withStyle(net.minecraft.ChatFormatting.GRAY));
+        out.accept(chargeLine(getEnergy(stack), storage()));
+    }
+
+    /** "Charge: 73% (31.5 of 43.2 kJ)" for any EA-charged suit piece (nero 2026-11-10: no charge showed in a charger). */
+    static net.minecraft.network.chat.Component chargeLine(double energy, double max) {
+        int pct = max > 0 ? (int) Math.floor(100 * Math.min(1, energy / max)) : 0;
+        return net.minecraft.network.chat.Component.translatable("item.stasisdelvers.charge", pct,
+            String.format(java.util.Locale.ROOT, "%.1f", energy / 1000), String.format(java.util.Locale.ROOT, "%.1f", max / 1000))
+            .withStyle(net.minecraft.ChatFormatting.GRAY);
     }
 }
