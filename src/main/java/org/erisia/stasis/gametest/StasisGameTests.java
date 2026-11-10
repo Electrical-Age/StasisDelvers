@@ -680,6 +680,44 @@ public final class StasisGameTests {
                 remove(h, p);
             };
         }));
+        // the suit's countdown counts what drains it (review of 2026-11-09: it divided by the base draw, so in mist, x2, it
+        // said twice the time left): the seconds it shows match the charge over the drain measured
+        CASES.put("suit_countdown_counts_the_drain", new Spec(60, (h, c) -> {
+            var box = new AABB(h.absolutePos(new BlockPos(0, 0, 0))).expandTowards(16, 6, 9);
+            org.erisia.stasis.Pockets.TEST.put(box, new org.erisia.stasis.Pockets.Weather(org.erisia.stasis.Pockets.State.MIST, 0.6f, 1000));
+            c.cleanup.add(() -> org.erisia.stasis.Pockets.TEST.remove(box));
+            ServerPlayer p = survivalPlayer(h, new Vec3(12.5, 1.0, 4.5), true);
+            c.cleanup.add(() -> remove(h, p));
+            wear(p, true, org.erisia.stasis.StasisRegistry.STASIS_HELMET.get(), org.erisia.stasis.StasisRegistry.STASIS_CHEST.get(),
+                org.erisia.stasis.StasisRegistry.STASIS_LEGS.get(), org.erisia.stasis.StasisRegistry.STASIS_BOOTS.get());
+            net.minecraft.world.entity.EquipmentSlot[] slots = {net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+            java.util.function.Supplier<double[]> energy = () -> {
+                double[] e = new double[4];
+                for (int i = 0; i < 4; i++) {
+                    var st = p.getItemBySlot(slots[i]);
+                    e[i] = ((mods.eln.item.electricalinterface.IItemEnergyBattery) st.getItem()).getEnergy(st);
+                }
+                return e;
+            };
+            double[][] at = new double[2][];
+            double[] shown = new double[1];
+            h.runAfterDelay(10, () -> at[0] = energy.get());
+            h.runAfterDelay(50, () -> {
+                at[1] = energy.get();
+                shown[0] = Freezing.suitSecondsLeft(p);
+            });
+            return () -> {
+                c.check("in mist a full stasis suit protects", p.isAlive() && Freezing.ticks(p) == 0, "ticks " + Freezing.ticks(p));
+                double real = Double.MAX_VALUE;
+                for (int i = 0; i < 4; i++) {
+                    double perSecond = (at[0][i] - at[1][i]) / 2.0;
+                    if (perSecond > 0) real = Math.min(real, at[1][i] / perSecond);
+                }
+                c.check("the countdown is the charge over the drain it has (x2 in mist)", Math.abs(shown[0] - real) < 0.06 * real,
+                    String.format("shows %.0f s, the drain gives %.0f s", shown[0], real));
+            };
+        }));
         // Baughn: an empty piece should not be worse than not wearing it (it used to switch the whole suit off, with
         // charge left in the chest piece): a full suit with empty boots works like the three charged pieces
         CASES.put("empty_piece_counts_as_not_worn", new Spec(130, (h, c) -> {
@@ -1435,6 +1473,52 @@ public final class StasisGameTests {
                 c.check("1x draws (1 / the tower's own rate)²", Math.abs(draw[0] - expect) < 0.01 * expect, String.format("%.0f W vs %.0f W", draw[0], expect));
                 c.check("the console reads step 0, 1x asked, 1x running", one[0].get(20) == 0 && one[0].get(21) == 1.0 && one[0].get(22) == 1.0, one[0].subList(20, 23).toString());
                 c.check("the console's slider sets the accelerator", h.getBlockState(new BlockPos(4, 2, 4)).getValue(org.erisia.stasis.TemporalAcceleratorBlock.STEP) == 4);
+            };
+        }, false, true));
+        // the tower's readouts show what its store is charged (review of 2026-11-09: the status line left out the
+        // over-extension penalty and acceleration, and the store was charged each tick rounded up): pushed past its
+        // preferred radius, the store pays exactly the draw the console and the status line show; the console's values
+        // all have names
+        CASES.put("tower_readouts_are_its_charge", new Spec(165, (h, c) -> {
+            var t = tower(h, new BlockPos(3, 1, 4), 0);
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                t.energy().insert((int) (org.erisia.stasis.TowerBlockEntity.storeJ() * 0.9 * 4 / 3), tx);
+                tx.commit();
+            }
+            t.setControls(t.maxRadius(), true);   // (override: no retreat with no input)
+            double[] j = new double[2], expect = new double[1], r = new double[2];
+            long[] gt = new long[1];
+            h.runAfterDelay(120, () -> {
+                j[0] = t.storedJ();
+                r[0] = t.radius();
+                gt[0] = h.getLevel().getGameTime();
+            });
+            String[] status = new String[1];
+            java.util.List<Double>[] v = new java.util.List[1];
+            h.runAfterDelay(160, () -> {
+                // (settled: one draw over the whole span, as many store charges as game ticks)
+                expect[0] = t.drawW(t.radius()) * (h.getLevel().getGameTime() - gt[0]) / 20;
+                j[1] = t.storedJ();
+                r[1] = t.radius();
+                status[0] = t.statusText().getString();
+                v[0] = t.consoleState().v();
+            });
+            return () -> {
+                try {
+                    c.check("pushed to its largest radius and settled there", r[0] == t.maxRadius() && r[1] == r[0] && r[0] > t.designRadius(),
+                        "radius " + r[0] + " -> " + r[1] + " of " + t.maxRadius());
+                    double used = j[0] - j[1];
+                    c.check("the store pays the draw, not more (no rounding up each tick)", Math.abs(used - expect[0]) < 0.005 * expect[0],
+                        String.format("%.1f J used, %.1f J drawn", used, expect[0]));
+                    var m = java.util.regex.Pattern.compile("draw (\\d+) W").matcher(status[0]);
+                    long shown = m.find() ? Long.parseLong(m.group(1)) : -1;
+                    c.check("the status line shows that draw, as the console does", shown == Math.round(t.drawW(r[1])) && shown == Math.round(v[0].get(4)),
+                        status[0] + " / console " + v[0].get(4));
+                    c.check("every console value has a name", org.erisia.stasis.TowerBlockEntity.CONSOLE_NAMES.size() == v[0].size(),
+                        org.erisia.stasis.TowerBlockEntity.CONSOLE_NAMES.size() + " names, " + v[0].size() + " values");
+                } finally {
+                    t.setRemoved();
+                }
             };
         }, false, true));
         // Baughn: booms stretch the running tower's field their way, and the draw follows the volume

@@ -50,12 +50,33 @@ public final class Freezing {
         double creep;
         /** The freeze's progress 0..1 (PlayerRates). */
         float progress;
+        /** The suit's drain multiplier last tick (drainFactor; 1 outside stopped land), for the countdown. */
+        int drain = 1;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
 
     private static State state(ServerPlayer p) {
         return STATES.computeIfAbsent(p.getUUID(), u -> new State());
+    }
+
+    /**
+     * The suit's drain multiplier in stopped land: x3 in a static deep's outer zone, x2 in deep stillness (a drifting
+     * deep, mist, storm mist), times 1 + each missing piece (in a deep) and 1 + each Static feeding on it. The drain and
+     * the countdown both use it (the countdown divided by the base draw alone, so it read 2x to 48x too long exactly
+     * where a statue is nearest: review of 2026-11-09).
+     */
+    static int drainFactor(int zone, boolean deep, int missing, int statics) {
+        return (zone == 1 ? 3 : deep ? 2 : 1) * (1 + missing) * (1 + statics);
+    }
+
+    /**
+     * Seconds of suit charge left at the drain it had last tick (the countdown, bug reports). Before what rift capacitors
+     * take of the surcharge: while they last it reads short, never long.
+     */
+    public static double suitSecondsLeft(ServerPlayer p) {
+        State s = STATES.get(p.getUUID());
+        return Suits.secondsLeft(p, s == null ? 1 : s.drain);
     }
 
     /** Can this player stand in stopped land? Creative/spectator, or a charged suit (Suits, T2b). */
@@ -147,6 +168,7 @@ public final class Freezing {
         // Static (rift fauna) feeds on suit charge: each one within reach adds the suit's own draw again (at most 3); a rift
         // capacitor takes the surcharge like the weather's. Only in stopped land: a field is safety (λ-Nero)
         int statics = stopped && !p.isCreative() && !p.isSpectator() ? RiftStatic.feeding(level, p) : 0;
+        s.drain = stopped ? drainFactor(zone, deep, missing, statics) : 1;
         if (zone == 2 && !grace && !p.isCreative() && !p.isSpectator()) {
             // a rift: nothing protects, a statue in about 3 s (Baughn). No messages for deeps, rifts or eddies: fear of
             // the unknown is part of the theme (Baughn)
@@ -157,7 +179,7 @@ public final class Freezing {
         } else if (held) {
             s.ticks = StasisConfig.freezeTicks - 1;
             suited = true;
-        } else if (stopped && !grace && !(suited = isProtected(p, (zone == 1 ? 3 : deep ? 2 : 1) * (1 + missing) * (1 + statics), true))) {
+        } else if (stopped && !grace && !(suited = isProtected(p, s.drain, true))) {
             s.ticks = eddy ? Math.min(s.ticks + 1, StasisConfig.freezeTicks - 1) : s.ticks + 1;
             // a drifting deep over running spread land holds an unsuited player instead (the switch above)
             if (spreadDeep && SPREAD_DEEP_HOLDS && s.ticks >= StasisConfig.freezeTicks - 1) {
@@ -194,7 +216,7 @@ public final class Freezing {
         }
         if (stopped && !grace && !p.isCreative() && !p.isSpectator() && s.counted % 20 == 0 && !(held && s.quietHold)) {
             if (suited) {
-                double left = Suits.secondsLeft(p);
+                double left = suitSecondsLeft(p);
                 if (left < 120) p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
                     String.format("Suit charge: %d:%02d left", (int) left / 60, (int) left % 60))
                     .withStyle(left < 30 ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.GOLD));

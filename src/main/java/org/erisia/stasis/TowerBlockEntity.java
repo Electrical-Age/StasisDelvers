@@ -479,6 +479,18 @@ public class TowerBlockEntity extends BlockEntity {
     /** Tests: multiply this tower's draw (to empty it quickly). */
     public double testDrawFactor = 1;
 
+    /**
+     * What the store is charged at radius r, W: the draw (drawAt: stretch, over-extension, acceleration) in today's
+     * weather. Every readout shows this (the console, the status line, the structure line); the status line used
+     * drawFor alone, without the over-extension penalty or acceleration (review of 2026-11-09).
+     */
+    public double drawW(double r) {
+        return drawAt(r) * testDrawFactor * weatherFactor();
+    }
+
+    /** The FE owed to the store below one whole FE (memory only): it is charged exactly the draw, not rounded up each tick. */
+    double feOwed;
+
     /** Store in J (Baughn 2026-10-25): the Cost Oriented Batteries in its recipe, whatever its size (StasisConfig.towerStoreJ). */
     public static double storeJ() {
         return StasisConfig.towerStoreJ();
@@ -563,7 +575,7 @@ public class TowerBlockEntity extends BlockEntity {
             faunaPressure = 0;
             storming = false;
         }
-        double perTick = drawAt(r) * testDrawFactor * weatherFactor() / 20.0;
+        double perTick = drawW(r) / 20.0;
         switch (state) {
             case OFF -> {
                 if (storedJ() >= 0.5 * storeMaxJ()) start(sl);
@@ -593,7 +605,12 @@ public class TowerBlockEntity extends BlockEntity {
                 // the further it's pushed (about every 2 s at +25%)
                 double over = effRadius / designRadius() - 1;
                 if (over > 0.01 && sl.getRandom().nextDouble() < 0.1 * over / (MAX_EXPAND - 1)) boltOut(sl);
-                store.take((int) Math.ceil(perTick * FE_PER_J));
+                // (whole FE, the rest carried: rounding up each tick took up to 15 W more than any readout said, so a
+                // supply matched to the shown draw slowly drained the store with no strain showing)
+                feOwed += perTick * FE_PER_J;
+                int fe = (int) feOwed;
+                store.take(fe);
+                feOwed -= fe;
                 netAvg += (in - perTick - netAvg) / 60.0;
                 if (netAvg < -0.02 * perTick) draining = true;
                 else if (netAvg > 0.02 * perTick) draining = false;
@@ -931,7 +948,7 @@ public class TowerBlockEntity extends BlockEntity {
     public static final java.util.List<String> CONSOLE_NAMES = java.util.List.of("state", "stored_J", "max_J", "in_W", "draw_W",
         "weather_factor", "preferred_radius", "min_radius", "max_radius", "target_radius", "radius_now", "goal_radius", "override",
         "target_by_signal", "retreating", "carry_radius", "failing", "locked", "feeding_from_asker", "kJ_fed", "accelerator_step",
-        "accelerator_rate", "field_rate");
+        "accelerator_rate", "field_rate", "suit_J", "suit_max_J", "batteries_J", "feed_reserve");
 
     /** The console's readout (StasisNet.ConsoleState). */
     public StasisNet.ConsoleState consoleState() {
@@ -945,7 +962,7 @@ public class TowerBlockEntity extends BlockEntity {
     public StasisNet.ConsoleState consoleState(@org.jspecify.annotations.Nullable ServerPlayer asker) {
         double r = radius();
         java.util.List<Double> v = java.util.List.of((double) state.ordinal(), storedJ(), storeMaxJ(), inAvgW,
-            drawAt(r) * weatherFactor(), weatherFactor(), designRadius(), minRadius(), maxRadius(), target(),
+            drawW(r), weatherFactor(), designRadius(), minRadius(), maxRadius(), target(),
             state == State.OFF ? 0 : r, goalRadius(), override ? 1.0 : 0.0, signalSet ? 1.0 : 0.0, retreating ? 1.0 : 0.0, carryRadius(),
             failing, locked ? 1.0 : 0.0, asker != null && asker.getUUID().equals(feeder) ? 1.0 : 0.0, fed / 1000);
         int step = level == null ? -1 : TemporalAcceleratorBlock.step(level, worldPosition);
@@ -1003,7 +1020,7 @@ public class TowerBlockEntity extends BlockEntity {
 
     /** What the tower will draw at its target radius (Baughn: known before it's powered), e.g. "4.3 kW". */
     String drawText() {
-        double t = target(), w = drawAt(t) * weatherFactor();
+        double w = drawW(target());
         return w >= 1000 ? String.format("%.1f kW", w / 1000) : String.format("%.0f W", w);
     }
 
@@ -1031,20 +1048,10 @@ public class TowerBlockEntity extends BlockEntity {
             case COLLAPSING -> "COLLAPSING";
         });
         sb.append(String.format(". Store %.0f%% (%.0f of %.0f kJ), draw %.0f W", 100 * stored / Math.max(1, max), stored / 1000,
-            max / 1000, drawFor(r * volumeScale()) * weatherFactor()));
+            max / 1000, drawW(r)));
         // (the draw shows what a deep adds, unexplained: Baughn wants no messages about deeps)
-        sb.append(". ");
+        sb.append(". ").append(structureLine());
         TowerStructure s = structure;
-        sb.append(switch (s.status) {
-            case NONE -> "No mast yet: stack Stasis Tower Poles on the core's top (each widens the field); poles off the mast "
-                + "make booms. Feed power into any face.";
-            case WAITING, BUILDING -> "Building the tower...";
-            case OK -> "Tower: " + (s.layout == null ? "" : "mast " + s.layout.H() + " poles. " + TowerBooms.text(s.layout, StasisConfig.towerBoomStretch))
-                + (s.ladderTop > 0 ? " Ladder to y+" + s.ladderTop + "." : "") + " Draw: " + drawText() + ".";
-            case INVALID -> "Tower layout not allowed: " + s.message;
-            case REFUSED -> "Tower refused: " + s.message;
-            case FAILED -> "Tower could not be built (see the server log).";
-        });
         boolean bad = s.status == TowerStructure.Status.INVALID || s.status == TowerStructure.Status.REFUSED || s.status == TowerStructure.Status.FAILED;
         return net.minecraft.network.chat.Component.literal(sb.toString()).withStyle(bad ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.WHITE);
     }

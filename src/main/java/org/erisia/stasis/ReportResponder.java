@@ -120,7 +120,7 @@ public final class ReportResponder {
         o.addProperty("player_rate", PlayerRates.rate(sp));
         o.addProperty("player_rate_sent", PlayerRates.sent(sp));
         o.addProperty("suit_problem", Suits.problem(sp));
-        double left = Suits.secondsLeft(sp);
+        double left = Freezing.suitSecondsLeft(sp);
         o.addProperty("suit_seconds_left", left == Double.MAX_VALUE ? -1 : left);
         o.addProperty("running_steady", Stasis.isRunningSteady(level, p));
         o.addProperty("running", Stasis.isRunning(level, p));

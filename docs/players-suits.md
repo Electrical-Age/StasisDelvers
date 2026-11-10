@@ -14,8 +14,12 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
      weather (drifting deep, storm mist) is over them. No statue. In spreading mode a drifting deep over running
      land stops it (`Stasis.rateAt`); while Baughn hasn't decided, `SPREAD_DEEP_HOLDS` (true) gives an unsuited
      player caught there the same hold, without suit messages (`quietHold`); false gives the normal freeze.
-  4. Otherwise `isProtected(p, factor, capacitors)` decides. The drain factor is 3 in the outer zone and 2 in
-     deeps and mist, times (1 + missing pieces), times (1 + Static feeding on the suit: `RiftStatic.feeding`, fauna.md). Unprotected: +1 per tick (capped below a statue in an eddy).
+  4. Otherwise `isProtected(p, factor, capacitors)` decides. The drain factor (`Freezing.drainFactor`) is 3 in the outer
+     zone and 2 in deeps and mist, times (1 + missing pieces), times (1 + Static feeding on the suit: `RiftStatic.feeding`, fauna.md). Unprotected: +1 per tick (capped below a statue in an eddy).
+     The suit countdown ("Suit charge: m:ss left", under 2 min) and the bug report's `suit_seconds_left` divide the
+     charge by the draw times that factor (`Freezing.suitSecondsLeft`; it used the base draw alone, so it read up to 48x
+     long where a statue is nearest: review of 2026-11-09). It counts the factor before rift capacitors take their share
+     of the surcharge, so while they last it reads short, never long. Test: `suit_countdown_counts_the_drain`.
   5. Suited but in deep weather with a Delver suit or missing pieces: the freeze "creeps" at 0.25 per missing
      piece; `Capacitors.absorb` can take it.
   6. Out of danger, the freeze recovers 3 per tick.

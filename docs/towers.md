@@ -58,6 +58,11 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. For the generator behi
 - `storeJ()` = `towerStoreBatteries` (2, the recipe's) × one EA Cost Oriented Battery's energy (60 kJ by default, read
   from EA's descriptor), whatever the size (Baughn 2026-10-25: it had too much store, and resizing clipped energy). FE = J·`FE_PER_J` (4/3).
 - `weatherFactor()` = 1 + w + 2·staticWeather.
+- `drawW(r)` = `drawAt(r)`·`weatherFactor()` (·`testDrawFactor`, 1 outside tests) is what the store is charged and what
+  every readout shows (the console's `draw_W`, the status line, the structure line's "Draw:" at the target radius). The
+  store takes whole FE per tick and carries the rest (`feOwed`, memory only), so it pays the draw exactly. Before
+  (review of 2026-11-09) the status line showed `drawFor` without the over-extension penalty or acceleration, and the
+  store rounded each tick up, up to 15 W more than any readout said.
   - In a storm, w = stormMist + 2·stormRift; otherwise w = 0.5·drifting deep overlap.
   - Overlaps are sampled at 27 points at 0.7 r (`Deeps.overlap`, `staticOverlap`, `Storms.overlap`).
 - `stretchFor(layout)`: each side reaches 1 + `towerBoomStretch`·(longest boom / (H - y)). Draw follows the
@@ -118,7 +123,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. For the generator behi
 ## Client / server split
 - The update tag is the full NBT, layout JSON included. The client rebuilds the mesh from layout + seed; the
   server keeps no `TowerGen.Result`, only status and `ladderTop`.
-- The console reads 20 values (`CONSOLE_NAMES`) through `ConsoleState`. `StasisNet.consoleTower` gates access:
+- The console reads 27 values (`CONSOLE_NAMES`, the same length as `consoleState`'s list) through `ConsoleState`. `StasisNet.consoleTower` gates access:
   within 8 blocks, the master, inside the world border.
 
 ## Invariants and tests
@@ -128,6 +133,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. For the generator behi
 - Collapse when empty: `tower_collapses_when_empty`. Booms stretch the field: `tower_booms_stretch_field`.
 - Range, console, lock and feed: `tower_range`, `tower_console_access`, `tower_lock_and_feed`,
   `tower_shield_shows_drain`, `tower_weather_raises_draw`.
+- The readouts show what the store is charged (`drawW`), and every console value has a name: `tower_readouts_are_its_charge`.
 - Other tests: `poles_extend_like_scaffolding`, `tower_reads_poles`, `tower_builds_and_parts_poles`,
   `core_forms_from_2_blocks`, `ruined_core_scrap`.
 

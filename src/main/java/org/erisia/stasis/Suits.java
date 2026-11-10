@@ -83,14 +83,15 @@ final class Suits {
         return n;
     }
 
-    /** Seconds of protection left: the emptiest piece (a full charged suit assumed). */
-    static double secondsLeft(ServerPlayer p) {
+    /** Seconds of protection left at drain multiplier `factor` (Freezing.drainFactor): the emptiest piece (a full
+     *  charged suit assumed). */
+    static double secondsLeft(ServerPlayer p, double factor) {
         double left = Double.MAX_VALUE;
         for (EquipmentSlot slot : ARMOR) {
             ItemStack s = piece(p, slot);
             // (an empty piece counts as not worn: it doesn't end the suit)
             if (s.getItem() instanceof TimeSuit t && s.getItem() instanceof IItemEnergyBattery b && t.stasisDraw(s) > 0 && b.getEnergy(s) > 0)
-                left = Math.min(left, b.getEnergy(s) / (t.stasisDraw(s) * share(p)));
+                left = Math.min(left, b.getEnergy(s) / (t.stasisDraw(s) * share(p) * factor));
         }
         return left;
     }

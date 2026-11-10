@@ -229,8 +229,6 @@ public final class StasisNet {
         }
     }
 
-    /** The console's readout: v = the values TowerBlockEntity.CONSOLE_NAMES names (20: state, store, power, radii,
-     *  switches, and for the asker locked / feeding / kJ fed); text = the structure line. */
     /** The console's rate slider: the temporal accelerators' step (TowerBlockEntity.setAccelStep). */
     public record ConsoleRate(net.minecraft.core.BlockPos pos, int step) implements CustomPacketPayload {
         public static final Type<ConsoleRate> TYPE = new Type<>(Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "console_rate"));
@@ -243,6 +241,9 @@ public final class StasisNet {
         }
     }
 
+    /** The console's readout: v = the values TowerBlockEntity.CONSOLE_NAMES names (27: state, store, power, radii,
+     *  switches; for the asker locked / feeding / kJ fed; the accelerators; the asker's suit and batteries, the feed's
+     *  reserve); text = the structure line. */
     public record ConsoleState(net.minecraft.core.BlockPos pos, List<Double> v, String text) implements CustomPacketPayload {
         public static final Type<ConsoleState> TYPE = new Type<>(Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "console_state"));
         public static final StreamCodec<RegistryFriendlyByteBuf, ConsoleState> CODEC = StreamCodec.composite(
