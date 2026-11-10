@@ -72,6 +72,7 @@ dependencies {
     compileOnly 'maven.modrinth:bluemap:kknWg6rw'   // bluemap-5.29-neoforge (its API is inside: compat/bluemap, optional)
     compileOnly 'com.flowpowered:flow-math:1.0.3'   // BlueMap's vectors (jar-in-jar in BlueMap at run time)
     compileOnly 'maven.modrinth:curios:17.0.0-beta.3+26.3'   // the pendants' necklace slot (optional at runtime)
+    compileOnly 'maven.modrinth:jade:dVB8U7Td'   // Jade 26.3.5+neoforge: compat/jade, the stilled-liquid shovel hint (optional)
 
     // the mod requires eln, so the unit-test game loads it too
     testImplementation files(elnJar)

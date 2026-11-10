@@ -61,7 +61,7 @@ public final class StilledLiquids {
         }
     }
 
-    static boolean isTool(ItemStack st) {
+    public static boolean isTool(ItemStack st) {
         if (st.is(ItemTags.SHOVELS)) return true;
         return st.getItem() instanceof mods.eln.generic.IDescriptorItem di
             && di.getEaDescriptor() instanceof mods.eln.item.electricalitem.ElectricalPickaxe;
