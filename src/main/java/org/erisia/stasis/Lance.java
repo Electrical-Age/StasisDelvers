@@ -506,9 +506,13 @@ public final class Lance {
 
     /** Can a player stand with feet at f: a sturdy top below (not lava, magma or fire), two free blocks? */
     static boolean standable(ServerLevel level, BlockPos f) {
+        return floor(level, f) && open(level, f) && open(level, f.above());
+    }
+
+    /** A floor for feet at f: a sturdy top below, not magma, no fluid in it (lava). */
+    static boolean floor(ServerLevel level, BlockPos f) {
         BlockState below = level.getBlockState(f.below());
-        if (!below.isFaceSturdy(level, f.below(), Direction.UP) || below.is(Blocks.MAGMA_BLOCK) || !below.getFluidState().isEmpty()) return false;
-        return open(level, f) && open(level, f.above());
+        return below.isFaceSturdy(level, f.below(), Direction.UP) && !below.is(Blocks.MAGMA_BLOCK) && below.getFluidState().isEmpty();
     }
 
     static boolean open(ServerLevel level, BlockPos p) {
@@ -516,7 +520,11 @@ public final class Lance {
         return s.getCollisionShape(level, p).isEmpty() && s.getFluidState().isEmpty() && !s.is(Blocks.FIRE) && !s.is(Blocks.SOUL_FIRE);
     }
 
-    /** The arrival for gate g (from home) in dest: made once (the pad, the return rift), else the foot pocket cleared. */
+    /**
+     * The arrival for gate g (from home) in dest: made once (the pad, the return rift), else the foot pocket cleared, and
+     * the pad stamped again if the floor under the foot is gone (mined: riftstone is a crafting ingredient; blown up;
+     * flooded with lava), or the next traveller would arrive over the void (the End's fallback pad floats).
+     */
     static Arrival arrival(ServerLevel dest, Kind k, Gate g, String homeDim) {
         ArrivalData ad = ArrivalData.get(dest);
         String key = key(dest, k, g, homeDim);
@@ -530,6 +538,10 @@ public final class Lance {
         if (a != null) {
             BlockPos f = a.footPos();
             for (BlockPos q : new BlockPos[]{f, f.above()}) if (!dest.getBlockState(q).isAir()) dest.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
+            if (!floor(dest, f)) {
+                stampPad(dest, f, padAlong(a), a.central());
+                StasisDelvers.LOG.info("Lance arrival {} in {}: its pad was gone, stamped again", key, dimId(dest));
+            }
             return a;
         }
         Spot s = spot(dest, k, g, key);
@@ -550,20 +562,31 @@ public final class Lance {
     static Arrival build(ServerLevel dest, Spot s, String homeDim, int homeId) {
         BlockPos f = s.foot();
         Direction d = s.along();
+        stampPad(dest, f, d, s.central());
+        BlockPos ret = f.relative(d, RETURN_ALONG).above();
+        return new Arrival(s.key(), f.asLong(), ret.asLong(), homeDim, homeId, s.central(), false);
+    }
+
+    /** The pad under foot f along d (build; again on a later trip when its floor is gone), the space above cleared. */
+    static void stampPad(ServerLevel dest, BlockPos f, Direction d, boolean central) {
         BlockState rift = StasisRegistry.RIFTSTONE.get().defaultBlockState(), obs = Blocks.OBSIDIAN.defaultBlockState();
         List<BlockPos> pad = padColumns(f.below(), d);
         for (int i = 0; i < pad.size(); i++) {
             BlockPos base = pad.get(i);
             int a = i / 3 - 1, b = i % 3 - 1;
             boolean corner = (a == -1 || a == RETURN_ALONG + 1) && b != 0;
-            dest.setBlock(base, corner && !s.central() ? obs : rift, 3);
+            dest.setBlock(base, corner && !central ? obs : rift, 3);
             for (int h = 1; h <= 3; h++) {
                 BlockPos up = base.above(h);
                 if (!dest.getBlockState(up).isAir()) dest.setBlock(up, Blocks.AIR.defaultBlockState(), 3);
             }
         }
-        BlockPos ret = f.relative(d, RETURN_ALONG).above();
-        return new Arrival(s.key(), f.asLong(), ret.asLong(), homeDim, homeId, s.central(), false);
+    }
+
+    /** The way an arrival's pad runs: from the foot towards the return rift. */
+    static Direction padAlong(Arrival a) {
+        BlockPos f = a.footPos(), r = a.retPos();
+        return Direction.getApproximateNearest(r.getX() - f.getX(), 0, r.getZ() - f.getZ());
     }
 
     /** The pad's blocks at base's height: along d from one behind to one past the return rift, 3 wide (row by row). */
@@ -677,7 +700,7 @@ public final class Lance {
         p.getPersistentData().put(Player.PERSISTED_NBT_TAG, t);
     }
 
-    /** The gate the player last came out of, or null. */
+    /** The gate the player last came out of (and hasn't come home from by a return rift since: goHome), or null. */
     public static Ref from(ServerPlayer p) {
         CompoundTag t = persisted(p).getCompoundOrEmpty(FROM_TAG);
         String dim = t.getStringOr("dim", "");
@@ -689,6 +712,13 @@ public final class Lance {
         f.putString("dim", r.dim());
         f.putInt("id", r.id());
         t.put(FROM_TAG, f);
+        putPersisted(p, t);
+    }
+
+    static void clearFrom(ServerPlayer p) {
+        CompoundTag t = persisted(p);
+        if (!t.contains(FROM_TAG)) return;
+        t.remove(FROM_TAG);
         putPersisted(p, t);
     }
 
@@ -796,6 +826,8 @@ public final class Lance {
             pref = a.home();
             fallback = pref;
         }
+        // home: the tag no longer keeps this arrival's return rift awake (dormancy; read above for central arrivals)
+        clearFrom(p);
         List<Ref> open = openLeadingTo(srv, level.dimension());
         Ref r = choose(pref, open, fallback, open.isEmpty() ? 0 : p.getRandom().nextInt(open.size()));
         ResourceKey<Level> hk = r == null ? null : dimKey(r.dim());
@@ -855,8 +887,12 @@ public final class Lance {
 
     /** Tests: the pad's blocks of an arrival (to take them away again). */
     public static List<BlockPos> testPad(Arrival a) {
-        BlockPos f = a.footPos(), r = a.retPos();
-        return padColumns(f.below(), Direction.getApproximateNearest(r.getX() - f.getX(), 0, r.getZ() - f.getZ()));
+        return padColumns(a.footPos().below(), padAlong(a));
+    }
+
+    /** Tests: the dormancy sweep as if `ahead` ticks later. */
+    public static void testDormancy(MinecraftServer srv, long ahead) {
+        dormancy(srv, ahead);
     }
 
     /** Tests: forget the player's cooldown. */
@@ -1062,8 +1098,9 @@ public final class Lance {
         StasisDelvers.LOG.info("Lance at {} in {} let go of rift {}", core.toShortString(), dimId(level), id);
     }
 
-    /** A return rift goes dormant this long after its home lance is gone (Argon: 15 min), with nobody near it. */
-    static final long DORMANT_AFTER = 15 * 60 * 20;
+    /** A return rift goes dormant this long after its home lance is gone (Argon: 15 min), with nobody near it and no
+     *  traveller who came through it in its level. */
+    public static final long DORMANT_AFTER = 15 * 60 * 20;
     /** ... nobody within this of it, on the far side. */
     static final double DORMANT_NOBODY = 256;
 
@@ -1086,20 +1123,50 @@ public final class Lance {
 
     /**
      * Should this arrival's return rift go dormant (pure)? Its home gate's lance is gone (not merely unpowered: while
-     * the multiblock stands it is always usable), for DORMANT_AFTER, and nobody is near it. Never on the End rift's
-     * islands (shared by several gates: Baughn's decision 3 sends their players to any lance).
+     * the multiblock stands it is always usable), for DORMANT_AFTER, nobody is near it, and no online player in its
+     * level came out of its home gate (`traveller`: their FROM_TAG names it; else someone exploring past 256 blocks, or
+     * logged out on the far side, lost the way home when a pole came off the lance at home: review of 2026-11-09). Never
+     * on the End rift's islands (shared by several gates: Baughn's decision 3 sends their players to any lance).
      */
-    public static boolean dormant(Arrival a, Gate home, long now, boolean nobodyNear) {
-        return !a.central() && home != null && !home.hasLance() && home.dismantled() >= 0 && now - home.dismantled() >= DORMANT_AFTER && nobodyNear;
+    public static boolean dormant(Arrival a, Gate home, long now, boolean nobodyNear, boolean traveller) {
+        return !a.central() && home != null && !home.hasLance() && home.dismantled() >= 0 && now - home.dismantled() >= DORMANT_AFTER && nobodyNear
+            && !traveller;
     }
 
-    /** Every 5 s: put return rifts whose home lance has been gone a while to sleep (Argon). */
+    /** Does a dormant arrival wake (pure)? When a player who came out of its home gate is in its level (logged in there,
+     *  or arrived some other way): their way home comes back. */
+    public static boolean wakes(Arrival a, boolean traveller) {
+        return a.dormant() && traveller;
+    }
+
+    /** Is an online player in level l who came out of gate `home` (FROM_TAG; goHome clears it)? */
+    static boolean travellerIn(ServerLevel l, Ref home) {
+        for (ServerPlayer p : l.players()) if (!p.isSpectator() && home.equals(from(p))) return true;
+        return false;
+    }
+
+    /**
+     * Every 5 s: put return rifts whose home lance has been gone a while to sleep (Argon), and wake a sleeping one when a
+     * player who came out of its home gate is in its level (within 5 s of logging in there).
+     */
     static void dormancy(MinecraftServer srv) {
+        dormancy(srv, 0);
+    }
+
+    /** ... as if `ahead` ticks later (tests: a test world is younger than DORMANT_AFTER). */
+    static void dormancy(MinecraftServer srv, long ahead) {
         for (ServerLevel l : srv.getAllLevels()) {
             ArrivalData ad = ArrivalData.get(l);
             boolean any = false;
             for (var e : ad.arrivals.entrySet()) {
                 Arrival a = e.getValue();
+                boolean traveller = !a.central() && travellerIn(l, a.home());
+                if (wakes(a, traveller)) {
+                    e.setValue(a.withDormant(false));
+                    any = true;
+                    StasisDelvers.LOG.info("Return rift {} in {} woke: a traveller from its gate is here", a.key(), dimId(l));
+                    continue;
+                }
                 if (a.dormant()) continue;
                 ResourceKey<Level> hk = dimKey(a.homeDim());
                 ServerLevel hl = hk == null ? null : srv.getLevel(hk);
@@ -1107,7 +1174,7 @@ public final class Lance {
                 if (home == null || home.hasLance()) continue;
                 BlockPos r = a.retPos();
                 boolean nobody = l.getNearestPlayer(r.getX() + 0.5, r.getY() + 0.5, r.getZ() + 0.5, DORMANT_NOBODY, false) == null;
-                if (dormant(a, home, l.getGameTime(), nobody)) {
+                if (dormant(a, home, l.getGameTime() + ahead, nobody, traveller)) {
                     e.setValue(a.withDormant(true));
                     any = true;
                     StasisDelvers.LOG.info("Return rift {} in {} went dormant: its home lance is gone", a.key(), dimId(l));

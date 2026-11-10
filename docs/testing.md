@@ -70,7 +70,7 @@ There are three layers. All of them run through Gradle; the wrapper script below
     `Deeps.testDeeps`
   - `--tests stasisdelvers:*`, because EA's own GameTests can't run in stopped time
 - Test hooks in production code: `Spread.testInstall`/`testReset`/`testClock`/`testClockRestore`/`testServerState`/`testSecondsUntilStill`,
-  `HardMode.testReset`/`testFlashed`, `HardRifts.testQueued`/`testReload`/`testChunks`, `PendingGates.testRoom`/`testReload`/`testForget`, `Gates.testForget`/`gateForTest`/`testRegister`, `Lance.testCooldown`/`testForget`/`testPad`/`testSpeed`, `LanceBlockEntity.testSupplyW`/`testSpeed`/`testStorm`/`testTick`, `HardMode.evictsOnLogin`, `Freezing.inGrace`, `EndBarrier.check`, `StasisConfig.spreadHoursForTests`, `FrontWarnings.check`/`describe`, `SpawnMove.testArm`, `Spread.Clock.testSpawnMove`, `TowerStructure.syncBuild`, `Pockets.TEST`/`TEST_STRATA`, `Storms.TEST`,
+  `HardMode.testReset`/`testFlashed`, `HardRifts.testQueued`/`testReload`/`testChunks`, `PendingGates.testRoom`/`testReload`/`testForget`, `Gates.testForget`/`gateForTest`/`testRegister`, `Lance.testCooldown`/`testForget`/`testPad`/`testSpeed`/`testDormancy`, `LanceBlockEntity.testSupplyW`/`testSpeed`/`testStorm`/`testTick`, `HardMode.evictsOnLogin`, `Freezing.inGrace`, `EndBarrier.check`, `StasisConfig.spreadHoursForTests`, `FrontWarnings.check`/`describe`, `SpawnMove.testArm`, `Spread.Clock.testSpawnMove`, `TowerStructure.syncBuild`, `Pockets.TEST`/`TEST_STRATA`, `Storms.TEST`,
   `Deeps.testDeeps`, `DeepFeature.oreForTest`, `Crystals.FACE_SHARE`, `FieldData.testDeepSeed`, `NewChunkGrace.testsStarted`, and
   `TowerBlockEntity.test*`.
   - `StasisDelvers` registers the GameTests unconditionally, so they and these hooks ship in the

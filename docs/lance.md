@@ -90,9 +90,14 @@ Kept simple, all in the tower's materials:
   `towerFieldRate`) round the core (Argon), so a drifting deep over running land doesn't stop its EA nodes. It is a real
   field: once the land stills it runs time there too.
 - Return rifts (`Arrival.dormant`, saved): always usable while the home lance stands, powered or not. Once it is
-  dismantled, after 15 min and with nobody within 256 blocks, the return rift goes dormant (unpublished: not drawn, not a
-  door; `Lance.dormancy`, every 5 s). A lance binding the rift again, or a trip through its gate, wakes it. Return rifts
-  on the End rift's islands (shared by every lance) never go dormant.
+  dismantled, after 15 min, with nobody within 256 blocks and no online player in its level who came out of its home
+  gate (their `stasisdelvers_lance_from` names it), the return rift goes dormant (unpublished: not drawn, not a door;
+  `Lance.dormancy`, every 5 s). A lance binding the rift again, a trip through its gate, or such a traveller in its level
+  (logged in there, or come back another way; within 5 s) wakes it. Before, the rule counted only players near the
+  rift, so someone exploring further off, or logged out on the far side, lost the way home when a pole came off the
+  lance at home (review of 2026-11-09). Taking a return rift home clears the player's tag (`goHome`), so it doesn't pin
+  the rift for good; a player who leaves another way (a portal, death) keeps it, and keeps that one rift awake while
+  they are in its level. Return rifts on the End rift's islands (shared by every lance) never go dormant.
 
 ## Gate state
 - SavedData `stasisdelvers:lance_gates` (`Lance.GateData`) in the rift's level, keyed by the deep's id: the rift's
@@ -126,7 +131,9 @@ Kept simple, all in the tower's materials:
 ## Arrival pads and return rifts
 - SavedData `stasisdelvers:lance_arrivals` (`Lance.ArrivalData`) in the destination level. Key: `rift:<dim>:<id>`
   per rift, `island:<index>` per End rift island (several gates may share one; its home is the first). Made once; later
-  trips only clear the 1x2x1 foot pocket.
+  trips clear the 1x2x1 foot pocket, and stamp the pad again (`stampPad`, as `build` does) if the floor under the foot
+  is gone (not sturdy, magma, or a fluid: `Lance.floor`). Riftstone is a crafting ingredient, so the first traveller has
+  a reason to mine the pad, and the End's fallback pad floats: the next one arrived over the void (review of 2026-11-09).
 - The pad: 3 wide from one block behind the arrival to one past the return rift, riftstone with obsidian corners (all
   riftstone on the End rift's islands: `EndRift`'s lifts take obsidian in the core part and end stone everywhere, never
   riftstone), the space above cleared 3 high.
@@ -192,10 +199,13 @@ Kept simple, all in the tower's materials:
   none open -> home regardless, a closed gate takes nobody); `lance_spreading_rules` (before hard mode the Nether, the
   wall up; after it the wall down, a plain teleport into the End turned away, the lance through onto an island, not
   evicted at login, nothing the islands will place on the pad, the islands' return rift home to the gate came out of,
-  the End flag cleared); `lance_outer_end` (a wild End-bound rift: a pad >= 1024 out in the test End).
+  the End flag cleared); `lance_outer_end` (a wild End-bound rift: a pad >= 1024 out in the test End);
+  `lance_pad_stamped_again` (the pad mined away: the next trip stamps it again); `lance_return_waits_for_traveller` (the
+  traveller 400 blocks off keeps the return rift awake; out of the level it sleeps; back in it wakes; home through it
+  clears the tag).
 - `NetCodecTest.gateRiftsRoundTrip` covers the payload's lists; `lanceStepsPack` the steps' packing.
 - L2 unit (`LanceTest`): costs and times by radius, the strength steps, breach -> latch -> hold, a storm stall, grace ->
-  a step at a time back (the klaxon only in the grace, one closing cue per step back), power back mid-relax, no focus = no power, the dormancy rule.
+  a step at a time back (the klaxon only in the grace, one closing cue per step back), power back mid-relax, no focus = no power, the dormancy rule (with a traveller in its level, and waking).
 - L2 GameTests: `lance_multiblock_binds` (no mast; a boom away from the rift; the boom over the eye binds; the tip; the
   base beside the core; one lance per rift; two booms let go; the rift free for a second lance);
   `lance_breach_hold_relax` (no focus, then a too-weak one: nothing; the breach one step at a time with the zones

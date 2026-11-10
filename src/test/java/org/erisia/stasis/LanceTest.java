@@ -175,12 +175,17 @@ class LanceTest {
     void dormancyRules() {
         var a = new Lance.Arrival("rift:x:5", 0, 0, "minecraft:overworld", 5, false, false);
         var gone = gate().withLance(Lance.NO_LANCE, 1000);
-        assertTrue(Lance.dormant(a, gone, 1000 + Lance.DORMANT_AFTER, true));
-        assertFalse(Lance.dormant(a, gone, 1000 + Lance.DORMANT_AFTER - 1, true), "not before 15 min");
-        assertFalse(Lance.dormant(a, gone, 1000 + Lance.DORMANT_AFTER, false), "not with someone near");
-        assertFalse(Lance.dormant(a, gate().withLance(123, -1), 1 << 30, true), "never while the lance stands");
-        assertFalse(Lance.dormant(a, gate(), 1 << 30, true), "never for a gate that never had a lance");
+        assertTrue(Lance.dormant(a, gone, 1000 + Lance.DORMANT_AFTER, true, false));
+        assertFalse(Lance.dormant(a, gone, 1000 + Lance.DORMANT_AFTER - 1, true, false), "not before 15 min");
+        assertFalse(Lance.dormant(a, gone, 1000 + Lance.DORMANT_AFTER, false, false), "not with someone near");
+        assertFalse(Lance.dormant(a, gone, 1 << 30, true, true), "not while a traveller who came through it is in its level");
+        assertFalse(Lance.dormant(a, gate().withLance(123, -1), 1 << 30, true, false), "never while the lance stands");
+        assertFalse(Lance.dormant(a, gate(), 1 << 30, true, false), "never for a gate that never had a lance");
         var central = new Lance.Arrival("island:3", 0, 0, "minecraft:overworld", 5, true, false);
-        assertFalse(Lance.dormant(central, gone, 1 << 30, true), "the End rift's islands serve every lance");
+        assertFalse(Lance.dormant(central, gone, 1 << 30, true, false), "the End rift's islands serve every lance");
+        var asleep = new Lance.Arrival("rift:x:5", 0, 0, "minecraft:overworld", 5, false, true);
+        assertTrue(Lance.wakes(asleep, true), "a traveller in its level wakes it");
+        assertFalse(Lance.wakes(asleep, false), "else it sleeps on");
+        assertFalse(Lance.wakes(a, true), "an awake one has nothing to wake");
     }
 }

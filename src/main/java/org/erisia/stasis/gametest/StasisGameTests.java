@@ -6006,6 +6006,87 @@ public final class StasisGameTests {
             c.check("a closed gate spares nobody", !org.erisia.stasis.Lance.spares(level, p));
             return () -> { };
         }, false, true));
+        // a return rift waits for its traveller (review of 2026-11-09): its home lance dismantled 15 min ago, nobody within
+        // 256 blocks of it, but the player who came through is elsewhere in that level: it stays awake. With them gone home
+        // (out of the level) it sleeps; when they're in the level again it wakes. Taking it home clears their tag
+        CASES.put("lance_return_waits_for_traveller", new Spec(5, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            var server = level.getServer();
+            ServerLevel end = server.getLevel(net.minecraft.world.level.Level.END);
+            if (end == null || org.erisia.stasis.Spread.status(server, null).startsWith("mode spreading")) {
+                c.check("the test server has the End, in stopped mode", false);
+                return () -> { };
+            }
+            var gate = lanceGate(h, c, new BlockPos(8, 2, 4), List.of(end));
+            BlockPos core = h.absolutePos(new BlockPos(1, 1, 1));
+            c.check("a (stand-in) lance core binds the gate", org.erisia.stasis.Lance.bind(level, gate, core) == null);
+            ServerPlayer p = survivalPlayer(h, new Vec3(1.5, 1.0, 1.5), true);
+            c.cleanup.add(() -> remove(h, p));
+            boolean went = stepIntoCore(p, level, gate);
+            var arrivals = org.erisia.stasis.Lance.ArrivalData.get(end).all().stream().filter(a -> a.homeId() == gate.id()).toList();
+            c.check("through the gate into the End, the gate on record", went && p.level() == end && arrivals.size() == 1
+                && new org.erisia.stasis.Lance.Ref(level.dimension().identifier().toString(), gate.id()).equals(org.erisia.stasis.Lance.from(p)),
+                "in " + p.level().dimension() + ", arrivals " + arrivals.size() + ", from " + org.erisia.stasis.Lance.from(p));
+            if (arrivals.size() != 1) return () -> { };
+            String key = arrivals.get(0).key();
+            BlockPos foot = arrivals.get(0).footPos(), ret = arrivals.get(0).retPos();
+            java.util.function.Supplier<Boolean> asleep = () -> org.erisia.stasis.Lance.ArrivalData.get(end).all().stream()
+                .anyMatch(a -> a.key().equals(key) && a.dormant());
+            org.erisia.stasis.Lance.unbind(level, gate.id(), core);
+            long later = org.erisia.stasis.Lance.DORMANT_AFTER + 20;
+            // exploring 400 blocks off
+            p.teleportTo(foot.getX() + 400.5, foot.getY(), foot.getZ() + 0.5);
+            org.erisia.stasis.Lance.testDormancy(server, later);
+            c.check("its traveller 400 blocks off in the End: the return rift stays awake", !asleep.get());
+            // gone home some other way: nobody in the End came through it
+            p.teleport(new net.minecraft.world.level.portal.TeleportTransition(level, h.absoluteVec(new Vec3(1.5, 1.0, 1.5)), Vec3.ZERO, 0, 0,
+                net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+            org.erisia.stasis.Lance.testDormancy(server, later);
+            c.check("the traveller out of the End: it goes dormant (not drawn, not a door)", asleep.get()
+                && !org.erisia.stasis.Lance.returns(end).contains(ret.asLong()));
+            // back in the End (as after a login there)
+            p.teleport(new net.minecraft.world.level.portal.TeleportTransition(end, new Vec3(foot.getX() + 400.5, foot.getY(), foot.getZ() + 0.5), Vec3.ZERO, 0, 0,
+                net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+            org.erisia.stasis.Lance.testDormancy(server, later);
+            c.check("the traveller in the End again: it wakes", !asleep.get() && org.erisia.stasis.Lance.returns(end).contains(ret.asLong()));
+            // home through it: the tag goes, and with it the rift's reason to stay awake
+            p.teleportTo(ret.getX() + 0.5, foot.getY(), ret.getZ() + 0.5);
+            org.erisia.stasis.Lance.testCooldown(p);
+            boolean home = org.erisia.stasis.Lance.step(p);
+            c.check("home through the return rift: the gate is off their record", home && p.level() == level && org.erisia.stasis.Lance.from(p) == null,
+                "home " + home + ", from " + org.erisia.stasis.Lance.from(p));
+            return () -> { };
+        }, false, true));
+        // a later trip through a gate whose arrival pad was mined away gets a floor again (review of 2026-11-09: the End's
+        // fallback pad floats, so the next traveller arrived over the void)
+        CASES.put("lance_pad_stamped_again", new Spec(5, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            var server = level.getServer();
+            ServerLevel end = server.getLevel(net.minecraft.world.level.Level.END);
+            if (end == null || org.erisia.stasis.Spread.status(server, null).startsWith("mode spreading")) {
+                c.check("the test server has the End, in stopped mode", false);
+                return () -> { };
+            }
+            var gate = lanceGate(h, c, new BlockPos(8, 2, 4), List.of(end));
+            ServerPlayer p = survivalPlayer(h, new Vec3(1.5, 1.0, 1.5), true);
+            c.cleanup.add(() -> remove(h, p));
+            boolean went = stepIntoCore(p, level, gate);
+            var arrivals = org.erisia.stasis.Lance.ArrivalData.get(end).all().stream().filter(a -> a.homeId() == gate.id()).toList();
+            c.check("through the gate into the End", went && p.level() == end && arrivals.size() == 1);
+            if (arrivals.size() != 1) return () -> { };
+            var a = arrivals.get(0);
+            BlockPos foot = a.footPos();
+            for (BlockPos q : org.erisia.stasis.Lance.testPad(a)) end.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
+            // (and whatever lay under the pad: the floor is what's gone)
+            c.check("the pad is gone", end.getBlockState(foot.below()).isAir());
+            boolean again = stepIntoCore(p, level, gate);
+            var under = end.getBlockState(foot.below());
+            c.check("the next trip: the pad is stamped again under the foot", again && p.level() == end && p.blockPosition().equals(foot)
+                && under.is(org.erisia.stasis.StasisRegistry.RIFTSTONE.get())
+                && org.erisia.stasis.Lance.testPad(a).stream().allMatch(q -> !end.getBlockState(q).isAir()),
+                "under the foot " + under + ", player at " + p.blockPosition().toShortString() + " vs " + foot.toShortString());
+            return () -> { };
+        }, false, true));
         // stopped mode, a wild End-bound rift: to the outer End (>= 1024 out, beside an End site's placement), on a pad
         CASES.put("lance_outer_end", new Spec(5, (h, c) -> {
             ServerLevel level = h.getLevel();
