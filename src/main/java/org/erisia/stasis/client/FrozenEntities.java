@@ -34,6 +34,8 @@ public final class FrozenEntities {
         // unbound types are never frozen; the server never sends them FROZEN (it stays at its default, false), so the
         // guess below held endermen still on the client while the server moved them (Argon; Baughn saw them frozen)
         if (en.typeHolder().is(Stasis.UNBOUND)) return false;
+        // a thrown thing eases to a halt over a quarter second (Launches; the server holds FROZEN false meanwhile)
+        if (org.erisia.stasis.Launches.easing(en, level.getGameTime())) return false;
         if (en.hasData(org.erisia.stasis.StasisRegistry.FROZEN.get())) return en.getData(org.erisia.stasis.StasisRegistry.FROZEN.get());
         return !Stasis.isRunningSteady(level, en.blockPosition());
     }

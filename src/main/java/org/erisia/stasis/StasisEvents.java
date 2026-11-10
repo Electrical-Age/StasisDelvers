@@ -89,7 +89,7 @@ public final class StasisEvents {
         if (en.level().isClientSide()) return clientSlowSkips(en);
         if (!(en.level() instanceof net.minecraft.server.level.ServerLevel level) || en instanceof net.minecraft.world.entity.player.Player
             || !Stasis.stops(level) || en.typeHolder().is(Stasis.UNBOUND) || en.isPassenger() || en instanceof QuernVehicle) return false;
-        double rate = Stasis.rateAt(level, en.blockPosition());
+        double rate = Launches.rate(en, Stasis.rateAt(level, en.blockPosition()), level.getGameTime());   // (a thrown thing eases down)
         if (rate <= 0 || rate >= 1 || Stasis.runs(rate, level.getGameTime())) return false;
         for (var p : en.getIndirectPassengers()) if (p instanceof net.minecraft.world.entity.player.Player) return false;
         return !QuernVehicles.carried(level, en);
@@ -104,7 +104,7 @@ public final class StasisEvents {
         var level = en.level();
         if (en instanceof net.minecraft.world.entity.player.Player || en.typeHolder().is(Stasis.UNBOUND) || en.isPassenger()
             || en.getInterpolation() != net.minecraft.world.entity.InterpolationHandler.NO_OP || !Stasis.stops(level)) return false;
-        double rate = Stasis.rateAt(level, en.blockPosition());
+        double rate = Launches.rate(en, Stasis.rateAt(level, en.blockPosition()), level.getGameTime());
         if (rate <= 0 || rate >= 1) return false;
         float tps = level.tickRateManager().tickrate();
         if (tps > 0) rate *= 20.0 / tps;

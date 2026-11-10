@@ -544,7 +544,7 @@ public final class Stasis {
     public static boolean isFrozen(Entity e) {
         if (!(e.level() instanceof ServerLevel level) || e instanceof net.minecraft.world.entity.player.Player) return false;
         if (!stops(level) || e.typeHolder().is(UNBOUND) || Possession.running(e) || PossessedStatue.running(e)) return false;   // (a Puppeteer's host: its bursts)
-        if (isRunning(level, e.blockPosition())) return false;
+        if (isRunning(level, e.blockPosition()) || Launches.easing(e, level.getGameTime())) return false;   // (thrown: eases to a halt)
         return !QuernVehicles.carried(level, e);
     }
 }

@@ -4633,6 +4633,33 @@ public final class StasisGameTests {
                 c.check("0.6x: an unbound enderman ticks at 1x", et >= 95, "ticks " + et);
             };
         }));
+        // Baughn 2026-11-10: a player's thrown snowball in stopped land eases from the player's rate to a halt over
+        // Launches.EASE ticks; one nobody threw stops at once
+        CASES.put("thrown_eases_to_a_halt", new Spec(20, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+            org.erisia.stasis.Exempt.set(level.getServer(), player.getUUID(), true);   // (a thrower at rate 1, as a suited one)
+            var a = h.absoluteVec(new Vec3(14.5, 3.5, 2.5)); var b = h.absoluteVec(new Vec3(14.5, 3.5, 6.5));
+            var thrown = new net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball(level, a.x, a.y, a.z, new ItemStack(Items.SNOWBALL));
+            thrown.setOwner(player);
+            thrown.setDeltaMovement(0.5, 0, 0);
+            var loose = new net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball(level, b.x, b.y, b.z, new ItemStack(Items.SNOWBALL));
+            loose.setDeltaMovement(0.5, 0, 0);
+            c.check("the spot is stopped", !Stasis.isRunning(level, BlockPos.containing(a)) && !Stasis.isRunning(level, BlockPos.containing(b)));
+            level.addFreshEntity(thrown);
+            level.addFreshEntity(loose);
+            c.cleanup.add(() -> {
+                thrown.discard();
+                loose.discard();
+                org.erisia.stasis.Exempt.set(level.getServer(), player.getUUID(), false);
+            });
+            return () -> {
+                double moved = thrown.getX() - a.x;
+                c.check("the thrown snowball flew on a little (eased over 5 ticks: under 5 full ticks' worth)", moved > 0.9 && moved < 2.3, String.format("moved %.2f", moved));
+                c.check("... and is frozen now", Stasis.isFrozen(thrown));
+                c.check("the loose one never moved", Math.abs(loose.getX() - b.x) < 1e-6, String.format("moved %.3f", loose.getX() - b.x));
+            };
+        }, false));
         // the budget: a field holding more than accelBudget allows runs slower than its rate (Speeds)
         CASES.put("accel_budget", new Spec(1, (h, c) -> {
             ServerLevel level = h.getLevel();

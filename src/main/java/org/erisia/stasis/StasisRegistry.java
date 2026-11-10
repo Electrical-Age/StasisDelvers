@@ -343,6 +343,13 @@ public final class StasisRegistry {
         DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.ATTACHMENT_TYPES, StasisDelvers.MODID);
     public static final java.util.function.Supplier<net.neoforged.neoforge.attachment.AttachmentType<Boolean>> FROZEN = ATTACHMENTS.register("frozen",
         () -> net.neoforged.neoforge.attachment.AttachmentType.builder(() -> false).sync(net.minecraft.network.codec.ByteBufCodecs.BOOL).build());
+    /**
+     * Thrown things (an item a player drops or throws, a snowball, an arrow) start at the thrower's rate and ease to the
+     * place's over Launches.EASE ticks (Baughn 2026-11-10): {game tick thrown, thrower's rate}. Synced so the client
+     * eases the same way; not saved (it lasts a quarter second).
+     */
+    public static final java.util.function.Supplier<net.neoforged.neoforge.attachment.AttachmentType<Launches.Launch>> LAUNCH = ATTACHMENTS.register("launch",
+        () -> net.neoforged.neoforge.attachment.AttachmentType.builder(() -> Launches.Launch.NONE).sync(Launches.Launch.STREAM_CODEC).build());
     /** A Puppeteer is in this mob (Possession): purple eyes and a haze on the client. Synced, not saved (possession is memory only). */
     public static final java.util.function.Supplier<net.neoforged.neoforge.attachment.AttachmentType<Boolean>> POSSESSED = ATTACHMENTS.register("possessed",
         () -> net.neoforged.neoforge.attachment.AttachmentType.builder(() -> false).sync(net.minecraft.network.codec.ByteBufCodecs.BOOL).build());
