@@ -61,10 +61,18 @@ public interface QuernVehicle {
         return InteractionResult.SUCCESS_SERVER;
     }
 
-    /** Gone (destroyed, unloaded, through a portal): its field goes; destroyed, the queue drops (the burning shard is spent). */
+    /**
+     * Out of its level (from onRemoval, which every path calls). Destroyed or taken to another level (a portal, /tp): its
+     * field goes, or it would run on here for ever with nothing to fuel it (vanilla's dimension change removes the old
+     * entity with setRemoved(CHANGED_DIMENSION), not remove(), so a hook on remove() left it: review of 2026-11-09); the
+     * copy that arrives starts its own (load). Destroyed, the queue drops (the burning shard is spent). Unloaded (with its
+     * chunk, or with the player riding it as they log out): its field stays, and the vehicle binds it again when it
+     * loads (the shard doesn't burn meanwhile).
+     */
     static void removed(QuernVehicle v, Entity.RemovalReason reason) {
         Entity e = v.self();
         if (!(e.level() instanceof ServerLevel sl)) return;
+        if (reason == Entity.RemovalReason.UNLOADED_TO_CHUNK || reason == Entity.RemovalReason.UNLOADED_WITH_PLAYER) return;
         v.quern().field(sl, false);
         if (reason.shouldDestroy())
             for (ItemStack s : v.quern().takeQueue()) e.spawnAtLocation(sl, s);

@@ -3121,6 +3121,59 @@ public final class StasisGameTests {
                     && !FieldData.get(level).bound().containsKey(fid[0]) && dropped == 1, "dropped " + dropped);
             };
         }, false, true));
+        // a grinding quern cart taken to another level leaves no field behind (vanilla's dimension change removes the old
+        // entity with setRemoved(CHANGED_DIMENSION), not remove(): its field stayed, free, for ever; review of 2026-11-09);
+        // unloaded with its chunk, its field stays and the cart binds it again when it loads
+        CASES.put("quern_cart_field_leaves_with_it", new Spec(10, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            ServerLevel end = level.getServer().getLevel(net.minecraft.world.level.Level.END);
+            if (end == null) {
+                c.check("the test server has the End", false);
+                return () -> { };
+            }
+            java.util.function.Function<BlockPos, org.erisia.stasis.QuernMinecart> grinding = local -> {
+                BlockPos at = h.absolutePos(local);
+                var cart = org.erisia.stasis.StasisRegistry.QUERN_MINECART_ENTITY.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                cart.setPos(at.getX() + 0.5, at.getY() + 0.0625, at.getZ() + 0.5);
+                level.addFreshEntity(cart);
+                cart.quern().offer(new net.minecraft.world.item.ItemStack(org.erisia.stasis.StasisRegistry.RIFT_SHARD.get()));
+                return cart;
+            };
+            var travels = grinding.apply(new BlockPos(3, 1, 2));
+            var unloads = grinding.apply(new BlockPos(12, 1, 6));
+            int[] fid = {Stasis.NO_FIELD, Stasis.NO_FIELD};
+            net.minecraft.world.entity.Entity[] copy = new net.minecraft.world.entity.Entity[1];
+            Vec3 there = new Vec3(300.5, 4.0625, 0.5);
+            end.setChunkForced(300 >> 4, 0, true);
+            c.cleanup.add(() -> {
+                for (int id : fid) if (id != Stasis.NO_FIELD) FieldData.get(level).remove(level, id);
+                if (copy[0] instanceof org.erisia.stasis.QuernMinecart q) {
+                    q.quern().takeQueue();
+                    q.quern().field(end, false);
+                    q.discard();
+                }
+                if (!travels.isRemoved()) travels.discard();
+                end.setChunkForced(300 >> 4, 0, false);
+            });
+            String[] mid = new String[1];
+            h.runAtTickTime(5, () -> {
+                fid[0] = travels.quern().fieldId();
+                fid[1] = unloads.quern().fieldId();
+                mid[0] = "fields " + FieldData.get(level).get(fid[0]).isPresent() + " " + FieldData.get(level).get(fid[1]).isPresent();
+                copy[0] = travels.teleport(new net.minecraft.world.level.portal.TeleportTransition(end, there, Vec3.ZERO, 0, 0,
+                    net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+                unloads.setRemoved(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            });
+            return () -> {
+                c.check("both carts grind a field in stopped land", "fields true true".equals(mid[0]), mid[0]);
+                c.check("the cart arrived in the End", copy[0] != null && copy[0].level() == end && travels.isRemoved(),
+                    copy[0] == null ? "no copy" : copy[0].level().dimension().toString());
+                c.check("taken to the End: no field left behind here, nor its binding", FieldData.get(level).get(fid[0]).isEmpty()
+                    && !FieldData.get(level).bound().containsKey(fid[0]), "field " + fid[0] + " still at "
+                    + FieldData.get(level).get(fid[0]).map(f -> f.x() + ", " + f.z()).orElse("-"));
+                c.check("unloaded with its chunk: its field stays (it binds it again on load)", FieldData.get(level).get(fid[1]).isPresent());
+            };
+        }, false, true));
         // a player safe beside a quern cart that drives off gets the usual grace, not an instant statue (FieldData.move)
         CASES.put("quern_cart_move_grace", new Spec(12, (h, c) -> {
             ServerLevel level = h.getLevel();

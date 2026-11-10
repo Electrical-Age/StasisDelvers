@@ -132,10 +132,11 @@ public class QuernMinecart extends AbstractMinecart implements QuernVehicle, Que
         return StasisRegistry.QUERN.get().defaultBlockState();
     }
 
+    /** Every way out of the level ends here (setRemoved; a dimension change doesn't call remove): QuernVehicle.removed. */
     @Override
-    public void remove(RemovalReason reason) {
+    public void onRemoval(RemovalReason reason) {
         QuernVehicle.removed(this, reason);
-        super.remove(reason);
+        super.onRemoval(reason);
     }
 
     @Override

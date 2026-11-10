@@ -105,10 +105,11 @@ public class QuernBoat extends AbstractChestBoat implements QuernVehicle, QuernC
         return super.interact(player, hand, location);
     }
 
+    /** Every way out of the level ends here (setRemoved; a dimension change doesn't call remove): QuernVehicle.removed. */
     @Override
-    public void remove(RemovalReason reason) {
+    public void onRemoval(RemovalReason reason) {
         QuernVehicle.removed(this, reason);
-        super.remove(reason);
+        super.onRemoval(reason);
     }
 
     @Override

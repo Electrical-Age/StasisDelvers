@@ -53,10 +53,14 @@ stopped land now that the tower yard is off (config `towerYard`, ea-integration.
   keeps up and pushes the whole line (AdventurAgent: at a minecart's speed the front two ran off and the furnace cart
   froze behind them).
 - A quern vehicle's rider runs at full speed in its field (`PlayerRates.rate`; Nero), as with a suit.
-- Gone (destroyed, unloaded, through a portal), its field goes; destroyed, the queue drops. Its saved field id records
-  its level, so after a portal it doesn't take over another level's field with that id.
+- Destroyed or taken to another level (a portal, `/tp`), its field goes; destroyed, the queue drops. The hook is
+  `onRemoval` (`QuernVehicle.removed`): a dimension change removes the old entity with `setRemoved(CHANGED_DIMENSION)`,
+  never `remove()`, so the hook on `remove()` it had before left a free field at the portal for good (review of
+  2026-11-09). Unloaded (with its chunk, or with a rider logging out), its field stays and the vehicle binds the same id
+  again when it loads; the shard doesn't burn meanwhile. Its saved field id records its level, so after a portal the
+  copy doesn't take over another level's field with that id: it starts its own.
 
 ## Tests
 `quern_grinds_a_field`, `quern_idle_in_a_field`, `quern_hopper_and_break`, `tower_yard_off_lance_yard_on`;
-vehicles: `quern_cart_field_follows`, `quern_cart_waits_in_a_field`, `quern_cart_move_grace`, `quern_boat_thaws_water`,
+vehicles: `quern_cart_field_follows`, `quern_cart_field_leaves_with_it`, `quern_cart_waits_in_a_field`, `quern_cart_move_grace`, `quern_boat_thaws_water`,
 `quern_boat_every_wood`, `quern_cart_carries_its_train`, `quern_train_furnace_pushes`.
