@@ -64,6 +64,9 @@ public final class StasisEvents {
             leashed(e.getEntity());
         } else if (slowSkips(e.getEntity())) {
             e.setCanceled(true);
+            // a skipped tick holds still: else the frame's lerp runs from the position two ticks back and the item or
+            // arrow judders back half a step at every skip (AdventurAgent 2026-11-10, a suited player's 20 TPS client)
+            if (e.getEntity().level().isClientSide()) e.getEntity().setOldPosAndRot();
         }
         // (tell the client, which then holds it still: no guessing, no judder)
         var en = e.getEntity();
