@@ -73,6 +73,8 @@ dependencies {
     compileOnly 'com.flowpowered:flow-math:1.0.3'   // BlueMap's vectors (jar-in-jar in BlueMap at run time)
     compileOnly 'maven.modrinth:curios:17.0.0-beta.3+26.3'   // the pendants' necklace slot (optional at runtime)
     compileOnly 'maven.modrinth:jade:dVB8U7Td'   // Jade 26.3.5+neoforge: compat/jade, the stilled-liquid shovel hint (optional)
+    compileOnly 'maven.modrinth:sophisticated-backpacks:5XF9M3Vp'   // 26.3-3.26.18.2236: compat/backpacks, the shovel swap on stopped liquid (optional)
+    compileOnly 'maven.modrinth:sophisticated-core:bAA0Uo4S'   // 26.3-1.5.24.2448 (its upgrade API)
 
     // the mod requires eln, so the unit-test game loads it too
     testImplementation files(elnJar)

@@ -102,6 +102,12 @@ public final class StilledLiquids {
      */
     public static void dig(ServerPlayer p) {
         if (!(p.level() instanceof ServerLevel level)) return;
+        // (a backpack's tool swapper never sees this dig: Stasis takes the shovel out for it; nero 2026-11-10)
+        if (!isTool(p.getMainHandItem()) && net.neoforged.fml.ModList.get().isLoaded("sophisticatedbackpacks")) {
+            var hit = Item.getPlayerPOVHitResult(level, p, ClipContext.Fluid.ANY);
+            if (hit.getType() != HitResult.Type.BLOCK || !isStoppedLiquid(level, hit.getBlockPos())) return;
+            org.erisia.stasis.compat.backpacks.BackpackShovel.swapIn(p, StilledLiquids::isTool);
+        }
         ItemStack tool = p.getMainHandItem();
         if (!isTool(tool)) return;
         var hit = Item.getPlayerPOVHitResult(level, p, ClipContext.Fluid.ANY);
@@ -111,10 +117,25 @@ public final class StilledLiquids {
     /** Client: is the player digging (left-click) at a stopped liquid with a shovel? Then ask the server and swing. */
     public static boolean clientDig(net.minecraft.world.entity.player.Player p) {
         if (!isTool(p.getMainHandItem())) return false;
+        return stoppedLiquidInView(p);
+    }
+
+    /**
+     * Client: digging (a click, not held) at a stopped liquid without a shovel, with Sophisticated Backpacks loaded? The
+     * server may swap one in from a backpack's tool swapper (BackpackShovel). The click isn't taken from vanilla.
+     */
+    public static boolean clientDigForBackpack(net.minecraft.world.entity.player.Player p) {
+        return !isTool(p.getMainHandItem()) && !p.isCreative() && net.neoforged.fml.ModList.get().isLoaded("sophisticatedbackpacks")
+            && stoppedLiquidInView(p);
+    }
+
+    static boolean stoppedLiquidInView(net.minecraft.world.entity.player.Player p) {
         var hit = Item.getPlayerPOVHitResult(p.level(), p, ClipContext.Fluid.ANY);
-        if (hit.getType() != HitResult.Type.BLOCK) return false;
-        BlockPos at = hit.getBlockPos();
-        return p.level().getBlockState(at).getBlock() instanceof LiquidBlock && !Stasis.isRunning(p.level(), at);
+        return hit.getType() == HitResult.Type.BLOCK && isStoppedLiquid(p.level(), hit.getBlockPos());
+    }
+
+    static boolean isStoppedLiquid(Level level, BlockPos at) {
+        return level.getBlockState(at).getBlock() instanceof LiquidBlock && !Stasis.isRunning(level, at);
     }
 
     static boolean take(ServerPlayer p, ServerLevel level, BlockPos pos, ItemStack tool, net.minecraft.world.InteractionHand hand) {

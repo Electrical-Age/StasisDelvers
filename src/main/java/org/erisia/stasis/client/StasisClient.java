@@ -85,7 +85,15 @@ public final class StasisClient {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class, e -> {
             // digging stopped water/lava with a shovel (the crosshair ignores fluids): one block per click
             var mc = net.minecraft.client.Minecraft.getInstance();
-            if (!e.isAttack() || mc.player == null || !org.erisia.stasis.StilledLiquids.clientDig(mc.player)) return;
+            if (!e.isAttack() || mc.player == null) return;
+            if (!org.erisia.stasis.StilledLiquids.clientDig(mc.player)) {
+                // no shovel in hand: a backpack's tool swapper may give one (server side; the click stays vanilla's)
+                if (org.erisia.stasis.StilledLiquids.clientDigForBackpack(mc.player) && mc.level.getGameTime() - lastDig >= 5) {
+                    lastDig = mc.level.getGameTime();
+                    net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new org.erisia.stasis.StasisNet.DigStilled());
+                }
+                return;
+            }
             e.setCanceled(true);
             if (mc.level.getGameTime() - lastDig < 5) return;
             lastDig = mc.level.getGameTime();
