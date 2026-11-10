@@ -26,6 +26,11 @@ The spec is `/var/lib/mclab/agent/notes/bugreport/SPEC.md`.
 4. Off-thread, `Packager.java` does the rest:
    - writes `report.json`, `f3.txt`, `log.txt` (head 200 lines + tail ≤ 3000 lines / 512 KiB, redacted),
      `chat.txt`, `crash.txt` (this session's crash report, if any), and the screenshot
+   - `log.txt` keeps its chat lines only when `includeChat` is on and `chatSystemOnly` off (`Packager.isChat`: the
+     client's `[CHAT]` lines, and the integrated server's `<name> text` lines in single player or on a LAN host).
+     Otherwise they are left out and a line says how many. All of them go under `chatSystemOnly`, because the log
+     can't tell system lines from player chat: disguised player chat (`/say`, `/msg` from the console, servers that
+     send chat unsigned) is logged as `[System] [CHAT]` too. `chat.txt` keeps the system lines (by `GuiMessageSource`).
    - zips them in `.tmp/` and publishes to `pending/`
    - over `ZIP_MAX` = 8 MiB, halves the screenshot (at most twice)
 5. `done` says so in chat, with a click to open the folder.
@@ -56,6 +61,8 @@ The spec is `/var/lib/mclab/agent/notes/bugreport/SPEC.md`.
   `chatSystemOnly`, `includePostData`.
 
 ## Invariants and tests
+- No chat in `log.txt` unless the player allows all chat: `PackagerTest` (review of 2026-11-09: the log carried it
+  with `includeChat` off).
 - No private path, IP or user name leaves unredacted. Redacting twice changes nothing.
   - `src/test/java/org/erisia/stasis/client/report/RedactorTest.java`: `noPrivateNameSurvives`,
     `redactingTwiceChangesNothing`, `theUserNameNeverSurvives`, `knownLeaks` (regressions), and

@@ -36,7 +36,7 @@ There are three layers. All of them run through Gradle; the wrapper script below
 - `SuitsTest.java`: `drain` takes what `available` promised and respects its limits; `bugB_aCapacitorIsNotPower`.
 - `LanceTest.java`: the lance's destinations and return chooser (L1); its costs and times, strength steps, the breach's
   state machine and the dormancy rule (L2; lance.md).
-- `client/report/RedactorTest.java`: see bug-reports.md.
+- `client/report/RedactorTest.java`, `PackagerTest.java` (no chat in `log.txt` unless allowed): see bug-reports.md.
 - `client/DataSlotsTest.java`: the static deeps' inhale and the possessed eyes don't share data-texture slots, and
   `stasis.fsh` reads them where `StasisPost` writes them (client-rendering.md).
 

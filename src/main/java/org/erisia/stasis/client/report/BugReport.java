@@ -87,6 +87,8 @@ public final class BugReport {
         final long started;
         String f3, chat;
         boolean chatIncluded;
+        /** Does log.txt keep its chat lines? Only when the player allows all chat (Packager.log). */
+        boolean logChat;
         String serverStatus;
         volatile String serverJson;
         /** 0: being taken, 1: written, 2: failed or timed out */
@@ -232,6 +234,8 @@ public final class BugReport {
             if (t instanceof VirtualMachineError v) throw v;
             r.errors.add("f3: " + t);
         }
+        // (the log carries every chat line too: kept only when all chat may go, review of 2026-11-09)
+        r.logChat = ReportConfig.includeChat() && !ReportConfig.chatSystemOnly();
         if (ReportConfig.includeChat()) {
             try {
                 r.chat = ClientCollector.chat(mc, ReportConfig.chatSystemOnly());
@@ -390,6 +394,7 @@ public final class BugReport {
         boolean shotOk = r.shot == 1;
         r.shotIncluded = shotOk;
         String serverStatus = status;
+        boolean logChat = r.logChat;
         Path gameDir = mc.gameDirectory.toPath();
         Util.ioPool().execute(() -> {
             Path zip = null;
@@ -400,7 +405,7 @@ public final class BugReport {
                 e.put("report.json", json.getBytes(StandardCharsets.UTF_8));
                 if (f3 != null) e.put("f3.txt", f3.getBytes(StandardCharsets.UTF_8));
                 try {
-                    e.put("log.txt", Packager.log(gameDir, red).getBytes(StandardCharsets.UTF_8));
+                    e.put("log.txt", Packager.log(gameDir, red, logChat).getBytes(StandardCharsets.UTF_8));
                 } catch (Exception ex) {
                     e.put("log.txt", ("(could not read the log: " + ex + ")\n").getBytes(StandardCharsets.UTF_8));
                 }

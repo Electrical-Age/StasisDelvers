@@ -45,12 +45,39 @@ final class Packager {
         return root.resolve(".tmp");
     }
 
-    /** logs/latest.log: the first 200 lines (mod loading, mixin errors) and the last 512 KB, at most 3000 lines. */
-    static String log(Path gameDir, Redactor r) throws IOException {
+    /**
+     * A chat line in the client log: everything the chat shows is logged as "[CHAT] ..." ("[System] [CHAT] ..." for
+     * system lines, but also for disguised player chat: /say, /msg from the console, and servers that send player chat
+     * unsigned, so system lines can't be told apart from player chat here). In single player and on a LAN host, the
+     * integrated server logs public chat again, as "&lt;name&gt; text" from MinecraftServer.
+     */
+    static final java.util.regex.Pattern CHAT_LINE = java.util.regex.Pattern.compile(
+        "\\[CHAT\\] |MinecraftServer\\b[^:]*\\]: (?:\\[Not Secure\\] )?<[^<>]+> ");
+
+    static boolean isChat(String line) {
+        return CHAT_LINE.matcher(line).find();
+    }
+
+    /** The lines that aren't chat (isChat), and how many were left out. */
+    static List<String> withoutChat(List<String> lines, int[] dropped) {
+        List<String> out = new ArrayList<>(lines.size());
+        for (String l : lines) {
+            if (isChat(l)) dropped[0]++;
+            else out.add(l);
+        }
+        return out;
+    }
+
+    /**
+     * logs/latest.log: the first 200 lines (mod loading, mixin errors) and the last 512 KB, at most 3000 lines.
+     * keepChat false: without chat lines (isChat). BugReport passes false unless the player allows all chat
+     * (includeChat, not chatSystemOnly: chat.txt has the system lines then; the log can't tell them apart).
+     */
+    static String log(Path gameDir, Redactor r, boolean keepChat) throws IOException {
         Path f = gameDir.resolve("logs/latest.log");
         if (!Files.isRegularFile(f)) return "(no logs/latest.log)\n";
         List<String> head = new ArrayList<>();
-        String tail;
+        List<String> tailLines;
         try (RandomAccessFile raf = new RandomAccessFile(f.toFile(), "r")) {
             long len = raf.length();
             byte[] hb = new byte[(int) Math.min(len, 128 * 1024)];
@@ -69,9 +96,21 @@ final class Packager {
             }
             String[] tl = ts.split("\n", -1);
             int from = Math.max(0, tl.length - LOG_TAIL_LINES);
-            tail = String.join("\n", Arrays.asList(tl).subList(from, tl.length));
+            tailLines = Arrays.asList(tl).subList(from, tl.length);
         }
-        return r.redact("--- head ---\n" + String.join("\n", head) + "\n--- tail ---\n" + tail + "\n");
+        return logText(head, tailLines, r, keepChat);
+    }
+
+    /** The log's text from its head and tail lines (log; pure, for tests). */
+    static String logText(List<String> head, List<String> tail, Redactor r, boolean keepChat) {
+        String note = "";
+        if (!keepChat) {
+            int[] dropped = new int[1];
+            head = withoutChat(head, dropped);
+            tail = withoutChat(tail, dropped);
+            if (dropped[0] > 0) note = "--- " + dropped[0] + " chat lines left out (bug report chat settings) ---\n";
+        }
+        return r.redact("--- head ---\n" + String.join("\n", head) + "\n--- tail ---\n" + String.join("\n", tail) + "\n" + note);
     }
 
     /** The newest crash report written since this session started, capped and redacted (null if none). */
