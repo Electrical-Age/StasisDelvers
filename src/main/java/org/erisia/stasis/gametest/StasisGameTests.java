@@ -4609,6 +4609,30 @@ public final class StasisGameTests {
                 c.check("3x: an item ages ~3x as fast", as > 0 && af >= 2.6 * as && af <= 3.2 * as, "ages " + af + " / " + as);
             };
         }));
+        // Baughn 2026-11-10: mobs in a 0.6x field run at 0.6x; unbound ones (endermen) at 1x
+        CASES.put("slow_field_slows_mobs", new Spec(100, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            halfField(h, c, 0.6);
+            var pig = net.minecraft.world.entity.EntityTypes.PIG.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+            var ender = net.minecraft.world.entity.EntityTypes.ENDERMAN.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+            var pp = h.absoluteVec(new Vec3(12.5, 1, 3.5)); var ep = h.absoluteVec(new Vec3(12.5, 1, 5.5));
+            pig.snapTo(pp.x, pp.y, pp.z, 0, 0);
+            ender.snapTo(ep.x, ep.y, ep.z, 0, 0);
+            pig.setNoAi(true);
+            ender.setNoAi(true);
+            level.addFreshEntity(pig);
+            level.addFreshEntity(ender);
+            int p0 = pig.tickCount, e0 = ender.tickCount;
+            c.cleanup.add(() -> {
+                pig.discard();
+                ender.discard();
+            });
+            return () -> {
+                int pt = pig.tickCount - p0, et = ender.tickCount - e0;
+                c.check("0.6x: a pig ticks ~60 of 100", pt >= 55 && pt <= 63, "ticks " + pt);
+                c.check("0.6x: an unbound enderman ticks at 1x", et >= 95, "ticks " + et);
+            };
+        }));
         // the budget: a field holding more than accelBudget allows runs slower than its rate (Speeds)
         CASES.put("accel_budget", new Spec(1, (h, c) -> {
             ServerLevel level = h.getLevel();

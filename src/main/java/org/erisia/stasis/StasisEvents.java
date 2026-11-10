@@ -62,6 +62,8 @@ public final class StasisEvents {
         if (frozen) {
             e.setCanceled(true);
             leashed(e.getEntity());
+        } else if (slowSkips(e.getEntity())) {
+            e.setCanceled(true);
         }
         // (tell the client, which then holds it still: no guessing, no judder)
         var en = e.getEntity();
@@ -71,6 +73,41 @@ public final class StasisEvents {
             // (and where it stopped, now: items sync position only every 20 ticks, so the client held them short of it)
             en.needsSync = true;
         }
+    }
+
+    /**
+     * In a slow field (rate between 0 and 1) an entity runs only the field's share of ticks, on the same stateless
+     * schedule as its blocks (Stasis.runs): a cow in a 0.6x tower field walks, eats and breeds at 0.6x (Baughn
+     * 2026-11-10: non-unbound mobs should be slowed in 0.6x fields; before, only players and blocks were). Not players
+     * (PlayerRates), unbound types (1x whatever the field), passengers (their vehicle carries them), anything a player
+     * rides, quern vehicles or the carts they carry (they run their own field: riders run at full rate).
+     */
+    static boolean slowSkips(net.minecraft.world.entity.Entity en) {
+        if (en.level().isClientSide()) return clientSlowSkips(en);
+        if (!(en.level() instanceof net.minecraft.server.level.ServerLevel level) || en instanceof net.minecraft.world.entity.player.Player
+            || !Stasis.stops(level) || en.typeHolder().is(Stasis.UNBOUND) || en.isPassenger() || en instanceof QuernVehicle) return false;
+        double rate = Stasis.rateAt(level, en.blockPosition());
+        if (rate <= 0 || rate >= 1 || Stasis.runs(rate, level.getGameTime())) return false;
+        for (var p : en.getIndirectPassengers()) if (p instanceof net.minecraft.world.entity.player.Player) return false;
+        return !QuernVehicles.carried(level, en);
+    }
+
+    /**
+     * The client's half (as ClientLevelFastMixin): what the client moves itself (items, falling blocks, arrows) skips
+     * the same ticks, or it would run ahead and be pulled back at every sync. Interpolated entities (mobs) follow the
+     * server. The rate is over the client's own tick rate: a slowed player's client already runs at the field's pace.
+     */
+    static boolean clientSlowSkips(net.minecraft.world.entity.Entity en) {
+        var level = en.level();
+        if (en instanceof net.minecraft.world.entity.player.Player || en.typeHolder().is(Stasis.UNBOUND) || en.isPassenger()
+            || en.getInterpolation() != net.minecraft.world.entity.InterpolationHandler.NO_OP || !Stasis.stops(level)) return false;
+        double rate = Stasis.rateAt(level, en.blockPosition());
+        if (rate <= 0 || rate >= 1) return false;
+        float tps = level.tickRateManager().tickrate();
+        if (tps > 0) rate *= 20.0 / tps;
+        if (rate >= 1 || Stasis.runs(rate, level.getGameTime())) return false;
+        for (var p : en.getIndirectPassengers()) if (p instanceof net.minecraft.world.entity.player.Player) return false;
+        return true;
     }
 
     /** A frozen entity being pushed (by a furnace cart, a player walking into it, an explosion) moves as far as one tick
