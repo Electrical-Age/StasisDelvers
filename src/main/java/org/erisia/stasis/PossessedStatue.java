@@ -160,6 +160,40 @@ public class PossessedStatue extends PathfinderMob {
         return p;
     }
 
+    /**
+     * A body left inside a rift is always taken (Baughn 2026-11-10: nothing protects in a rift's core, so it could never
+     * be reached legitimately). Its home, where it stands again as a statue when it gives up the hunt, is the nearest
+     * standable stopped spot outside the rift, so it never goes back in. Null if it couldn't be taken.
+     */
+    public static PossessedStatue takeFromRift(ServerLevel level, Statue s) {
+        BlockPos at = s.blockPosition();
+        PossessedStatue p = take(level, s);
+        if (p == null) return null;
+        BlockPos out = outsideRift(level, at, 32);
+        if (out != null) p.home = out;
+        StasisDelvers.LOG.info("{}'s body in the rift at {} rose possessed; its home is {}", p.ownerName, at.toShortString(),
+            out == null ? "the rift (no spot outside within 32)" : out.toShortString());
+        return p;
+    }
+
+    /** The nearest standable, stopped, loaded spot outside any rift's core within r blocks (by shells), or null. */
+    static BlockPos outsideRift(ServerLevel level, BlockPos at, int r) {
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (int d = 1; d <= r; d++)
+            for (int dx = -d; dx <= d; dx++)
+                for (int dz = -d; dz <= d; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != d) continue;   // (the shell only)
+                    int x = at.getX() + dx, z = at.getZ() + dz;
+                    if (!level.hasChunkAt(q.set(x, at.getY(), z))) continue;
+                    for (int dy : new int[]{0, 1, -1, 2, -2, 3, -3, 4, -4, 6, -6, 8, -8}) {
+                        q.set(x, at.getY() + dy, z);
+                        if (Remains.inRiftCore(level, q) || !FaunaSpawner.standable(level, q) || !RiftFauna.inStopped(level, q)) continue;
+                        return q.immutable();
+                    }
+                }
+        return null;
+    }
+
     private void syncOwner() {
         entityData.set(OWNER_ID, owner.toString());
         entityData.set(OWNER_NAME, ownerName);

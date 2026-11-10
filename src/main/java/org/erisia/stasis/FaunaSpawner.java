@@ -101,6 +101,10 @@ public final class FaunaSpawner {
         return null;
     }
 
+    public static boolean standableForTest(ServerLevel level, BlockPos q) {
+        return standable(level, q);
+    }
+
     static boolean standable(ServerLevel level, BlockPos q) {
         return level.getBlockState(q.below()).isFaceSturdy(level, q.below(), Direction.UP)
             && level.getBlockState(q).getCollisionShape(level, q).isEmpty()

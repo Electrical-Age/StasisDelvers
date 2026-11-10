@@ -101,11 +101,29 @@ public final class Remains {
             StasisDelvers.LOG.info("{} died at {}: remains with {} stacks, {} xp", p.getName().getString(),
                 statue.blockPosition().toShortString(), statue.items().size(), statue.xp());
         }
+        // a body inside a rift's core is always taken (Baughn): it walks out after its owner
+        if (inRiftCore(level, statue.blockPosition()) && PossessedStatue.takeFromRift(level, statue) != null) {
+            RIFT_TAKEN.add(p.getUUID());
+            return;
+        }
         WHERE.put(p.getUUID(), statue);
     }
 
+    /** Inside a rift's core (StaticDeeps.inRift), or the GameTests' stand-in rift. */
+    static boolean inRiftCore(ServerLevel level, net.minecraft.core.BlockPos p) {
+        return testRift != null ? testRift.test(p) : StaticDeeps.inRift(level, p.getX(), p.getY(), p.getZ());
+    }
+
+    /** GameTests: a stand-in for where a rift's core is (building a real rift there is a test of its own). */
+    public static volatile java.util.function.Predicate<net.minecraft.core.BlockPos> testRift;
+
+    /** Owners whose body rose possessed in a rift: told so at respawn. */
+    static final java.util.Set<java.util.UUID> RIFT_TAKEN = new java.util.HashSet<>();
+
     static void respawn(PlayerEvent.PlayerRespawnEvent e) {
         if (e.isEndConquered() || !(e.getEntity() instanceof ServerPlayer p)) return;
+        if (RIFT_TAKEN.remove(p.getUUID()))
+            p.sendSystemMessage(Component.literal("Something took your body in the rift. It is coming out after you."));
         Statue s = WHERE.remove(p.getUUID());
         if (s != null && (s.getRemovalReason() == null || !s.getRemovalReason().shouldDestroy())) {   // (unloaded: its last place)
             var at = s.restingPlace();   // (still sinking through the sea: where it will lie)

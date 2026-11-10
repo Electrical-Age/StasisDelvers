@@ -411,6 +411,35 @@ public final class StasisGameTests {
                 remove(h, p);
             };
         }));
+        // Baughn 2026-11-10: a body left in a rift's core is always possessed, and its home is outside the rift, so it can be
+        // reached legitimately (a stand-in rift: 3 blocks round the death spot)
+        CASES.put("rift_body_always_possessed", new Spec(10, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            BlockPos core = h.absolutePos(new BlockPos(12, 1, 4));
+            org.erisia.stasis.Remains.testRift = q -> Math.abs(q.getX() - core.getX()) <= 3 && Math.abs(q.getZ() - core.getZ()) <= 3
+                && Math.abs(q.getY() - core.getY()) <= 3;
+            c.cleanup.add(() -> org.erisia.stasis.Remains.testRift = null);
+            ServerPlayer p = survivalPlayer(h, new Vec3(12.5, 1.0, 4.5), true);
+            p.getInventory().add(new ItemStack(Items.EMERALD, 3));
+            c.check("the spot is stopped", !Stasis.isRunning(level, core));
+            kill(h, p);
+            AABB box = new AABB(core).inflate(6);
+            return () -> {
+                var statues = level.getEntitiesOfClass(Statue.class, box, x -> x.owner().equals(p.getUUID()));
+                var taken = level.getEntitiesOfClass(org.erisia.stasis.PossessedStatue.class, box);
+                c.check("no plain statue left in the rift", statues.isEmpty(), statues.toString());
+                c.check("its body rose possessed", taken.size() == 1, taken.toString());
+                if (taken.size() == 1) {
+                    var ps = taken.get(0);
+                    BlockPos home = ps.home();
+                    c.check("its home is outside the rift and standable", !org.erisia.stasis.Remains.testRift.test(home)
+                        && org.erisia.stasis.FaunaSpawner.standableForTest(level, home), home.toShortString());
+                    c.check("it carries the emeralds", ps.allItems().stream().anyMatch(i -> i.is(Items.EMERALD) && i.getCount() == 3), ps.allItems().toString());
+                    ps.discard();
+                }
+                remove(h, p);
+            };
+        }, false));
         // remains lying on a block fall when it's taken away (AdventurAgent: they floated where a pillar had been)
         CASES.put("remains_fall_when_support_goes", new Spec(50, (h, c) -> {
             h.setBlock(new BlockPos(3, 2, 4), Blocks.STONE);
