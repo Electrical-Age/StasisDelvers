@@ -24,6 +24,7 @@ public final class StasisJadePlugin implements IWailaPlugin {
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(StilledHint.INSTANCE, LiquidBlock.class);
+        registration.registerBlockComponent(StilledHint.INSTANCE, net.minecraft.world.level.block.BubbleColumnBlock.class);
     }
 
     enum StilledHint implements IBlockComponentProvider {
@@ -33,7 +34,7 @@ public final class StasisJadePlugin implements IWailaPlugin {
 
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-            if (Stasis.isRunning(accessor.getLevel(), accessor.getPosition())) return;
+            if (!StilledLiquids.isLiquidCell(accessor.getBlockState()) || Stasis.isRunning(accessor.getLevel(), accessor.getPosition())) return;
             boolean ok = StilledLiquids.isTool(accessor.getPlayer().getMainHandItem());
             tooltip.add(Component.translatable("jade.stasisdelvers.stilled_liquid")
                 .withStyle(ChatFormatting.GRAY)

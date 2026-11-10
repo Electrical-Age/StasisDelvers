@@ -2443,6 +2443,30 @@ public final class StasisGameTests {
                 c.check("crops at every stage", ages.size() == wheat.getMaxAge() + 1, ages.toString());
             };
         }));
+        // nero 2026-11-10: every stopped liquid cell is solid, so each can be dug: bubble columns give stilled water, a
+        // flowing edge goes but gives nothing (no farming), and the shovel's tick shows for all of them (Jade)
+        CASES.put("stilled_liquid_cells_dig", new Spec(1, (h, c) -> () -> {
+            var level = h.getLevel();
+            var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+            player.getInventory().clearContent();
+            ItemStack shovel = new ItemStack(net.minecraft.world.item.Items.IRON_SHOVEL);
+            BlockPos col = h.absolutePos(new BlockPos(12, 3, 9)), flow = h.absolutePos(new BlockPos(13, 3, 9)), src = h.absolutePos(new BlockPos(17, 3, 13));
+            c.check("the spot is stopped", !Stasis.isRunning(level, col));
+            level.setBlock(col, net.minecraft.world.level.block.Blocks.BUBBLE_COLUMN.defaultBlockState(), 2);
+            level.setBlock(flow, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 3), 2);
+            level.setBlock(src, net.minecraft.world.level.block.Blocks.LAVA.defaultBlockState(), 2);
+            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            for (BlockPos at : new BlockPos[]{col, flow, src})
+                c.check("a liquid cell: " + level.getBlockState(at), org.erisia.stasis.StilledLiquids.isLiquidCell(level.getBlockState(at)));
+            c.check("a bubble column is dug", org.erisia.stasis.StilledLiquids.take(player, level, col, shovel, hand) && level.getBlockState(col).isAir());
+            c.check("... into stilled water", player.getInventory().countItem(org.erisia.stasis.StasisRegistry.STILLED_WATER.get()) == 1);
+            c.check("a flowing edge is dug", org.erisia.stasis.StilledLiquids.take(player, level, flow, shovel, hand) && level.getBlockState(flow).isAir());
+            c.check("... and gives nothing", player.getInventory().countItem(org.erisia.stasis.StasisRegistry.STILLED_WATER.get()) == 1);
+            c.check("lava is dug into stilled lava", org.erisia.stasis.StilledLiquids.take(player, level, src, shovel, hand)
+                && player.getInventory().countItem(org.erisia.stasis.StasisRegistry.STILLED_LAVA.get()) == 1);
+            c.check("kelp isn't a liquid cell", !org.erisia.stasis.StilledLiquids.isLiquidCell(net.minecraft.world.level.block.Blocks.KELP.defaultBlockState()));
+            player.getInventory().clearContent();
+        }, false));
         // crafting a stasis-suit piece from a charged Delver piece keeps the charge
         CASES.put("suit_craft_keeps_charge", new Spec(1, (h, c) -> () -> {
             var level = h.getLevel();

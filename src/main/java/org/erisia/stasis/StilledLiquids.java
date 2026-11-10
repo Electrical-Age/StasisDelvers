@@ -85,7 +85,7 @@ public final class StilledLiquids {
     static void useOnBlock(PlayerInteractEvent.RightClickBlock e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !(p.level() instanceof ServerLevel level) || !isTool(e.getItemStack())) return;
         BlockPos at = e.getPos();
-        if (!(level.getBlockState(at).getBlock() instanceof LiquidBlock)) {   // (lava isn't solid: the click went through it)
+        if (!isLiquidCell(level.getBlockState(at))) {   // (lava isn't solid: the click went through it)
             var hit = Item.getPlayerPOVHitResult(level, p, ClipContext.Fluid.ANY);
             if (hit.getType() == HitResult.Type.BLOCK) at = hit.getBlockPos();
         }
@@ -135,19 +135,32 @@ public final class StilledLiquids {
     }
 
     static boolean isStoppedLiquid(Level level, BlockPos at) {
-        return level.getBlockState(at).getBlock() instanceof LiquidBlock && !Stasis.isRunning(level, at);
+        return isLiquidCell(level.getBlockState(at)) && !Stasis.isRunning(level, at);
     }
 
-    static boolean take(ServerPlayer p, ServerLevel level, BlockPos pos, ItemStack tool, net.minecraft.world.InteractionHand hand) {
+    /**
+     * A cell that is only liquid: water or lava (source, falling or flowing) and bubble columns (nero 2026-11-10: they
+     * were solid but couldn't be dug). Plants in water (kelp, seagrass) break as plants; waterlogged blocks and EA
+     * reservoir cells aren't liquid cells.
+     */
+    public static boolean isLiquidCell(BlockState st) {
+        return (st.getBlock() instanceof LiquidBlock || st.getBlock() instanceof net.minecraft.world.level.block.BubbleColumnBlock)
+            && !st.getFluidState().isEmpty();
+    }
+
+    public static boolean take(ServerPlayer p, ServerLevel level, BlockPos pos, ItemStack tool, net.minecraft.world.InteractionHand hand) {
         BlockState st = level.getBlockState(pos);
-        if (!(st.getBlock() instanceof LiquidBlock) || Stasis.isRunning(level, pos)) return false;
+        if (!isLiquidCell(st) || Stasis.isRunning(level, pos)) return false;
         var fs = st.getFluidState();
         boolean lava = fs.is(net.minecraft.tags.FluidTags.LAVA);
-        if (!fs.isSource() && !(st.getValue(LiquidBlock.LEVEL) >= 8)) return false;   // sources and falling columns only
         if (!level.mayInteract(p, pos)) return false;
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-        ItemStack got = new ItemStack(lava ? StasisRegistry.STILLED_LAVA.get() : StasisRegistry.STILLED_WATER.get());
-        if (!p.getInventory().add(got)) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, p.getX(), p.getY(), p.getZ(), got));
+        // Every stopped liquid cell is solid, so every one can be dug (nero 2026-11-10: a flowing edge walled players in),
+        // but only sources, falling columns and bubble columns give a block (no flowing-edge farming).
+        boolean whole = fs.isSource() || (st.getBlock() instanceof LiquidBlock && st.getValue(LiquidBlock.LEVEL) >= 8);
+        ItemStack got = whole ? new ItemStack(lava ? StasisRegistry.STILLED_LAVA.get() : StasisRegistry.STILLED_WATER.get()) : ItemStack.EMPTY;
+        if (!got.isEmpty() && !p.getInventory().add(got))
+            level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, p.getX(), p.getY(), p.getZ(), got));
         tool.hurtAndBreak(1, p, hand);
         level.playSound(null, pos, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, lava ? 0.6f : 1.3f);
         return true;
@@ -165,7 +178,7 @@ public final class StilledLiquids {
         var hit = Item.getPlayerPOVHitResult(p.level(), p, ClipContext.Fluid.ANY);
         if (hit.getType() != HitResult.Type.BLOCK) return;
         BlockPos at = hit.getBlockPos();
-        if (!(p.level().getBlockState(at).getBlock() instanceof LiquidBlock) || Stasis.isRunning(p.level(), at)) return;
+        if (!isStoppedLiquid(p.level(), at)) return;
         if (p.distanceToSqr(hit.getLocation()) > p.blockInteractionRange() * p.blockInteractionRange()) return;
         e.setCanceled(true);
         if (p.level().isClientSide()) {
