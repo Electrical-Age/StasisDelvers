@@ -15,7 +15,7 @@
 // 2147483647 where no tile came: runs); [200..203] static deep
 // i's eye: facing yaw (radians, turned by saccades) + 10 x destination (0 the End, 1 the Nether, 2 other); [204 + 3i ..]
 // static deep i's eye centre (the warped core) - floor(camera); [1808 + i] its pitch (radians, up +); [1580 + 4i] its NDC x, y, distance, in front (0/1);
-// [1596] strain on reality (0..1, nearness to a core); [1597 + i] static deep i's inhale before a puff (0..1); [216] render distance (blocks); [1312] storm
+// [1596] strain on reality (0..1, nearness to a core); [1812 + i] static deep i's inhale before a puff (0..1); [216] render distance (blocks); [1312] storm
 // intensity; [1313] storm warning 0..1; [1314] wind angle; [1315, 1316] the storm field's noise coordinates at
 // floor(camera) (x, z); [1317, 1318] its mist and rift thresholds; [1319] its noise seed; [1320 + 16j + i] the ground
 // (y - floor(camera y)) on a 16 x 16 grid of spacing 16 from [1576, 1577] (corner - floor(camera));
@@ -451,8 +451,8 @@ float mistDensity(vec3 q, int k, bool detail) {
     }
     // static: anchored, breathing (density, height and coverage swell and ebb over ~16 s, out of step per deep; AdventurAgent
     // found a 30% swing too subtle to see)
-    // (the inhale before a puff, slots 1597 + i: the mist draws in towards the rift and thickens)
-    float inhale = data(1597 + hk.idx);
+    // (the inhale before a puff, slots 1812 + i: the mist draws in towards the rift and thickens)
+    float inhale = data(1812 + hk.idx);
     vec3 dv = q - hk.c;
     dv.y *= 1.4;
     float s = length(dv) / (hk.R * 1.15 * (1.0 - 0.45 * inhale));
@@ -1319,8 +1319,8 @@ void main() {
                 for (int m = 0; m < 14; m++) {
                     vec3 qq = camFrac + dir2 * (ta + (float(m) + jit2) * sl);
                     float sh = staticShape(i, qq + camInt, camInt);
-                    // the inhale before a puff (slot 1597 + i): the black swells and the border flares
-                    float inh = data(1597 + i);
+                    // the inhale before a puff (slot 1812 + i): the black swells and the border flares
+                    float inh = data(1812 + i);
                     float core = 1.0 - smoothstep(0.22, 0.36 + 0.08 * inh, sh);
                     float border = smoothstep(0.26, 0.36 + 0.08 * inh, sh) * (1.0 - smoothstep(0.36 + 0.08 * inh, 0.5 + 0.1 * inh, sh));
                     glow += trans * border * sl * (0.035 + 0.09 * inh) * vec3(0.3, 0.12, 0.5);

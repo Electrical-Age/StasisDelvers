@@ -37,6 +37,8 @@ There are three layers. All of them run through Gradle; the wrapper script below
 - `LanceTest.java`: the lance's destinations and return chooser (L1); its costs and times, strength steps, the breach's
   state machine and the dormancy rule (L2; lance.md).
 - `client/report/RedactorTest.java`: see bug-reports.md.
+- `client/DataSlotsTest.java`: the static deeps' inhale and the possessed eyes don't share data-texture slots, and
+  `stasis.fsh` reads them where `StasisPost` writes them (client-rendering.md).
 
 ## 2. towergen (`towergen/src/test/java/org/erisia/stasis/towergen/`)
 - `GoldenTest` (+ `Goldens`): stage-by-stage comparison with the Python goldens

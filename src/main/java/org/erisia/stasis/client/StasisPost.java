@@ -105,6 +105,10 @@ public final class StasisPost {
     static final int DEEP_BASE = 1024, DEEP_STRIDE = 12, MAX_DEEPS = 24;
     /** Ground grids (G x G surface heights) of the drifting deeps (GROUND_BASE + G*G i) and the static deeps (STATIC_GROUND_BASE + G*G i). */
     static final int G = 8, GROUND_BASE = 2048, STATIC_GROUND_BASE = GROUND_BASE + G * G * MAX_DEEPS;
+    /** Static deep i's inhale before a puff (INHALE + i, i < 4), and the possessed eyes (POSSESSED: the count, then 3 a
+     *  point, at most 16: up to 1648). stasis.fsh reads the same slots. (The inhale was at 1597 + i, so the fourth rift's
+     *  wrote the eye count's slot: review of 2026-11-09.) */
+    static final int INHALE = 1812, POSSESSED = 1600, MAX_EYES = 16;
     /** A deep's ground grid, absolute surface y (grid()). */
     record Grid(double ox, double oz, double step, float[] h, float min, float max, boolean complete, long made) {
         /** The bilinear ground at (x, z), clamped to the grid (stasis.fsh groundAt). */
@@ -443,7 +447,7 @@ public final class StasisPost {
                 d[240 + ns - 1] = shownStrength(sd.id(), org.erisia.stasis.StaticDeeps.strength(ClientFields.deepSeed(), sd));
                 // the inhale before a puff (0..1 over its last 4 s): the rift's mist draws in and darkens
                 double inh = org.erisia.stasis.Deeps.nextPuffIn(sd, wclock, ClientFields.deepSeed());
-                d[1597 + ns - 1] = inh < 4 ? (float) Math.pow(1 - inh / 4, 2) : 0;
+                d[INHALE + ns - 1] = inh < 4 ? (float) Math.pow(1 - inh / 4, 2) : 0;
                 // the eye (λ-Nero): upright at the warped core; it holds its facing and twitches towards the nearest
                 // player now and then (saccades: parallax as you walk round it, not a sticker); plus its destination
                 float[] core = org.erisia.stasis.StaticDeeps.core(sd);
@@ -500,13 +504,13 @@ public final class StasisPost {
             if (!(en instanceof net.minecraft.world.entity.LivingEntity le) || !en.getData(org.erisia.stasis.StasisRegistry.POSSESSED.get())
                 || en.distanceToSqr(cam.x, cam.y, cam.z) > 48 * 48) continue;
             for (double[] eye : PossessedLook.eyes(le, pt)) {
-                d[1601 + 3 * ne] = (float) (eye[0] - fx);
-                d[1602 + 3 * ne] = (float) (eye[1] - fy);
-                d[1603 + 3 * ne] = (float) (eye[2] - fz);
+                d[POSSESSED + 1 + 3 * ne] = (float) (eye[0] - fx);
+                d[POSSESSED + 2 + 3 * ne] = (float) (eye[1] - fy);
+                d[POSSESSED + 3 + 3 * ne] = (float) (eye[2] - fz);
                 ne++;
             }
         }
-        d[1600] = ne;
+        d[POSSESSED] = ne;
         // rift core surroundings (λ-Nero): each core's place on screen (for the lens pull) and the strain on reality,
         // stronger nearer a core, so players can home in by following "darker and greyer"
         Matrix4f fwd0 = viewProjection(camState);

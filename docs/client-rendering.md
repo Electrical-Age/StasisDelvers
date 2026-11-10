@@ -90,7 +90,8 @@ through hooks set in `StasisClient`.
   - 256-259 + 260 + 5i: bolts
   - 1024 + 12i: drifting deep i (`DEEP_BASE`, `DEEP_STRIDE`, `MAX_DEEPS` = 24)
   - 1312-1319: storm; 1320 + 16j + i: a 16x16 ground grid
-  - 1580-1597: eye NDCs, strain, inhale
+  - 1580-1596: eye NDCs, strain; 1812 + i: static deep i's inhale before a puff (it was 1597 + i, and the fourth
+    rift's shared slot 1600 with the possessed eyes: `StasisPost.INHALE`/`POSSESSED`, checked by `DataSlotsTest`)
   - 1600: possessed eye count (≤ 16); 1601 + 3i: eye i - floor(camera) (`PossessedLook.eyes`, up to 8 hosts within 48
     blocks; drawn purple after the desaturation, so they stay purple in the grey: Baughn)
   - 2048 + 64i: drifting-deep ground grids (`GROUND_BASE`); 3584 + 64i: static-deep ground grids
@@ -99,7 +100,7 @@ through hooks set in `StasisClient`.
     collapse, failing, column, seed, age, remnant time; +10..13 the shield (amber, dropout, side, remnant eddy clock);
     +14..17 the stretch (e, s, w, n); +18 an acceleration field's rate (0 otherwise: its shield shimmers that much faster
     and turns gold). Slots 32-129: riftstone rooms (`ROOM_BASE`: count, then 6 a room, their boxes with walls, up to 16).
-    Slots 130-161 and 1700-1803 (the old 13-field blocks) are free.
+    Slots 130-161 and 1722-1807 (the old 13-field blocks, after Distant Horizons' 1700-1721) are free.
 - Fields get slots nearest the camera first (`StasisPost.gap`: blocks to the shell), live before frozen remnants;
   fields whose centre chunk the client hasn't loaded are left out (Baughn: their shields drew through terrain that
   wasn't there). Rift querns made 13 too few (2026-10-21).
