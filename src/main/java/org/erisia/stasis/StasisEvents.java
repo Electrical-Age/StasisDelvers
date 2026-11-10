@@ -26,6 +26,33 @@ public final class StasisEvents {
         if (Stasis.rateAt(level, target) <= 0) e.setResult(net.neoforged.neoforge.event.level.block.CropGrowEvent.Pre.Result.DO_NOT_GROW);
     }
 
+    /**
+     * A piston doesn't move where time is stopped (Baughn: "we'll have the piston fail to push"). Block events have no
+     * time gate (ServerLevel.runBlockEvents), so a piston in stopped land fired and the moving_piston blocks it left never
+     * ticked to their end: unbreakable until a field came (review of 2026-11-09, seen in the lab). Here: the piston and its
+     * head's block, both ways (retracting turns the piston itself into a moving block). The blocks it pushes or pulls,
+     * and where they go, are checked once they're known (pistonRefuses, from PistonBaseBlockMixin: a retract's are only
+     * known once vanilla has taken the head away). Server only: a cancelled event isn't sent, so the client never sees it.
+     */
+    static void pistonMove(net.neoforged.neoforge.event.level.PistonEvent.Pre e) {
+        if (!(e.getLevel() instanceof ServerLevel level)) return;
+        if (!Stasis.isRunning(level, e.getPos()) || !Stasis.isRunning(level, e.getFaceOffsetPos())) e.setCanceled(true);
+    }
+
+    /**
+     * PistonBaseBlockMixin, once the structure is resolved: does this push or pull move a block in or out of stopped land,
+     * or break one there? Then moveBlocks reports it can't move: an extending piston stays as it is, a retracting sticky
+     * one comes back without its block (as with a block it can't pull). Both sides: a refused pull still sends the
+     * retract's block event, and the client runs moveBlocks itself (the server's piston writes don't update clients), so
+     * a client that pulled anyway would show the block moved.
+     */
+    public static boolean pistonRefuses(net.minecraft.world.level.Level level, net.minecraft.world.level.block.piston.PistonStructureResolver r) {
+        net.minecraft.core.Direction d = r.getPushDirection();
+        for (BlockPos q : r.getToPush()) if (!Stasis.isRunning(level, q) || !Stasis.isRunning(level, q.relative(d))) return true;
+        for (BlockPos q : r.getToDestroy()) if (!Stasis.isRunning(level, q)) return true;
+        return false;
+    }
+
     static void entityTick(EntityTickEvent.Pre e) {
         // a mob killed in stopped land still finishes dying (else it lies there forever at 0 health: Baughn's pigs)
         if (e.getEntity() instanceof net.minecraft.world.entity.LivingEntity le && le.isDeadOrDying()) return;

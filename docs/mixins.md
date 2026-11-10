@@ -1,6 +1,6 @@
 # Mixins
 
-There are 35 mixin classes in three configs, plus an access transformer. Mixin sources are in
+There are 36 mixin classes in three configs, plus an access transformer. Mixin sources are in
 `src/main/java/org/erisia/stasis/mixin/`; the configs are in `src/main/resources/`. All three configs are listed
 in `src/main/templates/META-INF/neoforge.mods.toml` (`[[mixins]]`), along with the AT (`[[accessTransformers]]`).
 The background audit (written before the cleanup, with 36 mixins) is
@@ -49,6 +49,7 @@ If one of these can't apply, the game stops at startup, on purpose: without them
 | `EndBarrierMixin` | `Entity.collide` (RETURN) | Spreading mode's End wall stops movement like a world border, predicted by the client (`EndBarrier.clamp`) | No movement or collision event; a circle can't be an axis-aligned collision shape |
 | `PathfindingContextMixin` | `PathfindingContext.<init>` (RETURN), implements `StasisPathContext` | Remembers the mob's level for the next mixin | None |
 | `WalkNodeEvaluatorMixin` | `WalkNodeEvaluator.getPathTypeStatic` (RETURN) | Stopped land counts as dangerous to path into | `getBlockPathType` applies only to our own blocks |
+| `PistonBaseBlockMixin` | `PistonBaseBlock.moveBlocks` (`@WrapOperation` on `PistonStructureResolver.resolve`) | A piston won't move a block in or out of stopped land, or break one there (`StasisEvents.pistonRefuses`): the structure reads as unmovable, so an extending piston stays put and a retracting sticky one comes back without its block. Both sides (the client replays a retract through `moveBlocks`; refusing only on the server left a ghost of the pulled block). The piston and its head are checked in `PistonEvent.Pre` (`StasisEvents.pistonMove`, server) | `PistonEvent.Pre` fires before vanilla takes a retracting piston's head away, and until then the head blocks the pull's structure, so the event can't see what a sticky piston would pull |
 
 ## Cosmetic config: `stasisdelvers.cosmetic.mixins.json` (client, `required: false`, `defaultRequire: 0`)
 These only change how things look or sound. If another mod (Sodium-like renderers, shader, weather or sound
@@ -103,7 +104,7 @@ mods) has rewritten a target, only that effect is lost.
 - The behaviour behind the required mixins is covered by GameTests (time-stop.md, players-suits.md):
   `rate_scheduled_button`, `rate_random_ticks`, `furnace_burns_only_inside`, `stopped_fluids_are_solid`,
   `flames_*`, `poured_water_freezes`, `furnace_cart_pushes_frozen_cart`, `mobs_avoid_stopped_land`,
-  `rate_player_eats_slowly`, `rift_gates`, `spread_stronghold_rooms`, `spread_hard_mode_entry` (the entry point
+  `rate_player_eats_slowly`, `pistons_refuse_in_stopped_land`, `rift_gates`, `spread_stronghold_rooms`, `spread_hard_mode_entry` (the entry point
   `EnderDragonFightMixin` calls; the mixin itself needs a real dragon fight and is untested).
 - Cosmetic mixins have no automated test; a missing hook shows as a startup warning.
 - `BoatClampMixin` (required): `AbstractBoat.clampRotation` HEAD: a frozen boat (FROZEN attachment) leaves its player rider's view free (Baughn: a frozen boat pinned the camera; vanilla clamps to +-105 degrees of a boat that can't turn). No event exists for it.

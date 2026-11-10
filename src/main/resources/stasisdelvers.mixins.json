@@ -23,7 +23,8 @@
     "PathfindingContextMixin",
     "WalkNodeEvaluatorMixin",
     "BoatClampMixin",
-    "LevelMixin"
+    "LevelMixin",
+    "PistonBaseBlockMixin"
   ],
   "injectors": {
     "defaultRequire": 1

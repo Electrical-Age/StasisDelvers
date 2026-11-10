@@ -131,6 +131,15 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   when the block a plant grows into is stopped (bamboo and sugar cane name their top: the block above it). Before, bamboo,
   sugar cane, cactus and kelp at a field's edge grew one block out into stopped land (Baughn, 2026-10-31). Not covered:
   bonemeal (a player's use) and scheduled ticks (fire spread). Test: `no_growth_into_stopped_land`.
+- Block events have no gate (`ServerLevel.runBlockEvents` checks only that the chunk ticks): a note block or bell still
+  sounds in stopped land. Pistons don't move there (Baughn: "we'll have the piston fail to push"): a piston
+  that fired in stopped land left `moving_piston` blocks whose block entities never ticked to the end, unbreakable until
+  a field came (review of 2026-11-09, seen in the lab). `StasisEvents.pistonMove` cancels `PistonEvent.Pre` when the
+  piston or its head's block is stopped (both ways: retracting turns the piston itself into a moving block), and
+  `PistonBaseBlockMixin` refuses a structure that moves a block in or out of stopped land or breaks one there
+  (`StasisEvents.pistonRefuses`): a piston in a field won't push or pull across its edge. A refused piston stays as it
+  is (a powered one doesn't try again until a neighbour changes); a sticky one retracting in a field comes back
+  without the block it would pull. Test: `pistons_refuse_in_stopped_land`.
 
 ## Persistent state
 - `FieldData` keys: `next_id`, `fields[...]` (`Field.CODEC`), `cottage`, `deep_seed`, `clocks{id: double}`. A new level's

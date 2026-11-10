@@ -3121,6 +3121,67 @@ public final class StasisGameTests {
                     && !FieldData.get(level).bound().containsKey(fid[0]) && dropped == 1, "dropped " + dropped);
             };
         }, false, true));
+        // pistons in stopped land (Baughn: "we'll have the piston fail to push"): block events have no time gate, so a
+        // piston there fired and its blocks became moving_piston for good (unbreakable: the review of 2026-11-09 saw it
+        // in the lab). It doesn't move when it, its head or any block it would move (or the place it would go) is
+        // stopped; in running land it works
+        CASES.put("pistons_refuse_in_stopped_land", new Spec(30, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            var up = Blocks.PISTON.defaultBlockState().setValue(net.minecraft.world.level.block.piston.PistonBaseBlock.FACING, net.minecraft.core.Direction.UP);
+            var east = Blocks.PISTON.defaultBlockState().setValue(net.minecraft.world.level.block.piston.PistonBaseBlock.FACING, net.minecraft.core.Direction.EAST);
+            BlockPos aBase = new BlockPos(12, 1, 2), bBase = new BlockPos(5, 1, 4), cBase = new BlockPos(2, 1, 2), dBase = new BlockPos(12, 1, 6),
+                eBase = new BlockPos(5, 1, 5);
+            String where = "running: b base " + Stasis.isRunning(level, h.absolutePos(bBase)) + ", b head " + Stasis.isRunning(level, h.absolutePos(bBase.east()))
+                + ", b goal " + Stasis.isRunning(level, h.absolutePos(bBase.east(2))) + ", e base " + Stasis.isRunning(level, h.absolutePos(eBase))
+                + ", e head " + Stasis.isRunning(level, h.absolutePos(eBase.east())) + ", e stone " + Stasis.isRunning(level, h.absolutePos(eBase.east(2)))
+                + ", a " + Stasis.isRunning(level, h.absolutePos(aBase)) + ", c " + Stasis.isRunning(level, h.absolutePos(cBase.above(2)));
+            // a: the lab's case, in stopped land: an upward piston, stone on it, a redstone block put beside it
+            h.setBlock(aBase, up);
+            h.setBlock(aBase.above(), Blocks.STONE);
+            h.setBlock(aBase.east(), Blocks.REDSTONE_BLOCK);
+            // b: in the field, pushing a stone across its edge into stopped land
+            h.setBlock(bBase, east);
+            h.setBlock(bBase.east(), Blocks.STONE);
+            h.setBlock(bBase.north(), Blocks.REDSTONE_BLOCK);
+            // c: the control, in the field: it pushes
+            h.setBlock(cBase, up);
+            h.setBlock(cBase.above(), Blocks.STONE);
+            h.setBlock(cBase.west(), Blocks.REDSTONE_BLOCK);
+            // d: an extended sticky piston in stopped land, unpowered: it keeps its head (and its stone) instead of retracting
+            h.setBlock(dBase.above(), Blocks.PISTON_HEAD.defaultBlockState().setValue(net.minecraft.world.level.block.piston.PistonHeadBlock.FACING,
+                net.minecraft.core.Direction.UP).setValue(net.minecraft.world.level.block.piston.PistonHeadBlock.TYPE,
+                net.minecraft.world.level.block.state.properties.PistonType.STICKY));
+            h.setBlock(dBase.above(2), Blocks.STONE);
+            h.setBlock(dBase, Blocks.STICKY_PISTON.defaultBlockState().setValue(net.minecraft.world.level.block.piston.PistonBaseBlock.FACING,
+                net.minecraft.core.Direction.UP).setValue(net.minecraft.world.level.block.piston.PistonBaseBlock.EXTENDED, true));
+            // e: an extended sticky piston in the field whose stone sits across the edge: let go, it retracts without the stone
+            h.setBlock(eBase.west(), Blocks.REDSTONE_BLOCK);
+            h.setBlock(eBase.east(), Blocks.PISTON_HEAD.defaultBlockState().setValue(net.minecraft.world.level.block.piston.PistonHeadBlock.FACING,
+                net.minecraft.core.Direction.EAST).setValue(net.minecraft.world.level.block.piston.PistonHeadBlock.TYPE,
+                net.minecraft.world.level.block.state.properties.PistonType.STICKY));
+            h.setBlock(eBase.east(2), Blocks.STONE);
+            h.setBlock(eBase, Blocks.STICKY_PISTON.defaultBlockState().setValue(net.minecraft.world.level.block.piston.PistonBaseBlock.FACING,
+                net.minecraft.core.Direction.EAST).setValue(net.minecraft.world.level.block.piston.PistonBaseBlock.EXTENDED, true));
+            h.runAtTickTime(3, () -> h.setBlock(eBase.west(), Blocks.AIR));
+            java.util.function.Function<BlockPos, String> at = q -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(h.getBlockState(q).getBlock()).getPath()
+                + (h.getBlockState(q).hasProperty(net.minecraft.world.level.block.piston.PistonBaseBlock.EXTENDED)
+                    && h.getBlockState(q).getValue(net.minecraft.world.level.block.piston.PistonBaseBlock.EXTENDED) ? "(extended)" : "");
+            java.util.function.Function<List<BlockPos>, String> row = l -> String.join(" ", l.stream().map(at).toList());
+            return () -> {
+                c.check("the layout: b and e's bases and heads run, their far blocks are stopped; a stopped; c runs",
+                    "running: b base true, b head true, b goal false, e base true, e head true, e stone false, a false, c true".equals(where), where);
+                c.check("a: in stopped land the piston doesn't push; the stone stays", "piston stone air".equals(row.apply(List.of(aBase, aBase.above(), aBase.above(2)))),
+                    row.apply(List.of(aBase, aBase.above(), aBase.above(2))));
+                c.check("b: in the field it won't push a block into stopped land", "piston stone air".equals(row.apply(List.of(bBase, bBase.east(), bBase.east(2)))),
+                    row.apply(List.of(bBase, bBase.east(), bBase.east(2))));
+                c.check("c: in the field a piston pushes", "piston(extended) piston_head stone".equals(row.apply(List.of(cBase, cBase.above(), cBase.above(2)))),
+                    row.apply(List.of(cBase, cBase.above(), cBase.above(2))));
+                c.check("d: in stopped land an extended piston keeps its head", "sticky_piston(extended) piston_head stone".equals(row.apply(List.of(dBase, dBase.above(), dBase.above(2)))),
+                    row.apply(List.of(dBase, dBase.above(), dBase.above(2))));
+                c.check("e: in the field it retracts but won't pull a stone out of stopped land", "sticky_piston air stone".equals(row.apply(List.of(eBase, eBase.east(), eBase.east(2)))),
+                    row.apply(List.of(eBase, eBase.east(), eBase.east(2))));
+            };
+        }));
         // a grinding quern cart taken to another level leaves no field behind (vanilla's dimension change removes the old
         // entity with setRemoved(CHANGED_DIMENSION), not remove(): its field stayed, free, for ever; review of 2026-11-09);
         // unloaded with its chunk, its field stays and the cart binds it again when it loads
