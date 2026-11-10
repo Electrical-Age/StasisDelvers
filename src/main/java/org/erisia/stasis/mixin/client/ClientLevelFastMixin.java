@@ -24,6 +24,8 @@ public abstract class ClientLevelFastMixin {
     private void stasis$fastTicks(Entity entity, CallbackInfo ci) {
         ClientLevel self = (ClientLevel) (Object) this;
         if (stasis$extra || entity instanceof Player || !Stasis.hasFast(self)) return;
+        // unbound types (endermen, the wither, rift fauna) run at 1x whatever the field (Baughn 2026-11-10)
+        if (entity.typeHolder().is(Stasis.UNBOUND)) return;
         for (Entity p : entity.getIndirectPassengers()) if (p instanceof Player) return;
         // entities the client interpolates towards the server's positions (mobs, minecarts, boats) already move at the
         // server's pace; extra ticks would finish each step early and wait (AdventurAgent saw them jump). Only what the

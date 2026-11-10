@@ -4587,11 +4587,21 @@ public final class StasisGameTests {
             itemSlow.setDeltaMovement(Vec3.ZERO);
             level.addFreshEntity(itemFast);
             level.addFreshEntity(itemSlow);
+            // an unbound enderman in the 3x half runs at 1x (Baughn 2026-11-10: unbound mobs ignore fields)
+            var ender = net.minecraft.world.entity.EntityTypes.ENDERMAN.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+            var ep = h.absoluteVec(new Vec3(12.5, 1, 5.5));
+            ender.snapTo(ep.x, ep.y, ep.z, 0, 0);
+            ender.setNoAi(true);
+            level.addFreshEntity(ender);
+            int e0 = ender.tickCount;
             c.cleanup.add(() -> {
                 itemFast.discard();
                 itemSlow.discard();
+                ender.discard();
             });
             return () -> {
+                int et = ender.tickCount - e0;
+                c.check("3x: an unbound enderman still ticks at 1x", et >= 95 && et <= 101, "ticks " + et + " in 100");
                 // 100 ticks: a normal furnace is half way through its first ingot (200 ticks); a 3x one has one done
                 c.check("3x: the furnace smelted an ingot", fast.getItem(2).getCount() >= 1, fast.getItem(2) + ", raw left " + fast.getItem(0));
                 c.check("1x: not yet", slow.getItem(2).isEmpty(), slow.getItem(2).toString());
