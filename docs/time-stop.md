@@ -48,7 +48,9 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   `Stasis.invalidate`, with the freezing-grace bracket `update` has, but no packet and no flame relight. `tickMoves`
   (LevelTickEvent.Post) catches up: flames every 5 ticks, a full `sendFields` every 20 (for players who don't see the
   entity). `Fields` carries the bindings; each client tick `ClientFields.follow` moves every bound field to its entity's
-  position on that client (one list swap; the client index is rebuilt) and re-meshes what moved every 4 ticks.
+  position on that client (one list swap; the client index is rebuilt) and relights flames for what moved every 4 ticks.
+  Chunk meshing leaves bound fields out (`ClientFields.isBound`, `FrozenSprites.stoppedBlock`): the water round a
+  moving Quern Boat stays drawn still (λ-Nero: re-meshing it each second as the boat went flickered).
 - `ClientFields.java`: the client copy. `set` invalidates, relights flames and fires `onChange`, which re-meshes
   through `FrozenSprites`. `underShield` is a looser test, for weather.
 - `NewChunkGrace.java`: a newly generated chunk runs for `TICKS` = 70.

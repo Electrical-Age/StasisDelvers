@@ -32,7 +32,8 @@ through hooks set in `StasisClient`.
     flames in) only the loaded chunks whose [`chunkMin1024`, `chunkMax1024`] the new P crossed, or that a newly
     arrived rank tile covers and aren't wholly running; at most once a second (`FLUSH_TICKS`).
   - Meshing and flame light read `Stasis.rateAtLand` (no eddies, no drifting deeps): nothing re-meshes or relights as
-    weather drifts by, and it never reads a heightmap off the main thread.
+    weather drifts by, and it never reads a heightmap off the main thread. Meshing also leaves out fields bound to an
+    entity (quern vehicles: `FrozenSprites.stoppedBlock`), which move every tick; flames still follow them.
 - `WaterLines.java`: streaks on frozen pre-crash water pointing at the nearest rift core (meshing only).
 - `FrozenEntities.java`: holds entities still on the client in stopped land (players excepted).
 - `AntiSound.java`: lightning silences other sounds, and failing fields low-pass them (via the AT on

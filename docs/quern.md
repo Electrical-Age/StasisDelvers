@@ -41,7 +41,8 @@ stopped land now that the tower yard is off (config `towerYard`, ea-integration.
 - **Quern Boat** (`QuernBoat`, items `quern_WOOD_boat` and `quern_bamboo_raft`: that wood's chest boat + a rift quern):
   one entity type and item per vanilla wood (`QuernVehicles.WOODS`, 11 in 26.3; modded woods aren't covered). It keeps
   its chest. A shard used on it joins the queue; otherwise it's a chest boat (ride; sneak-use opens the chest).
-  `client/QuernBoatRenderer` draws the wood's plain boat or raft model with the quern block at the stern.
+  `client/QuernBoatRenderer` draws the wood's plain boat or raft model with the quern block at the stern, and the vanilla
+  boat's water mask (λ-Nero: without it the boats looked flooded).
 - Same rules as the block: radius 4, rate 0.4, only where time would run slower without it, shards 5 or 10 minutes.
 - **The field moves with the vehicle.** It is bound to the entity (`FieldData.bind`), moved each tick with
   `FieldData.move` (no packet), and each client moves it to its own copy of the entity (`ClientFields.follow`); see

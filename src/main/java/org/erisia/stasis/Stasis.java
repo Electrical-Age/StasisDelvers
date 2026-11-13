@@ -215,6 +215,11 @@ public final class Stasis {
     /** No field id (field ids start at 0). */
     public static final int NO_FIELD = Integer.MIN_VALUE;
 
+    /** rateAtLand as if field {@code except} weren't there (chunk meshing: the land without a moving quern vehicle's field). */
+    public static double rateAtLandWithout(Level level, int x, int y, int z, int except) {
+        return rateAt(level, x, y, z, false, true, false, except);
+    }
+
     /** rateAtSteady as if field {@code except} weren't there (a rift quern: does time run here without it?). */
     public static double rateAtSteadyWithout(Level level, int x, int y, int z, int except) {
         return rateAt(level, x, y, z, false, true, true, except);

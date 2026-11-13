@@ -38,19 +38,33 @@ public final class ClientFields {
     static void bind(List<Integer> fieldIds, List<Integer> entityIds) {
         java.util.Map<Integer, Integer> m = new java.util.HashMap<>();
         for (int i = 0; i < Math.min(fieldIds.size(), entityIds.size()); i++) m.put(fieldIds.get(i), entityIds.get(i));
+        java.util.Map<Integer, Integer> was = bound;
         bound = m;
+        // meshing leaves bound fields out (isBound): a field bound or let go where it stands is re-meshed once
+        List<Field> turned = new java.util.ArrayList<>();
+        for (Field f : fields) if (was.containsKey(f.id()) != m.containsKey(f.id())) turned.add(f);
+        if (!turned.isEmpty()) onChange.accept(List.of(), turned);
     }
 
-    /** The fields as they stand now after the last follow(): those the last remesh was asked for (FrozenSprites). */
+    /**
+     * Is the field bound to an entity (a quern vehicle's: it moves)? Chunk meshing leaves these out (FrozenSprites;
+     * λ-Nero: re-meshing the water round a moving Quern Boat each second flickered). Any thread.
+     */
+    public static boolean isBound(int fieldId) {
+        return bound.containsKey(fieldId);
+    }
+
+    /** The fields as they stand now after the last follow(): those the flames were last relit for (Flames). */
     private static List<Field> meshed = List.of();
     private static long followTicks;
-    /** Client ticks between re-meshes for bound fields that moved (frozen textures round a moving quern vehicle). */
+    /** Client ticks between flame relights for bound fields that moved (a moving quern vehicle). */
     public static final int FOLLOW_MESH_EVERY = 4;
 
     /**
      * Each client tick (StasisClient): move each bound field to its entity, where this client has it, so the rule
      * (stilled water, frozen blocks) follows a quern boat or cart on this side with no lag. The list is swapped whole
-     * (meshing threads read it without a lock). Frozen textures re-mesh every FOLLOW_MESH_EVERY ticks for what moved.
+     * (meshing threads read it without a lock). Flames are relit every FOLLOW_MESH_EVERY ticks for what moved; chunk
+     * meshing doesn't follow (isBound).
      */
     public static void follow(net.minecraft.world.level.Level level) {
         java.util.Map<Integer, Integer> b = bound;
@@ -76,7 +90,6 @@ public final class ClientFields {
             List<Field> old = meshed;
             meshed = fields;
             Flames.fieldsChanged(level, old, meshed);
-            onChange.accept(old, meshed);
         }
     }
 

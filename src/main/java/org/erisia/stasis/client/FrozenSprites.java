@@ -51,7 +51,8 @@ import java.util.Optional;
  * frame of every animated texture under textures/block (any namespace, resource packs included) and
  * textures/entity/conduit to the block atlas as stasisdelvers:frozen/&lt;ns&gt;/&lt;path&gt;, without animation.</li>
  * <li><b>Meshing:</b> chunk meshing (SectionCompilerMixin, FluidRendererMixin; worker threads) draws a block whose
- * whole block is stopped (rateAtLand 0: eddies and deeps drifting by mustn't re-mesh) with the still copies.</li>
+ * whole block is stopped (rateAtLand 0: eddies and deeps drifting by mustn't re-mesh; fields bound to a moving quern
+ * vehicle left out) with the still copies.</li>
  * <li><b>Re-meshing:</b> when the fields change shape, the sections they cover (before and after) are re-meshed, at
  * most once a second (a collapse changes the field every 5 ticks). In spreading mode, when P moves (about once a
  * second), only the loaded chunks whose [chunkMin1024, chunkMax1024] it crossed, and when a rank tile arrives, the
@@ -234,10 +235,23 @@ public final class FrozenSprites {
     public static boolean stopped(BlockAndTintGetter getter, BlockPos pos) {
         if (frozen.isEmpty()) return false;
         Level level = levelOf(getter);
-        if (level == null) return false;
+        return level != null && stoppedBlock(level, pos);
+    }
+
+    /**
+     * Is the whole block stopped for meshing: rateAtLand 0, or running only in a field bound to an entity. A quern
+     * vehicle's field moves with it, and the water round a Quern Boat re-meshed as it went flickered (λ-Nero), so
+     * meshing draws the land as if those fields weren't there; the post chain still shows them.
+     */
+    static boolean stoppedBlock(Level level, BlockPos pos) {
         int s = sectionState(level, pos);
-        return s == Stasis.SECTION_STOPPED
-            || s == Stasis.SECTION_MIXED && Stasis.rateAtLand(level, pos.getX(), pos.getY(), pos.getZ()) <= 0;
+        if (s != Stasis.SECTION_MIXED) return s == Stasis.SECTION_STOPPED;
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        if (Stasis.rateAtLand(level, x, y, z) <= 0) return true;
+        for (Field f : org.erisia.stasis.ClientFields.fields())
+            if (org.erisia.stasis.ClientFields.isBound(f.id()) && f.containsBlock(x, y, z) && Stasis.rateAtLandWithout(level, x, y, z, f.id()) <= 0)
+                return true;
+        return false;
     }
 
     /** Wraps a block's quad output: animated sprites on a stopped block go to their still copies. One per thread. */
@@ -251,11 +265,7 @@ public final class FrozenSprites {
         public void put(float x, float y, float z, BakedQuad quad, QuadInstance instance) {
             TextureAtlasSprite f = frozen.get(quad.materialInfo().sprite());
             if (f != null) {
-                if (stopped < 0) {
-                    int s = sectionState(level, pos);
-                    stopped = s == Stasis.SECTION_STOPPED
-                        || s == Stasis.SECTION_MIXED && Stasis.rateAtLand(level, pos.getX(), pos.getY(), pos.getZ()) <= 0 ? 1 : 0;
-                }
+                if (stopped < 0) stopped = stoppedBlock(level, pos) ? 1 : 0;
                 if (stopped == 1) quad = remapped(quad, f);
             }
             out.put(x, y, z, quad, instance);
@@ -295,7 +305,7 @@ public final class FrozenSprites {
 
     /** ClientFields.onChange (main thread: the payload handler). */
     static void fieldsChanged(List<Field> old, List<Field> now) {
-        PENDING.addAll(Field.changedShapes(old, now));
+        for (Field f : Field.changedShapes(old, now)) if (!org.erisia.stasis.ClientFields.isBound(f.id())) PENDING.add(f);
     }
 
     /** Rooms.clientOnChange (main thread): re-mesh and relight round the riftstone rooms that formed, changed or went. */

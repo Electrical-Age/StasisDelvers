@@ -30,6 +30,9 @@ public class QuernBoatRenderer extends AbstractBoatRenderer {
     }
 
     private final EntityModel<BoatRenderState> model;
+    /** The vanilla boat's water mask, which hides the water inside the hull (nero: the boats looked flooded); null on a
+     *  raft, which has none (as vanilla's). */
+    private final net.minecraft.client.model.Model.Simple waterPatch;
     private final BlockModelResolver blocks;
 
     public QuernBoatRenderer(EntityRendererProvider.Context context, String wood) {
@@ -39,6 +42,9 @@ public class QuernBoatRenderer extends AbstractBoatRenderer {
     private QuernBoatRenderer(EntityRendererProvider.Context context, ModelLayerLocation layer, boolean raft) {
         super(context, layer.model().withPath(p -> "textures/entity/" + p + ".png"));
         model = raft ? new RaftModel(context.bakeLayer(layer)) : new BoatModel(context.bakeLayer(layer));
+        waterPatch = raft ? null : new net.minecraft.client.model.Model.Simple(
+            context.bakeLayer(net.minecraft.client.model.geom.ModelLayers.BOAT_WATER_PATCH),
+            t -> net.minecraft.client.renderer.rendertype.RenderTypes.waterMask());
         blocks = context.getBlockModelResolver();
     }
 
@@ -62,6 +68,8 @@ public class QuernBoatRenderer extends AbstractBoatRenderer {
     /** Called inside the boat model's frame (AbstractBoatRenderer.submit: flipped, turned 90 degrees): the quern at the stern. */
     @Override
     protected void submitTypeAdditions(BoatRenderState state, PoseStack pose, SubmitNodeCollector out, int light) {
+        if (waterPatch != null && !state.isUnderWater)
+            out.submitModel(waterPatch, net.minecraft.util.Unit.INSTANCE, pose, texture, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
         if (!(state instanceof State s) || s.quern.isEmpty()) return;
         pose.pushPose();
         // (undo the model's flip, so the block stands upright; at the stern, behind the rider: at the bow it blocked the
