@@ -317,6 +317,22 @@ public final class StasisNet {
         }
     }
 
+    /**
+     * The player's last death point moved (λ-Nero 2026-11-13: the recovery compass follows a possessed body, and points
+     * at where it stands again; remains hanging in mid-air: the ground under them). The vanilla death point only reaches
+     * the client in the respawn and login packets.
+     */
+    public record DeathPoint(Identifier dimension, net.minecraft.core.BlockPos pos) implements CustomPacketPayload {
+        public static final Type<DeathPoint> TYPE = new Type<>(Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "death_point"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, DeathPoint> CODEC = StreamCodec.composite(
+            Identifier.STREAM_CODEC, DeathPoint::dimension, net.minecraft.core.BlockPos.STREAM_CODEC, DeathPoint::pos, DeathPoint::new);
+
+        @Override
+        public Type<DeathPoint> type() {
+            return TYPE;
+        }
+    }
+
     /** Field clocks (LocalTime): id -> {time of day, step per tick}. */
     public record FieldClocks(java.util.Map<Integer, double[]> clocks) implements CustomPacketPayload {
         public static final Type<FieldClocks> TYPE = new Type<>(Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "field_clocks"));
@@ -471,7 +487,7 @@ public final class StasisNet {
 
     static void register(IEventBus modBus) {
         modBus.addListener(RegisterPayloadHandlersEvent.class, e -> {
-            var r = e.registrar(BuildInfo.channelVersion("19"));   // (+ the build commit: a mismatched pack is refused at login)  19: fields carry the fields bound to entities (quern vehicles); 18: console_rate (the accelerator slider); 17: rooms (riftstone rooms); 16: field_speeds (acceleration fields' achieved rates); 15: gate_rifts carries the lanced rifts' breach steps; 14: gate_rifts carries the lance's return rifts; 13: spread_state carries the End event (fog); 12: the End's stillness and the storms' origin
+            var r = e.registrar(BuildInfo.channelVersion("20"));   // (+ the build commit: a mismatched pack is refused at login)  20: death_point (the recovery compass follows a possessed body); 19: fields carry the fields bound to entities (quern vehicles); 18: console_rate (the accelerator slider); 17: rooms (riftstone rooms); 16: field_speeds (acceleration fields' achieved rates); 15: gate_rifts carries the lanced rifts' breach steps; 14: gate_rifts carries the lance's return rifts; 13: spread_state carries the End event (fog); 12: the End's stillness and the storms' origin
             r.playToServer(DigStilled.TYPE, DigStilled.CODEC, (p, ctx) -> {
                 if (ctx.player() instanceof ServerPlayer sp) StilledLiquids.dig(sp);
             });
@@ -514,6 +530,8 @@ public final class StasisNet {
                 ClientFields.set(p.fields(), ctx.player().level());
             });
             r.playToClient(Freeze.TYPE, Freeze.CODEC, (p, ctx) -> clientFreeze = p.progress());
+            r.playToClient(DeathPoint.TYPE, DeathPoint.CODEC, (p, ctx) -> ctx.player().setLastDeathLocation(java.util.Optional.of(
+                net.minecraft.core.GlobalPos.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, p.dimension()), p.pos()))));
             r.playToClient(GateRifts.TYPE, GateRifts.CODEC, (p, ctx) -> {
                 StaticDeeps.setGates(p.seed(), p.centres());
                 StaticDeeps.setReturns(p.seed(), p.returns());
@@ -580,5 +598,11 @@ public final class StasisNet {
 
     public static void sendFreeze(ServerPlayer player, float progress) {
         send(player, new Freeze(progress));
+    }
+
+    /** Move the player's last death point (the recovery compass), here and on their client. */
+    public static void sendDeathPoint(ServerPlayer player, net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+        player.setLastDeathLocation(java.util.Optional.of(net.minecraft.core.GlobalPos.of(level.dimension(), pos.immutable())));
+        send(player, new DeathPoint(level.dimension().identifier(), pos.immutable()));
     }
 }

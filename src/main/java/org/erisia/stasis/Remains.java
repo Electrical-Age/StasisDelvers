@@ -142,7 +142,7 @@ public final class Remains {
         if (s.isRemoved() || !(s.level() instanceof ServerLevel level) || !level.isLoaded(s.blockPosition())) return;
         var ground = s.groundBelow();
         if (ground.getY() < s.blockPosition().getY() - 2) {
-            p.setLastDeathLocation(java.util.Optional.of(net.minecraft.core.GlobalPos.of(level.dimension(), ground)));
+            StasisNet.sendDeathPoint(p, level, ground);   // (the client's compass too: the respawn packet carried the old point)
         }
     }
 }

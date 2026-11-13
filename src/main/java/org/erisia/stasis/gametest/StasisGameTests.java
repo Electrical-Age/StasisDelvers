@@ -434,8 +434,19 @@ public final class StasisGameTests {
                     BlockPos home = ps.home();
                     c.check("its home is outside the rift and standable", !org.erisia.stasis.Remains.testRift.test(home)
                         && org.erisia.stasis.FaunaSpawner.standableForTest(level, home), home.toShortString());
+                    // λ-Nero 2026-11-13: clear of the rift's reach, not just outside its core
+                    c.check("its home is clear of the rift (no core within 8)", org.erisia.stasis.PossessedStatue.clearOfRiftForTest(level, home), home.toShortString());
                     c.check("it carries the emeralds", ps.allItems().stream().anyMatch(i -> i.is(Items.EMERALD) && i.getCount() == 3), ps.allItems().toString());
-                    ps.discard();
+                    // the owner's recovery compass points where the body stands again
+                    BlockPos at = ps.blockPosition();
+                    c.check("it stands again", ps.revert(false, "test"));
+                    var dp = p.getLastDeathLocation();
+                    c.check("the owner's death point is where it stands again", dp.isPresent() && dp.get().pos().distManhattan(at) <= 2,
+                        dp.map(g -> g.pos().toShortString()).orElse("none") + " vs " + at.toShortString());
+                    level.getEntitiesOfClass(Statue.class, box.inflate(4), x -> x.owner().equals(p.getUUID())).forEach(x -> {
+                        x.items().clear();
+                        x.discard();
+                    });
                 }
                 remove(h, p);
             };

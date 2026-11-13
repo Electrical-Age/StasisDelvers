@@ -5,7 +5,7 @@ All payloads are in `src/main/java/org/erisia/stasis/StasisNet.java`: records wi
 (`RegisterPayloadHandlersEvent`).
 
 ## Protocol version
-- `e.registrar(BuildInfo.channelVersion("19"))`: "19+<build commit>" (the commit baked in by build.gradle: a client jar built from another commit is refused at login instead of joining with shifted block states; Baughn 2026-10-25) (19: `fields` carries the fields bound to entities; 18: `console_rate`; 17: `rooms`; 16: `field_speeds`; 15: `gate_rifts` carries the lanced rifts' breach steps; 14: the lance's return rifts). Bump it whenever a payload is added, removed or changes its codec. Mismatched peers
+- `e.registrar(BuildInfo.channelVersion("20"))`: "20+<build commit>" (the commit baked in by build.gradle: a client jar built from another commit is refused at login instead of joining with shifted block states; Baughn 2026-10-25) (20: `death_point`; 19: `fields` carries the fields bound to entities; 18: `console_rate`; 17: `rooms`; 16: `field_speeds`; 15: `gate_rifts` carries the lanced rifts' breach steps; 14: the lance's return rifts). Bump it whenever a payload is added, removed or changes its codec. Mismatched peers
   are then refused at login instead of failing mid-game.
   - 9 added `dig_stilled`.
   - 10 removed the unused `chunk_clocks`.
@@ -23,6 +23,7 @@ All payloads are in `src/main/java/org/erisia/stasis/StasisNet.java`: records wi
 | `GateRifts(seed, centres, returns, steps)` | `gate_rifts` | `sendGates` (with every per-player `sendFields`), `Gates` when a gate is added, `Lance.publishAndSend` when a return rift is made, wakes or sleeps, or a breach step changes (`steps`: `id << 4 \| step` for gates past step 0) | `StaticDeeps.setGates`, `setReturns`, `setStrengths`; `riftStrengths` (client: `FrozenSprites` re-meshes the changed rifts) |
 | `StormOverride(active, start, end, folded)` | `storm_override` | `sendStorm` (`Storms.start/stop`), `sendGates` | `Storms.clientOverride` |
 | `Freeze(progress)` | `freeze` | `Freezing.tick` on a change ≥ 0.01 | `StasisNet.clientFreeze` (shader slot 23) |
+| `DeathPoint(dimension, pos)` | `death_point` | `PossessedStatue` (the body moved, stood again), `Remains.reachable`, login | the client player's last death point (recovery compass) |
 | `FieldClocks(map id → double[])` | `field_clocks` | `LocalTime.tick` every 40 ticks | `LocalTime.Client.fieldClocks` |
 | `RoomsSync(list of Rooms.Room)` | `rooms` | `Rooms.put` when a room forms, changes or stops; `sendFields(player)` on joining | `Rooms.clientSet` |
 | `FieldSpeeds(map id → double)` | `field_speeds` | `Speeds.recount` each second, while a level has acceleration fields held below their rate (once more, empty, after) | `Speeds.clientAchieved` |
@@ -63,7 +64,7 @@ All payloads are in `src/main/java/org/erisia/stasis/StasisNet.java`: records wi
 ## Tests
 - `src/test/java/org/erisia/stasis/NetCodecTest.java`: a round trip for every payload codec
   (`fieldsRoundTrip`, `boundFieldsRoundTrip`, `gateRiftsRoundTrip`, `stormOverrideRoundTrips`, `consolePayloadsRoundTrip`,
-  `digStilledRoundTrips`, `reportPayloadsRoundTrip`, `reportStateOverTheCapThrows`, `freezeRoundTrips`,
+  `digStilledRoundTrips`, `reportPayloadsRoundTrip`, `reportStateOverTheCapThrows`, `freezeRoundTrips`, `deathPointRoundTrips`,
   `clockMapsRoundTrip`, `boltRoundTrips`, `spreadStateRoundTrips`, `spreadTileRoundTrips`, `spreadTileIsSmall`,
   `spreadTileRefusesAWrongSize`, `spreadForgetRoundTrips`).
   - `SpreadTilesTest.clientLookupIsTheServers`: tiles cut from a map, through the codec, answer like the map.

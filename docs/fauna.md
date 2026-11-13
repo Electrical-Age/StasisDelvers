@@ -64,6 +64,13 @@ Plan and decisions: `/var/lib/mclab/agent/notes/fauna/` (PLAN.md, OPTIONS.md). P
     entity hasn't been seen for 5 minutes (and logs an error). `joined` (EntityJoinLevelEvent) registers it and sets
     POSSESSED after a load.
   - Owner notices ("Your statue stands again at ...") wait in the overworld's `Data` for owners who are offline.
+  - A body from a rift's core (`takeFromRift`, `from_rift` saved): home = the nearest standable stopped spot clear of the
+    rift's reach (`clearOfRift`: `StaticDeeps.zone` 0, outer zone included; search `SAFE_SEARCH` 96, every 2 blocks;
+    fallback the old `outsideRift` 32), and no "lost its owner" give-up while it is still in that reach (λ-Nero
+    2026-11-13: the point is to walk the gear out of the rift).
+  - The owner's recovery compass follows the body: `StasisNet.sendDeathPoint` every 2 s while it hunts (when it moved),
+    and at `revert` to where it stands again (`pointCompass`; absent owners: `Data.points`, sent at login). The
+    `death_point` payload sets the client's death point (vanilla sends it only on respawn and login).
   - Client: `PossessedStatueRenderer` (player model, owner skin, armour layer); eyes and haze as any host.
 - `FaunaSpawner.java`: its own spawn pass (vanilla vetoes natural spawns in stopped land, and its caps are per category).
   - Every 40 ticks per player in a stopping dimension, at most once per roll (45-90 s): 4 standable spots 16-48 blocks

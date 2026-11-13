@@ -144,6 +144,13 @@ class NetCodecTest {
     }
 
     @Property(tries = 200)
+    void deathPointRoundTrips(@ForAll int x, @ForAll int z, @ForAll @net.jqwik.api.constraints.IntRange(min = -2000, max = 2000) int y) {
+        var d = new StasisNet.DeathPoint(net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", "overworld"),
+            new net.minecraft.core.BlockPos(x >> 6, y, z >> 6));
+        assertEquals(d, trip(StasisNet.DeathPoint.CODEC, d));
+    }
+
+    @Property(tries = 200)
     void clockMapsRoundTrip(@ForAll @Size(max = 20) Map<Integer, Double> fieldTimes, @ForAll @Size(max = 20) Map<Long, Byte> lights) {
         Map<Integer, double[]> clocks = new HashMap<>();
         fieldTimes.forEach((id, t) -> clocks.put(id, new double[]{t, t / 7}));

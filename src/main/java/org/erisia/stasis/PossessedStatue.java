@@ -51,6 +51,10 @@ import java.util.WeakHashMap;
  *   <li>Owner offline, in another dimension, or unreachable for {@link #LOST_TICKS} of chasing: it goes home (teleports
  *       to where it was taken) and stands again as a statue there. Owner dies: 50 % it hunts them at their respawn (a
  *       field's edge stops it), else home (Baughn).</li>
+ *   <li>A body from a rift's core (takeFromRift): its home is the nearest spot clear of the rift's reach (outer zone
+ *       included), and it doesn't give up the hunt while still in that reach (λ-Nero 2026-11-13).</li>
+ *   <li>The owner's recovery compass follows it (every 2 s) and points where it stands again ({@link #pointCompass};
+ *       an absent owner gets that at login).</li>
  *   <li>Stop-motion bursts as a possessed mob ({@link #running}); stuck for 5 s of bursts, it blinks up to 8 blocks
  *       towards its owner (λ-Nero: a cheat teleport out of holes). The fauna wall holds.</li>
  * </ul>
@@ -72,12 +76,17 @@ public class PossessedStatue extends PathfinderMob {
     private float homeYaw;
     /** Going home (the owner died and the roll said so): saved. */
     private boolean homeward;
+    /** Its owner died in a rift's core (takeFromRift): it doesn't give up the hunt while it is still in the rift's
+     *  reach, and its home is clear of it (λ-Nero 2026-11-13). Saved. */
+    private boolean fromRift;
 
     // memory only
     long burstUntil, nextBurst;
     private BlockPos lastStopped;
     private double stuckDist = Double.MAX_VALUE;
     private int stuckTicks, lostTicks, hitCooldown;
+    /** Where the owner's recovery compass was last pointed (it follows the body). */
+    private BlockPos pointed;
     private double bestDist = Double.MAX_VALUE;
     private long ticketChunk = Long.MIN_VALUE;
     private double pace = 1;
@@ -169,11 +178,52 @@ public class PossessedStatue extends PathfinderMob {
         BlockPos at = s.blockPosition();
         PossessedStatue p = take(level, s);
         if (p == null) return null;
-        BlockPos out = outsideRift(level, at, 32);
+        p.fromRift = true;
+        BlockPos out = safeHome(level, at, SAFE_SEARCH);
+        if (out == null) out = outsideRift(level, at, 32);
         if (out != null) p.home = out;
         StasisDelvers.LOG.info("{}'s body in the rift at {} rose possessed; its home is {}", p.ownerName, at.toShortString(),
             out == null ? "the rift (no spot outside within 32)" : out.toShortString());
         return p;
+    }
+
+    /** How far (blocks, horizontally) a rift body looks for a home clear of the rift's reach. */
+    static final int SAFE_SEARCH = 96;
+
+    /**
+     * Clear of a rift's reach: outside both the core and the rift's outer zone (StaticDeeps.zone 0), so a player can come
+     * for the body (λ-Nero 2026-11-13: a body left a few blocks under the core was as good as lost). The GameTests'
+     * stand-in rift: no core block within 8 horizontally.
+     */
+    static boolean clearOfRift(ServerLevel level, BlockPos q) {
+        if (Remains.testRift != null) {
+            for (int[] d : new int[][]{{0, 0}, {8, 0}, {-8, 0}, {0, 8}, {0, -8}, {6, 6}, {-6, 6}, {6, -6}, {-6, -6}})
+                if (Remains.inRiftCore(level, q.offset(d[0], 0, d[1]))) return false;
+            return true;
+        }
+        return StaticDeeps.zone(level, q.getX(), q.getY(), q.getZ()) == 0;
+    }
+
+    public static boolean clearOfRiftForTest(ServerLevel level, BlockPos q) {
+        return clearOfRift(level, q);
+    }
+
+    /** The nearest standable, stopped, loaded spot clear of any rift's reach within r blocks (by shells, every 2), or null. */
+    static BlockPos safeHome(ServerLevel level, BlockPos at, int r) {
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (int d = 2; d <= r; d += 2)
+            for (int dx = -d; dx <= d; dx += 2)
+                for (int dz = -d; dz <= d; dz += 2) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != d) continue;   // (the shell only)
+                    int x = at.getX() + dx, z = at.getZ() + dz;
+                    if (!level.hasChunkAt(q.set(x, at.getY(), z))) continue;
+                    for (int dy : new int[]{0, 1, -1, 2, -2, 3, -3, 4, -4, 6, -6, 8, -8, 12, -12, 16, -16}) {
+                        q.set(x, at.getY() + dy, z);
+                        if (!FaunaSpawner.standable(level, q) || !RiftFauna.inStopped(level, q) || !clearOfRift(level, q)) continue;
+                        return q.immutable();
+                    }
+                }
+        return null;
     }
 
     /** The nearest standable, stopped, loaded spot outside any rift's core within r blocks (by shells), or null. */
@@ -233,6 +283,7 @@ public class PossessedStatue extends PathfinderMob {
         xp = 0;
         release(level);
         StasisDelvers.LOG.info("{}'s possessed statue stands again at {} ({}; {} stacks)", ownerName, st.blockPosition().toShortString(), why, all.size());
+        pointCompass(level, owner, st.restingPlace());
         notice(level, owner, String.format(fallen ? "Your remains lie at %d %d %d (%s)." : "Your statue stands again at %d %d %d (%s).",
             st.getBlockX(), st.getBlockY(), st.getBlockZ(), level.dimension().identifier()));
         discard();
@@ -350,6 +401,7 @@ public class PossessedStatue extends PathfinderMob {
         out.store("home", BlockPos.CODEC, home);
         out.putFloat("home_yaw", homeYaw);
         out.putBoolean("homeward", homeward);
+        out.putBoolean("from_rift", fromRift);
     }
 
     @Override
@@ -363,6 +415,7 @@ public class PossessedStatue extends PathfinderMob {
         in.read("home", BlockPos.CODEC).ifPresent(h -> home = h);
         homeYaw = in.getFloatOr("home_yaw", 0f);
         homeward = in.getBooleanOr("homeward", false);
+        fromRift = in.getBooleanOr("from_rift", false);
         syncOwner();
     }
 
@@ -435,7 +488,14 @@ public class PossessedStatue extends PathfinderMob {
             return;
         }
         double dist = Math.sqrt(distanceToSqr(o));
-        // unreachable: no real progress (2 blocks closer than its best) in LOST_TICKS of chasing
+        // the owner's recovery compass follows the body (λ-Nero 2026-11-13)
+        if (now % 40 == 0 && !blockPosition().equals(pointed)) {
+            pointed = blockPosition();
+            StasisNet.sendDeathPoint(o, level, pointed);
+        }
+        // unreachable: no real progress (2 blocks closer than its best) in LOST_TICKS of chasing; a body from a rift keeps
+        // on while it is still in the rift's reach (λ-Nero: the point is to walk the gear out of the rift)
+        if (fromRift && now % 20 == 0 && !clearOfRift(level, blockPosition())) lostTicks = 0;
         if (dist < bestDist - 2) {
             bestDist = dist;
             lostTicks = 0;
@@ -542,7 +602,22 @@ public class PossessedStatue extends PathfinderMob {
     static void notice(ServerLevel level, UUID who, String text) {
         ServerPlayer o = level.getServer().getPlayerList().getPlayer(who);
         if (o != null) o.sendSystemMessage(Component.literal(text));
-        else Data.get(level.getServer().overworld()).notices.put(who, text);
+        else {
+            Data d = Data.get(level.getServer().overworld());
+            d.notices.put(who, text);
+            d.setDirty();
+        }
+    }
+
+    /** Point the owner's recovery compass at where their body is now; an absent owner gets it at login (λ-Nero 2026-11-13). */
+    static void pointCompass(ServerLevel level, UUID who, BlockPos at) {
+        ServerPlayer o = level.getServer().getPlayerList().getPlayer(who);
+        if (o != null) StasisNet.sendDeathPoint(o, level, at);
+        else {
+            Data d = Data.get(level.getServer().overworld());
+            d.points.put(who, net.minecraft.core.GlobalPos.of(level.dimension(), at.immutable()));
+            d.setDirty();
+        }
     }
 
     static void login(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) {
@@ -552,6 +627,12 @@ public class PossessedStatue extends PathfinderMob {
         if (n != null) {
             d.setDirty();
             p.sendSystemMessage(Component.literal(n));
+        }
+        var at = d.points.remove(p.getUUID());
+        if (at != null) {
+            d.setDirty();
+            ServerLevel l = p.level().getServer().getLevel(at.dimension());
+            if (l != null) StasisNet.sendDeathPoint(p, l, at.pos());
         }
     }
 
@@ -611,23 +692,32 @@ public class PossessedStatue extends PathfinderMob {
                 UUIDUtil.CODEC.fieldOf("id").forGetter(Notice::id), Codec.STRING.fieldOf("text").forGetter(Notice::text)).apply(i, Notice::new));
         }
 
+        record Point(UUID id, net.minecraft.core.GlobalPos at) {
+            static final Codec<Point> CODEC = RecordCodecBuilder.create(i -> i.group(
+                UUIDUtil.CODEC.fieldOf("id").forGetter(Point::id), net.minecraft.core.GlobalPos.CODEC.fieldOf("at").forGetter(Point::at)).apply(i, Point::new));
+        }
+
         static final Codec<Data> CODEC = RecordCodecBuilder.create(i -> i.group(
             Entry.CODEC.listOf().optionalFieldOf("statues", List.of()).forGetter(d -> d.where.entrySet().stream().map(x -> new Entry(x.getKey(), x.getValue())).toList()),
-            Notice.CODEC.listOf().optionalFieldOf("notices", List.of()).forGetter(d -> d.notices.entrySet().stream().map(x -> new Notice(x.getKey(), x.getValue())).toList())
+            Notice.CODEC.listOf().optionalFieldOf("notices", List.of()).forGetter(d -> d.notices.entrySet().stream().map(x -> new Notice(x.getKey(), x.getValue())).toList()),
+            Point.CODEC.listOf().optionalFieldOf("points", List.of()).forGetter(d -> d.points.entrySet().stream().map(x -> new Point(x.getKey(), x.getValue())).toList())
         ).apply(i, Data::new));
         static final SavedDataType<Data> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "possessed_statues"), Data::new, CODEC);
 
         final Map<UUID, Long> where = new HashMap<>();
         final Map<UUID, String> notices = new HashMap<>();
+        /** Absent owners' bodies' last places, for their recovery compass at login. */
+        final Map<UUID, net.minecraft.core.GlobalPos> points = new HashMap<>();
         /** Memory only: game time each was last ticked. */
         final Map<UUID, Long> seen = new HashMap<>();
 
         public Data() {
         }
 
-        Data(List<Entry> statues, List<Notice> notices) {
+        Data(List<Entry> statues, List<Notice> notices, List<Point> points) {
             for (Entry e : statues) where.put(e.id(), e.chunk());
             for (Notice n : notices) this.notices.put(n.id(), n.text());
+            for (Point pt : points) this.points.put(pt.id(), pt.at());
         }
 
         public static Data get(ServerLevel level) {
