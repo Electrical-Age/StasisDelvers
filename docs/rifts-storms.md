@@ -44,6 +44,8 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. Design notes: `/var/li
   - `sweep` runs on chunk load and every 30 s. `stageFor(e)` uses `crystalStageSeconds`. A bud grows only on its
     budding block (gone: the bud is forgotten; never a crystal on air).
   - SavedData `rift_crystals` (`buds[pos, dir, t, e, stage]`, `swept`).
+  - Drops: small crystal 1 rift dust, medium 1-2 dust, large 1 shard, cluster 2-4 shards. An EA macerator grinds a
+    rift shard into 2 rift dust (`StasisDelvers`, λ-Nero 2026-11-13), 4 kJ.
 - `StormCrystals.java`: while a storm runs, clusters form on open ground under storm rift, one per 32x32 cell,
   checked every 5 s within 128 blocks of a player, never in running land; round each running field they gather on the
   ground just outside its edge where storm rift presses on it (`edges`; λ-Nero: like snow at a closed door). They are removed after the storm, in chunks loaded later too.

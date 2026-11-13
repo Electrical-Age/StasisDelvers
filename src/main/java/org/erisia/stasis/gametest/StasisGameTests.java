@@ -1398,6 +1398,10 @@ public final class StasisGameTests {
                 c.check("a hole in the wall: the room is gone", org.erisia.stasis.Rooms.at(level, in.getX(), in.getY(), in.getZ()) == null
                     && Stasis.rateAt(level, in) == 0.0, acc.status());
                 c.check("riftstone macerates to dust (EA)", mods.eln.Eln.maceratorRecipes.getRecipe(new net.minecraft.world.item.ItemStack(org.erisia.stasis.StasisRegistry.RIFTSTONE.get())) != null);
+                var shard = mods.eln.Eln.maceratorRecipes.getRecipe(new net.minecraft.world.item.ItemStack(org.erisia.stasis.StasisRegistry.RIFT_SHARD.get()));
+                c.check("a rift shard macerates to two rift dust (EA)", shard != null && shard.getOutputCopy().length == 1
+                    && shard.getOutputCopy()[0].is(org.erisia.stasis.StasisRegistry.RIFT_DUST.get()) && shard.getOutputCopy()[0].getCount() == 2,
+                    String.valueOf(shard));
                 c.check("max volume: 512 plain walls, 1728 all refined", org.erisia.stasis.ChronalAcceleratorBlockEntity.maxVolumeForTests(0) == 512
                     && org.erisia.stasis.ChronalAcceleratorBlockEntity.maxVolumeForTests(1) == 1728);
                 level.setBlock(h.absolutePos(new BlockPos(9, 2, 3)), Blocks.AIR.defaultBlockState(), 3);

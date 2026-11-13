@@ -155,6 +155,9 @@ public final class StasisDelvers {
         // an EA macerator grinds riftstone to dust: three sand to one make riftstone glass (Baughn 2026-10-23)
         mods.eln.registry.ElnMachineRecipes.EXTRA.add(() -> mods.eln.Eln.maceratorRecipes.addRecipe(new mods.eln.misc.Recipe(
             new net.minecraft.world.item.ItemStack(StasisRegistry.RIFTSTONE.get()), new net.minecraft.world.item.ItemStack(StasisRegistry.RIFTSTONE_DUST.get()), 4000)));
+        // and a rift shard to two rift dust (λ-Nero 2026-11-13: dust only dropped from small and medium crystals)
+        mods.eln.registry.ElnMachineRecipes.EXTRA.add(() -> mods.eln.Eln.maceratorRecipes.addRecipe(new mods.eln.misc.Recipe(
+            new net.minecraft.world.item.ItemStack(StasisRegistry.RIFT_SHARD.get()), new net.minecraft.world.item.ItemStack(StasisRegistry.RIFT_DUST.get(), 2), 4000)));
         org.erisia.stasis.gametest.StasisGameTests.register(modBus);
     }
 }
