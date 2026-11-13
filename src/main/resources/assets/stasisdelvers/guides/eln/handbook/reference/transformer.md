@@ -83,9 +83,10 @@ window. Stepping **down** is the same table read right to left (swap the winding
 
 ## Guide: your first step-up (48 V → 230 V)
 
-1. Make a **Cheap Ferromagnetic Core** and the windings: 12 turns of 48 V wire and 58 turns of 230 V wire. By hand
-   you get 230 V wire only; make the 48 V winding (or both) on a **Wire Drawing Machine**, or wind the low side with
-   230 V wire, which is fine at 48 V.
+1. Make a **Cheap Ferromagnetic Core** and the windings: 12 turns of 2.5 mm² wire and 58 turns of 1.5 mm² 230 V wire.
+   By hand you only get 1.5 mm² (rated 13 A): fine for the 230 V side, but on the 48 V side it carries only about
+   **620 W** (13 A × 48 V) before it overheats. For a full 1 kW, draw the 12-turn primary in 2.5 mm² (21 A) on a
+   **Wire Drawing Machine**.
 2. Place the transformer. It starts **disconnected**.
 3. Put the core in the middle, the 12-turn winding in the green (primary) slot, the 58-turn winding in the yellow
    (secondary) slot. The screen shows the ratio, the expected output, the volts per turn and the window.
