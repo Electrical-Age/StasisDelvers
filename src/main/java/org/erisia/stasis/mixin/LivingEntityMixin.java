@@ -1,5 +1,6 @@
 package org.erisia.stasis.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -32,5 +33,15 @@ public abstract class LivingEntityMixin {
         target = "Lnet/minecraft/world/entity/LivingEntity;playHurtSound(Lnet/minecraft/world/damagesource/DamageSource;)V"))
     private boolean stasis$silentWhenFrozen(LivingEntity self, net.minecraft.world.damagesource.DamageSource source) {
         return !org.erisia.stasis.Stasis.isFrozen(self);
+    }
+
+    /** A player against a formed tower core's side holds its rungs (TowerBlock.handhold; #180): that is being on a
+     *  ladder. Players only: mobs don't path up it, and this runs several times a tick for every living thing. */
+    @ModifyReturnValue(method = "onClimbable", at = @At("RETURN"))
+    private boolean stasis$coreHandholds(boolean climbing) {
+        if (climbing) return true;
+        LivingEntity self = (LivingEntity) (Object) this;
+        return self instanceof net.minecraft.world.entity.player.Player p && !p.isSpectator()
+            && org.erisia.stasis.TowerBlock.handhold(self) != null;
     }
 }

@@ -78,7 +78,9 @@ public final class StasisRegistry {
 
     public static final net.neoforged.neoforge.registries.DeferredBlock<TowerBlock> TOWER = BLOCKS.registerBlock("stasis_tower",
         TowerBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.METAL).strength(5f, 6f)
-            .requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.METAL));
+            .requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.METAL)
+            // the modelled core (#180) is not a full cube to look at (recessed panels behind the rungs): it hides no neighbour's face
+            .noOcclusion());
     /** The survey pole (mast and booms). Its id is still the V1 segment's, so worlds keep their masts. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<TowerPoleBlock> TOWER_SEGMENT =
         BLOCKS.registerBlock("stasis_tower_segment", TowerPoleBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.METAL)

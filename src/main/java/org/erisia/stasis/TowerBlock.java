@@ -41,6 +41,39 @@ public class TowerBlock extends Block implements EntityBlock {
         builder.add(CELL);
     }
 
+    /** How close (blocks, from the entity's box to the core's face) an entity must be to hold the core's rungs. Under the
+     *  1/16 the server's floating check looks around a player (ServerGamePacketListenerImpl.noBlocksAround), so a
+     *  player holding still on the rungs always has the core "around" it and is never counted as flying. */
+    public static final double REACH = 0.05;
+
+    /**
+     * The rungs on a formed core's four sides (Baughn 2026-11-01, #180: a modelled cube with handholds; there was no way
+     * onto the 2-high core). The core cell whose rungs this entity holds, or null: a formed cell beside the entity's
+     * feet cell, its face within REACH of the entity's box. LivingEntityMixin makes that count as being on a ladder, so
+     * walking into the face climbs it, sneaking holds on, and the solid body stops you walking through (the mast's
+     * scaffolding-like poles do neither). Runs on both sides (the client moves the player).
+     */
+    public static @Nullable BlockPos handhold(net.minecraft.world.entity.Entity e) {
+        Level level = e.level();
+        BlockPos feet = e.blockPosition();
+        double half = e.getBbWidth() / 2 + REACH;
+        double fx = e.getX() - feet.getX(), fz = e.getZ() - feet.getZ();
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            double gap = switch (d) {
+                case WEST -> fx;
+                case EAST -> 1 - fx;
+                case NORTH -> fz;
+                default -> 1 - fz;
+            };
+            if (gap > half) continue;
+            BlockPos p = feet.relative(d);
+            if (!level.isLoaded(p)) continue;
+            BlockState s = level.getBlockState(p);
+            if (s.is(StasisRegistry.TOWER.get()) && formed(s)) return p;
+        }
+        return null;
+    }
+
     /** The top block of a formed core (booms may start from its sides). */
     public static boolean isCoreTop(BlockState s) {
         return s.is(StasisRegistry.TOWER.get()) && s.getValue(CELL) == TOP;

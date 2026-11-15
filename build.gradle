@@ -40,7 +40,8 @@ neoForge {
             // the config's default is spreading since 2026-10-24
             systemProperty 'stasisdelvers.mode', 'stopped'
             // only this mod's tests (Electrical Age's own tests are registered too, and can't run in stopped time)
-            programArguments.addAll '--tests', project.mod_id + ':*'
+            // -PstasisTests=stasisdelvers:<glob> runs a part of them (e.g. stasisdelvers:tower_*)
+            programArguments.addAll '--tests', (project.findProperty('stasisTests') ?: project.mod_id + ':*')
         }
         configureEach {
             logLevel = org.slf4j.event.Level.INFO

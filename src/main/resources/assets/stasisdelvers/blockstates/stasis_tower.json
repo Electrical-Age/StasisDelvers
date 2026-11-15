@@ -1,5 +1,28 @@
 {
   "multipart": [
-    { "apply": { "model": "stasisdelvers:block/stasis_tower" } }
+    {
+      "when": {
+        "cell": "0"
+      },
+      "apply": {
+        "model": "stasisdelvers:block/stasis_tower_lower"
+      }
+    },
+    {
+      "when": {
+        "cell": "1"
+      },
+      "apply": {
+        "model": "stasisdelvers:block/stasis_tower_upper"
+      }
+    },
+    {
+      "when": {
+        "cell": "2"
+      },
+      "apply": {
+        "model": "stasisdelvers:block/stasis_tower"
+      }
+    }
   ]
 }

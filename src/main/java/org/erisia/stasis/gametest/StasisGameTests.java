@@ -1176,6 +1176,73 @@ public final class StasisGameTests {
                 if (h.getLevel().getBlockEntity(master) instanceof org.erisia.stasis.TowerBlockEntity t) t.setRemoved();
             };
         }));
+        // #180 (Baughn: a core with handholds): a player walks into a formed core's side and climbs its rungs onto the top
+        // (where the mast's ladder starts), holds still on them by sneaking, slides down slowly without, and a plain
+        // 2-high pillar or a loose core block gives no hold
+        CASES.put("tower_core_handholds", new Spec(70, (h, c) -> {
+            BlockPos base = new BlockPos(2, 1, 4), pillar = new BlockPos(5, 1, 4);
+            org.erisia.stasis.TowerBlock.placeCore(h.getLevel(), h.absolutePos(base));
+            h.setBlock(pillar, Blocks.STONE);
+            h.setBlock(pillar.above(), Blocks.STONE);
+            double top = h.absoluteVec(new Vec3(0, 3, 0)).y, ground = h.absoluteVec(new Vec3(0, 1, 0)).y;
+            ServerPlayer climber = survivalPlayer(h, new Vec3(2.5, 1.0, 2.5), false);     // walks south into the core's north face
+            ServerPlayer holder = survivalPlayer(h, new Vec3(1.3, 1.0, 4.5), false);      // walks east into its west face
+            ServerPlayer control = survivalPlayer(h, new Vec3(5.5, 1.0, 2.5), false);     // walks south into the stone pillar
+            climber.setYRot(0);
+            control.setYRot(0);
+            holder.setYRot(-90);
+            int[] tick = {0}, topAt = {-1};
+            double[] heldY = {0, 0}, slidY = {0, 0};
+            float[] fall = {0};
+            boolean[] gripped = {false, false};
+            h.onEachTick(() -> {
+                int t = tick[0]++;
+                Vec3 fwd = new Vec3(0, 0, 1);
+                // the climber only ever holds W, until it stands in the cell on the core (where the mast's ladder starts)
+                if (topAt[0] < 0) climber.travel(fwd);
+                control.travel(fwd);
+                if (topAt[0] < 0 && climber.onGround() && climber.blockPosition().equals(h.absolutePos(base.above(2)))) topAt[0] = t;
+                // the holder: W for 14 ticks (to mid-height), then sneaks without input for 20 (the first 4 spend the climb's
+                // last upward speed), then lets go of sneak for 6
+                if (t < 14) {
+                    holder.travel(fwd);
+                } else if (t < 34) {
+                    holder.setShiftKeyDown(true);
+                    holder.travel(Vec3.ZERO);
+                    if (t == 18) {
+                        heldY[0] = holder.getY();
+                        gripped[0] = org.erisia.stasis.TowerBlock.handhold(holder) != null;
+                    }
+                    if (t == 33) heldY[1] = holder.getY();
+                } else if (t < 40) {
+                    if (t == 34) slidY[0] = holder.getY();
+                    holder.setShiftKeyDown(false);
+                    holder.travel(Vec3.ZERO);
+                    if (t == 39) {
+                        slidY[1] = holder.getY();
+                        fall[0] = (float) holder.fallDistance;
+                        gripped[1] = holder.onClimbable();
+                    }
+                }
+            });
+            return () -> {
+                BlockPos m = h.absolutePos(base);
+                c.check("holding W against the core's side took the player onto its top", topAt[0] >= 0
+                    && climber.getY() == top, "at tick " + topAt[0] + ", y " + (climber.getY() - ground) + " " + climber.blockPosition() + " core " + m);
+                c.check("the climb is a ladder's pace (2 blocks in under 2 s)", topAt[0] >= 0 && topAt[0] < 40, "tick " + topAt[0]);
+                c.check("mid-climb the player holds the rungs above the ground", gripped[0] && heldY[0] > ground + 0.5 && heldY[0] < top,
+                    "y " + (heldY[0] - ground));
+                c.check("sneaking holds still on the rungs", Math.abs(heldY[1] - heldY[0]) < 1e-3 && heldY[1] > ground + 0.5,
+                    (heldY[0] - ground) + " -> " + (heldY[1] - ground));
+                c.check("without sneak the player slides down slowly, still on the rungs, building no fall", slidY[1] < slidY[0] - 0.2
+                    && slidY[1] > slidY[0] - 6 * 0.16 && fall[0] < 0.2f && gripped[1], (slidY[0] - ground) + " -> " + (slidY[1] - ground) + " fall " + fall[0]);
+                c.check("a plain 2-high pillar is not climbed", control.getY() < ground + 0.01 && !control.onClimbable(), "y " + (control.getY() - ground));
+                h.setBlock(base.above(), Blocks.AIR);   // the core falls apart: a loose block is left
+                c.check("a loose core block gives no hold", org.erisia.stasis.TowerBlock.handhold(holder) == null
+                    && !org.erisia.stasis.TowerBlock.formed(h.getBlockState(base)), String.valueOf(h.getBlockState(base)));
+                for (ServerPlayer p : List.of(climber, holder, control)) p.discard();
+            };
+        }));
         // Baughn: animals in stopped land were found dead (with loot dropped). They must stay alive, frozen.
         CASES.put("animals_live_in_stopped_land", new Spec(200, (h, c) -> {
             var pig = (net.minecraft.world.entity.LivingEntity) h.spawn(EntityTypes.PIG, new Vec3(12.5, 1.0, 4.5));

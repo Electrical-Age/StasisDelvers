@@ -9,6 +9,16 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. For the generator behi
     and removes the field.
   - Every cell has a `TowerBlockEntity`; the energy capability resolves to the master's.
   - `getTicker` exists only on the server master.
+  - Rungs (#180, Baughn 2026-11-01: "a modelled cube with handholds and a lot of fiddly bits"): `TowerBlock.handhold(entity)`
+    finds a formed core cell beside the entity's feet cell whose face is within `REACH` (0.05) of the entity's box;
+    `LivingEntityMixin` makes that count as `onClimbable` for players. So walking into any side of a formed core climbs
+    it (onto the top, where the mast's first pole stands), sneaking holds still, letting go slides down at a ladder's
+    pace, and the solid body stops you walking through. The collision shape is still the full cube. `REACH` is under
+    the 1/16 the server's floating check looks around a player, so holding still on the rungs is never "flying".
+    A loose core block has no hold. Test: `tower_core_handholds`.
+  - Model: `script/gen_tower_core.py` writes the models (`stasis_tower` loose, `stasis_tower_lower`, `stasis_tower_upper`,
+    picked by `cell` in the blockstate), the side pictures and material textures; `--preview DIR` renders PNGs of the
+    variants without a client. The block is `noOcclusion` (the body is 2 px in from the cube's faces behind the rungs).
 - `TowerBlockEntity.java` (≈950 lines): the tower. It holds:
   - the power store, field lifecycle and state machine
   - safety and retreat, the console, feeding, EA signals, bolts, the remnant
