@@ -9,11 +9,12 @@ import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.EXTEfx;
 
 /**
- * A tower's lightning makes no sound: it makes an anti-sound (Baughn 2026-10-17, FAILURE-PLAN E). At each crack
+ * A failing tower's lightning makes no sound: it makes an anti-sound (Baughn 2026-10-17, FAILURE-PLAN E). At each crack
  * near the player every other sound cuts out (no thump, Baughn: the sound of lightning is that there is no sound),
  * stays silent for the flash, then returns, the
  * lows first and the highs last. Inside a failing field all sound is dulled (quieter, low-passed, a slight pitch
- * sag) as the field weakens. Music and UI sounds are never touched.
+ * sag) as the field weakens. Music and UI sounds are never touched. An overcharged tower's outward bolts (not hush)
+ * cut nothing (Baughn 2026-11-15: "overcharge shouldn't do that, only a failing shield").
  */
 public final class AntiSound {
     private AntiSound() {}
@@ -45,7 +46,7 @@ public final class AntiSound {
 
     static void crack(StasisNet.Bolt b) {
         var mc = Minecraft.getInstance();
-        if (mc.player == null) return;
+        if (mc.player == null || !b.hush()) return;
         var p = ears(mc);
         double d = Math.min(p.distanceToSqr(b.fx(), b.fy(), b.fz()), p.distanceToSqr(b.tx(), b.ty(), b.tz()));
         long now = System.nanoTime();

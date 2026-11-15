@@ -1553,6 +1553,64 @@ public final class StasisGameTests {
                 c.check("it may throw lightning (the full chance at 70%)", t.testMaxStarveChance > 0.0005, "chance " + t.testMaxStarveChance);
             };
         }, false, true));
+        // Baughn 2026-11-15 (#494): an overcharged tower (radius set past the preferred range) lashes lightning
+        // outwards, about every 2 s at +25%, and those bolts don't cut the sound: "the bolts produced silence;
+        // overcharge shouldn't do that, only a failing shield". Kept full (no starvation bolts, no strain); counted
+        // from tick 200, past the lock-on bolt and the growth to +25%. (The client's AntiSound can't run here: the
+        // test reads the hush flag on each bolt sent, which is all AntiSound.crack goes by.)
+        CASES.put("tower_overcharge_bolts_no_silence", new Spec(1420, (h, c) -> {
+            double[] k0 = org.erisia.stasis.StasisConfig.testTowerConstants(1000.0 / 64, 100_000);
+            c.cleanup.add(() -> org.erisia.stasis.StasisConfig.testTowerConstants(k0[0], k0[1]));
+            var t = tower(h, new BlockPos(3, 1, 4), 0);
+            t.testWeather(0, 0);
+            t.setControls(1000, false);   // (to the most: +25%)
+            double[] r0 = {0};
+            h.onEachTick(() -> {
+                var e = t.energy();
+                try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                    e.insert(Integer.MAX_VALUE, tx);
+                    tx.commit();
+                }
+            });
+            h.runAtTickTime(200, () -> {
+                r0[0] = t.radius();
+                t.testHushBolts = t.testLoudBolts = 0;
+                t.testMaxOverChance = 0;
+            });
+            return () -> {
+                double max = t.maxRadius();
+                c.check("running", t.state() == org.erisia.stasis.TowerBlockEntity.State.RUNNING, t.state().name());
+                c.check("at +25% the whole time", Math.abs(r0[0] - max) < 1e-9 && Math.abs(t.radius() - max) < 1e-9, r0[0] + " / " + t.radius() + " of " + max);
+                c.check("chance about one bolt per 2 s at +25%", Math.abs(t.testMaxOverChance - 0.025) < 1e-9, "chance " + t.testMaxOverChance);
+                // (mean 30 in 1200 ticks; the old rate, 0.1 a tick, gave about 120)
+                c.check("outward bolts at about one per 2 s", t.testLoudBolts >= 12 && t.testLoudBolts <= 60, t.testLoudBolts + " in 60 s");
+                c.check("none of them cuts the sound", t.testHushBolts == 0, t.testHushBolts + " hushed bolts");
+                c.check("no strain (nothing for the anti-sound to dull)", t.failing() < 1e-3, "failing " + t.failing());
+                c.check("chance: none within 1%, about one per 8 s at +6%",
+                    org.erisia.stasis.TowerBlockEntity.overBoltChance(0.005) == 0 && org.erisia.stasis.TowerBlockEntity.overBoltChance(0) == 0
+                        && Math.abs(org.erisia.stasis.TowerBlockEntity.overBoltChance(0.06) - 0.006) < 1e-12);
+            };
+        }, false, true));
+        // ... while a failing shield's lightning (here a collapse's bolts and its last three) does cut the sound
+        CASES.put("tower_failing_bolts_silence", new Spec(680, (h, c) -> {
+            var t = tower(h, new BlockPos(3, 1, 4), 0);
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                t.energy().insert((int) (org.erisia.stasis.TowerBlockEntity.storeJ() * 0.6 * 4 / 3), tx);
+                tx.commit();
+            }
+            h.runAfterDelay(80, () -> {   // (past the lock-on bolt; the collapse takes at most 25 s)
+                c.check("running", t.state() == org.erisia.stasis.TowerBlockEntity.State.RUNNING, t.state().name());
+                t.testHushBolts = t.testLoudBolts = 0;
+                t.testDrawFactor = 1e6;   // empty the store in a tick
+            });
+            return () -> {
+                c.check("collapsed", t.state() == org.erisia.stasis.TowerBlockEntity.State.OFF, t.state().name());
+                c.check("its bolts cut the sound", t.testHushBolts >= 3, t.testHushBolts + " hushed bolts");
+                c.check("all of them", t.testLoudBolts == 0, t.testLoudBolts + " unhushed bolts");
+                var rem = t.remnant();
+                c.check("the remnant's held bolts too", rem == null || rem.bolts().stream().allMatch(org.erisia.stasis.StasisNet.Bolt::hush), String.valueOf(rem));
+            };
+        }, false, true));
         // no mob spawns inside a tower's field (Baughn 2026-11-08); outside it, and with no tower, the usual rules
         CASES.put("tower_field_blocks_spawns", new Spec(10, (h, c) -> {
             var t = tower(h, new BlockPos(3, 1, 4), 3);

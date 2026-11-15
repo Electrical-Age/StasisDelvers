@@ -450,16 +450,21 @@ public final class StasisNet {
         }
     }
 
-    /** A lightning bolt to draw (visual only): from, to (world), seed for its shape. */
-    public record Bolt(double fx, double fy, double fz, double tx, double ty, double tz, int seed) implements CustomPacketPayload {
+    /**
+     * A lightning bolt to draw (visual only): from, to (world), seed for its shape. hush: a failing shield's bolt, which
+     * cuts every other sound for the crack (client.AntiSound); an overcharged tower's outward bolt doesn't (Baughn
+     * 2026-11-15: "overcharge shouldn't do that, only a failing shield").
+     */
+    public record Bolt(double fx, double fy, double fz, double tx, double ty, double tz, int seed, boolean hush) implements CustomPacketPayload {
         public static final Type<Bolt> TYPE = new Type<>(Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "bolt"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Bolt> CODEC = StreamCodec.of(
             (buf, b) -> {
                 buf.writeDouble(b.fx()); buf.writeDouble(b.fy()); buf.writeDouble(b.fz());
                 buf.writeDouble(b.tx()); buf.writeDouble(b.ty()); buf.writeDouble(b.tz());
                 buf.writeInt(b.seed());
+                buf.writeBoolean(b.hush());
             },
-            buf -> new Bolt(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readInt()));
+            buf -> new Bolt(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readInt(), buf.readBoolean()));
 
         @Override
         public Type<Bolt> type() {
@@ -487,7 +492,7 @@ public final class StasisNet {
 
     static void register(IEventBus modBus) {
         modBus.addListener(RegisterPayloadHandlersEvent.class, e -> {
-            var r = e.registrar(BuildInfo.channelVersion("20"));   // (+ the build commit: a mismatched pack is refused at login)  20: death_point (the recovery compass follows a possessed body); 19: fields carry the fields bound to entities (quern vehicles); 18: console_rate (the accelerator slider); 17: rooms (riftstone rooms); 16: field_speeds (acceleration fields' achieved rates); 15: gate_rifts carries the lanced rifts' breach steps; 14: gate_rifts carries the lance's return rifts; 13: spread_state carries the End event (fog); 12: the End's stillness and the storms' origin
+            var r = e.registrar(BuildInfo.channelVersion("21"));   // (+ the build commit: a mismatched pack is refused at login)  21: bolt carries hush (an overcharged tower's outward bolts don't cut the sound); 20: death_point (the recovery compass follows a possessed body); 19: fields carry the fields bound to entities (quern vehicles); 18: console_rate (the accelerator slider); 17: rooms (riftstone rooms); 16: field_speeds (acceleration fields' achieved rates); 15: gate_rifts carries the lanced rifts' breach steps; 14: gate_rifts carries the lance's return rifts; 13: spread_state carries the End event (fog); 12: the End's stillness and the storms' origin
             r.playToServer(DigStilled.TYPE, DigStilled.CODEC, (p, ctx) -> {
                 if (ctx.player() instanceof ServerPlayer sp) StilledLiquids.dig(sp);
             });

@@ -176,8 +176,8 @@ class NetCodecTest {
 
     @Property(tries = 200)
     void boltRoundTrips(@ForAll("anyDouble") double fx, @ForAll("anyDouble") double fy, @ForAll("anyDouble") double fz,
-                        @ForAll("anyDouble") double tx, @ForAll("anyDouble") double ty, @ForAll("anyDouble") double tz, @ForAll int seed) {
-        var b = new StasisNet.Bolt(fx, fy, fz, tx, ty, tz, seed);
+                        @ForAll("anyDouble") double tx, @ForAll("anyDouble") double ty, @ForAll("anyDouble") double tz, @ForAll int seed, @ForAll boolean hush) {
+        var b = new StasisNet.Bolt(fx, fy, fz, tx, ty, tz, seed, hush);
         assertEquals(b, trip(StasisNet.Bolt.CODEC, b));
     }
 

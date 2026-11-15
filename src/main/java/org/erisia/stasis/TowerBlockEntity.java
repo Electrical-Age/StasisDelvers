@@ -621,9 +621,11 @@ public class TowerBlockEntity extends BlockEntity {
                 }
                 if (weather > 0 && sl.getRandom().nextDouble() < 0.003 * weather) bolt(sl);   // a deep crossing the field
                 // overcharged (pushed past its preferred range, Baughn): lightning lashes outwards from the mast, more
-                // the further it's pushed (about every 2 s at +25%)
+                // the further it's pushed (overBoltChance; it doesn't cut the sound, which only a failing shield does)
                 double over = effRadius / designRadius() - 1;
-                if (over > 0.01 && sl.getRandom().nextDouble() < 0.1 * over / (MAX_EXPAND - 1)) boltOut(sl);
+                double overChance = overBoltChance(over);
+                testMaxOverChance = Math.max(testMaxOverChance, overChance);
+                if (overChance > 0 && sl.getRandom().nextDouble() < overChance) boltOut(sl);
                 // (whole FE, the rest carried: rounding up each tick took up to 15 W more than any readout said, so a
                 // supply matched to the shown draw slowly drained the store with no strain showing)
                 feOwed += perTick * FE_PER_J;
@@ -702,7 +704,9 @@ public class TowerBlockEntity extends BlockEntity {
 
     /** Tests (memory only): starvation bolts thrown, and the highest drain and starvation-bolt chance seen. */
     public int testStarveBolts;
-    public double testMaxDrain, testMaxStarveChance;
+    public double testMaxDrain, testMaxStarveChance, testMaxOverChance;
+    /** Tests: bolts sent, by whether they cut the sound (hush: a failing shield's) or not (an overcharged tower's). */
+    public int testHushBolts, testLoudBolts;
 
     /** Testing: /stasis tower charge|bolt. */
     public void testCharge(double share) {
@@ -738,7 +742,13 @@ public class TowerBlockEntity extends BlockEntity {
     }
 
     void bolt(ServerLevel sl) {
-        StasisNet.sendBolt(sl, makeBolt(sl));
+        send(sl, makeBolt(sl));
+    }
+
+    void send(ServerLevel sl, StasisNet.Bolt b) {
+        if (b.hush()) testHushBolts++;
+        else testLoudBolts++;
+        StasisNet.sendBolt(sl, b);
     }
 
     StasisNet.Bolt makeBolt(ServerLevel sl) {
@@ -748,17 +758,27 @@ public class TowerBlockEntity extends BlockEntity {
         double ul = Math.sqrt(ux * ux + uy * uy + uz * uz);
         double cx = worldPosition.getX() + 0.5, cy = worldPosition.getY() + 0.5, cz = worldPosition.getZ() + 0.5;
         double top = worldPosition.getY() + TowerBlock.HEIGHT + segments + 0.5;
-        // no sound: the client's anti-sound cuts every other sound for the crack (client.AntiSound)
+        // no sound: the client's anti-sound cuts every other sound for the crack (client.AntiSound, hush)
         double sx = ux >= 0 ? stretch.e() : stretch.w(), sz = uz >= 0 ? stretch.s() : stretch.n();
-        return new StasisNet.Bolt(cx + ux / ul * r * sx * 0.97, cy + uy / ul * r * 0.97, cz + uz / ul * r * sz * 0.97, cx, top, cz, rnd.nextInt());
+        return new StasisNet.Bolt(cx + ux / ul * r * sx * 0.97, cy + uy / ul * r * 0.97, cz + uz / ul * r * sz * 0.97, cx, top, cz, rnd.nextInt(), true);
     }
 
-    /** A bolt from the mast top outwards, through the shield to the land beyond it (an overcharged tower). */
+    /**
+     * The chance per tick that an overcharged tower throws a bolt outwards: by how far past its preferred range it's
+     * pushed (over = radius / design radius - 1), about every 2 s at the full +25% (as 02f0b0d's comment said; the code
+     * gave 0.1 a tick there, 2 a second, and one every 2 s at only +6%), about every 8 s at +6%; none within 1%.
+     */
+    public static double overBoltChance(double over) {
+        return over > 0.01 ? 0.025 * over / (MAX_EXPAND - 1) : 0;
+    }
+
+    /** A bolt from the mast top outwards, through the shield to the land beyond it (an overcharged tower: no hush). */
     void boltOut(ServerLevel sl) {
-        StasisNet.sendBolt(sl, makeBoltOut(sl));
+        send(sl, makeBoltOut(sl, false));
     }
 
-    StasisNet.Bolt makeBoltOut(ServerLevel sl) {
+    /** hush: a collapsing shield's last bolts may run outwards too, and those do cut the sound. */
+    StasisNet.Bolt makeBoltOut(ServerLevel sl, boolean hush) {
         var rnd = sl.getRandom();
         double r = radius() * (1.05 + 0.3 * rnd.nextDouble());
         double a = rnd.nextDouble() * 2 * Math.PI;
@@ -768,7 +788,7 @@ public class TowerBlockEntity extends BlockEntity {
         int tx = (int) Math.floor(cx + Math.cos(a) * r * sx), tz = (int) Math.floor(cz + Math.sin(a) * r * sz);
         double ty = sl.hasChunkAt(new BlockPos(tx, 0, tz))
             ? sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, tx, tz) : worldPosition.getY();
-        return new StasisNet.Bolt(cx, top, cz, tx + 0.5, ty, tz + 0.5, rnd.nextInt());
+        return new StasisNet.Bolt(cx, top, cz, tx + 0.5, ty, tz + 0.5, rnd.nextInt(), hush);
     }
 
     /** The end of a collapse: the field goes, and its last moment (a few bolts mid-strike) stays as the remnant. */
@@ -778,8 +798,8 @@ public class TowerBlockEntity extends BlockEntity {
         // (three: the shader takes 150 bolt points, about 36 per held bolt)
         last.add(makeBolt(sl));
         last.add(makeBolt(sl));
-        last.add(rnd.nextBoolean() ? makeBoltOut(sl) : makeBolt(sl));
-        last.forEach(b -> StasisNet.sendBolt(sl, b));
+        last.add(rnd.nextBoolean() ? makeBoltOut(sl, true) : makeBolt(sl));
+        last.forEach(b -> send(sl, b));
         Remnant rem = new Remnant(radius(), collapseSeed, c, dropout, side, sl.getGameTime(), java.util.List.copyOf(last), stretch);
         stop(sl);
         // where time runs without the field (the spawn area, land the stillness hasn't reached, a lull), nothing is left
@@ -949,7 +969,7 @@ public class TowerBlockEntity extends BlockEntity {
         remnant = rr <= 0 ? null : new Remnant(rr, in.getIntOr("remnantSeed", 0), in.getDoubleOr("remnantCollapse", 0.5),
             in.getDoubleOr("remnantDropout", 0), in.getDoubleOr("remnantSide", 0), in.getLongOr("remnantFrozeAt", 0L),
             in.childrenListOrEmpty("remnantBolts").stream().map(o -> new StasisNet.Bolt(o.getDoubleOr("fx", 0), o.getDoubleOr("fy", 0),
-                o.getDoubleOr("fz", 0), o.getDoubleOr("tx", 0), o.getDoubleOr("ty", 0), o.getDoubleOr("tz", 0), o.getIntOr("seed", 0))).toList(),
+                o.getDoubleOr("fz", 0), o.getDoubleOr("tx", 0), o.getDoubleOr("ty", 0), o.getDoubleOr("tz", 0), o.getIntOr("seed", 0), true)).toList(),
             stretch);   // (the tower's: a ruin isn't rebuilt, so it is the remnant's)
         structure.load(in);
         if (level != null && level.isClientSide()) TowerClientHooks.updated(this);
