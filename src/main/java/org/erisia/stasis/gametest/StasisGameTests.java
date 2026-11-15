@@ -1243,6 +1243,76 @@ public final class StasisGameTests {
                 for (ServerPlayer p : List.of(climber, holder, control)) p.discard();
             };
         }));
+        // #477 (Baughn: the mast's ladder holds on sneak and keeps you in until a deck): in the box ladder sneaking holds
+        // your height, W climbs against the cage instead of walking out, you leave on the top deck, at a floor beside
+        // the ladder, and at the foot; without input you slide down to the core's top
+        CASES.put("mast_ladder_holds_and_keeps_in", new Spec(90, (h, c) -> {
+            BlockPos base = new BlockPos(2, 1, 4);
+            org.erisia.stasis.TowerBlock.placeCore(h.getLevel(), h.absolutePos(base));
+            var pole = org.erisia.stasis.StasisRegistry.TOWER_SEGMENT.get().defaultBlockState();
+            var PART = org.erisia.stasis.TowerPoleBlock.PART;
+            for (int k = 2; k <= 5; k++) h.setBlock(base.above(k), pole.setValue(PART, org.erisia.stasis.TowerPoleBlock.Part.LADDER));
+            h.setBlock(base.above(6), pole.setValue(PART, org.erisia.stasis.TowerPoleBlock.Part.HIDDEN));
+            h.setBlock(base.above(2).east(), Blocks.STONE);   // a floor beside the ladder: its top is level with the ladder's second pole
+            double ground = h.absoluteVec(new Vec3(0, 1, 0)).y;
+            BlockPos col = h.absolutePos(base);
+            Vec3 mid = new Vec3(2.5, 5.0, 4.5);   // feet in the ladder's third pole
+            ServerPlayer climber = survivalPlayer(h, mid, false), slider = survivalPlayer(h, mid, false);
+            ServerPlayer stepper = survivalPlayer(h, new Vec3(2.5, 4.0, 4.5), false);   // feet in the second pole (the test's own ceiling is too low a pole higher)
+            climber.setYRot(0);
+            slider.setYRot(0);
+            stepper.setYRot(-90);
+            int[] tick = {0}, deckAt = {-1}, footAt = {-1};
+            double[] heldY = {0, 0}, stepY = {0};
+            boolean[] strayed = {false}, leftTop = {false}, leftFoot = {false}, slidInside = {true};
+            float[] fall = {0};
+            java.util.function.Predicate<ServerPlayer> inColumn = p -> p.blockPosition().getX() == col.getX() && p.blockPosition().getZ() == col.getZ();
+            h.onEachTick(() -> {
+                int t = tick[0]++;
+                Vec3 fwd = new Vec3(0, 0, 1);
+                // the climber: sneaks without input for 16 ticks, then holds W
+                if (t < 16) {
+                    climber.setShiftKeyDown(true);
+                    climber.travel(Vec3.ZERO);
+                    if (t == 1) heldY[0] = climber.getY();
+                    if (t == 15) heldY[1] = climber.getY();
+                } else {
+                    climber.setShiftKeyDown(false);
+                    climber.travel(fwd);
+                    if (deckAt[0] < 0 && climber.getY() >= ground + 6) deckAt[0] = t;
+                    if (deckAt[0] < 0 && !inColumn.test(climber)) strayed[0] = true;
+                    if (deckAt[0] >= 0 && !inColumn.test(climber)) leftTop[0] = true;
+                }
+                // the slider: no input until it stands on the core's top, then holds W
+                if (footAt[0] < 0) {
+                    slider.travel(Vec3.ZERO);
+                    if (!inColumn.test(slider)) slidInside[0] = false;
+                    if (slider.onGround()) {
+                        footAt[0] = t;
+                        fall[0] = (float) slider.fallDistance;
+                    }
+                } else {
+                    slider.travel(fwd);
+                    if (!inColumn.test(slider)) leftFoot[0] = true;
+                }
+                // the stepper: sneaks (holds its height) and walks east, where the stone is a floor
+                stepper.setShiftKeyDown(true);
+                stepper.travel(fwd);
+                if (t == 40) stepY[0] = stepper.getY();
+            });
+            return () -> {
+                c.check("sneaking holds your height in the ladder", Math.abs(heldY[1] - heldY[0]) < 1e-3 && Math.abs(heldY[0] - ground - 4) < 0.1,
+                    (heldY[0] - ground) + " -> " + (heldY[1] - ground));
+                c.check("holding W climbs the ladder to its top deck without leaving it", deckAt[0] >= 0 && !strayed[0], "deck at tick " + deckAt[0] + " strayed " + strayed[0]);
+                c.check("from the top deck W walks you out", leftTop[0], String.valueOf(climber.position()));
+                c.check("without input you slide down inside to the core's top, building no fall", footAt[0] >= 10 && slidInside[0]
+                    && fall[0] < 0.2f, "tick " + footAt[0] + " fall " + fall[0] + " y " + (slider.getY() - ground));
+                c.check("at the foot W walks you off the core's top", leftFoot[0], String.valueOf(slider.position()));
+                c.check("a floor beside the ladder opens that side: you step out onto it", stepper.blockPosition().getX() > col.getX() && stepper.onGround()
+                    && Math.abs(stepY[0] - ground - 3) < 1e-3, stepper.position() + " y " + (stepY[0] - ground));
+                for (ServerPlayer p : List.of(climber, slider, stepper)) p.discard();
+            };
+        }));
         // #180: the slit on the core shows the tower's state: dark while off, live while it runs, amber once the shield
         // has retreated; a core that falls apart leaves a plain (dark) loose block
         CASES.put("tower_core_slit_shows_state", new Spec(70, (h, c) -> {

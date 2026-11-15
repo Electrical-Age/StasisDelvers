@@ -102,7 +102,59 @@ public class TowerPoleBlock extends Block {
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         if (ctx.isPlacement()) return Shapes.empty();
-        return ctx.isAbove(Shapes.block(), pos, true) && !ctx.isDescending() ? DECK : Shapes.empty();
+        boolean ladder = ladder(state);
+        // inside the ladder there is no deck between poles (you slide down, as on a ladder); its top pole keeps one
+        if (ctx.isAbove(Shapes.block(), pos, true) && !ctx.isDescending() && !(ladder && ladder(level.getBlockState(pos.above())))) return DECK;
+        if (ladder && ctx instanceof net.minecraft.world.phys.shapes.EntityCollisionContext ec && ec.getEntity() != null) return cage(level, pos, ec.getEntity());
+        return Shapes.empty();
+    }
+
+    /** A pole of the box ladder (the mast of a raised tower, up to the ladder top). */
+    static boolean ladder(BlockState s) {
+        return isMast(s) && s.getValue(PART) == Part.LADDER;
+    }
+
+    /** The cage's wall thickness (blocks), at the cell's edge: the opening is as wide as it can be. */
+    static final double WALL = 0.25 / 16;
+    /** The cage's walls by a mask of Direction.get2DDataValue bits. */
+    static final VoxelShape[] CAGES = new VoxelShape[16];
+    static {
+        VoxelShape[] wall = new VoxelShape[4];
+        wall[Direction.NORTH.get2DDataValue()] = Shapes.box(0, 0, 0, 1, 1, WALL);
+        wall[Direction.SOUTH.get2DDataValue()] = Shapes.box(0, 0, 1 - WALL, 1, 1, 1);
+        wall[Direction.WEST.get2DDataValue()] = Shapes.box(0, 0, 0, WALL, 1, 1);
+        wall[Direction.EAST.get2DDataValue()] = Shapes.box(1 - WALL, 0, 0, 1, 1, 1);
+        for (int m = 0; m < 16; m++) {
+            VoxelShape s = Shapes.empty();
+            for (int i = 0; i < 4; i++) if ((m & 1 << i) != 0) s = Shapes.or(s, wall[i]);
+            CAGES[m] = s;
+        }
+    }
+
+    /**
+     * The box ladder keeps a climber in until a deck (Baughn, #477): for a player whose box is wholly inside this
+     * column's cage and whose feet are in a ladder pole above the ladder's foot, the pole has thin walls at its edges.
+     * A side is open where there is a floor to step out onto (the cell beside and below the feet: a solid top, a pole
+     * or the core). No walls at the foot (feet in the lowest ladder pole: you walk off the core's top) nor above the
+     * top pole (you stand on its deck). Walking into a wall is what climbs, as on a ladder. Only for someone already
+     * inside, so the ladder can be entered from anywhere and nobody outside bumps into it. Not for a flying player.
+     */
+    static VoxelShape cage(BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity e) {
+        if (!(e instanceof net.minecraft.world.entity.player.Player p) || p.isSpectator() || p.getAbilities().flying) return Shapes.empty();
+        net.minecraft.world.phys.AABB b = e.getBoundingBox();
+        double eps = 5e-8;   // under the 1e-7 by which the game's collision still sees a wall the box touches
+        if (b.minX < pos.getX() + WALL - eps || b.maxX > pos.getX() + 1 - WALL + eps
+            || b.minZ < pos.getZ() + WALL - eps || b.maxZ > pos.getZ() + 1 - WALL + eps) return Shapes.empty();
+        BlockPos feet = new BlockPos(pos.getX(), net.minecraft.util.Mth.floor(e.getY()), pos.getZ());
+        if (!ladder(level.getBlockState(feet)) || !ladder(level.getBlockState(feet.below()))) return Shapes.empty();
+        int mask = 0;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos f = feet.relative(d).below();
+            BlockState fs = level.getBlockState(f);
+            boolean floor = fs.is(StasisRegistry.TOWER_SEGMENT.get()) || fs.is(StasisRegistry.TOWER.get()) || fs.isFaceSturdy(level, f, Direction.UP);
+            if (!floor) mask |= 1 << d.get2DDataValue();
+        }
+        return CAGES[mask];
     }
 
     static boolean climbable(BlockState state) {
@@ -116,7 +168,8 @@ public class TowerPoleBlock extends Block {
 
     @Override
     public boolean isScaffolding(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
-        return climbable(state);
+        // the box ladder is a ladder, not scaffolding: sneaking holds your height in it (#477)
+        return climbable(state) && state.getValue(PART) != Part.LADDER;
     }
 
     @Override

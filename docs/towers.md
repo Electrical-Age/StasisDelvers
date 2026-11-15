@@ -34,6 +34,10 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. For the generator behi
   - `SURVEY`: a plain pole
   - `LADDER`: the mast up to the ladder top (the drawn pole's socket, `TowerStructure.ladderTop`); outline = the box
     ladder model
+    . It is a ladder, not scaffolding (#477): sneaking holds your height, without input you slide down (no deck between
+    its poles; the top pole keeps one), and a player wholly inside it is kept in by a cage (`TowerPoleBlock.cage`: thin
+    walls for that player only) until the top deck, a floor beside the ladder (solid top, pole or core beside and below
+    the feet) or the foot on the core's top. Walking into the cage climbs. GameTest `mast_ladder_holds_and_keeps_in`
   - `HIDDEN`: the generated tower is drawn in its place; its outline is what the mesh draws in its cell
     (`TowerPoleBlock.DRAWN`, filled on the client by `TowerRenderer` from `towergen/CellCover`, 1/8-block sub-cells;
     empty where nothing is drawn; the plain pole shape on the server or before the mesh lands)
