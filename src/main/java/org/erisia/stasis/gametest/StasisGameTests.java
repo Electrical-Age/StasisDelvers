@@ -4599,6 +4599,26 @@ public final class StasisGameTests {
                 remove(h, flat); remove(h, off);
             };
         }, false, true));
+        // the weather factor: in mist (deep stillness, x2) a living mount costs 80 W
+        CASES.put("grip_weather_factor", new Spec(60, (h, c) -> {
+            AABB mist = new AABB(h.absoluteVec(new Vec3(7, 0, 0)), h.absoluteVec(new Vec3(16, 4, 8)));
+            org.erisia.stasis.Pockets.TEST.put(mist, new org.erisia.stasis.Pockets.Weather(org.erisia.stasis.Pockets.State.MIST, 0.6f, 100000));
+            c.cleanup.add(() -> org.erisia.stasis.Pockets.TEST.remove(mist));
+            ServerPlayer p = survivalPlayer(h, new Vec3(12.5, 1.0, 4.5), true);
+            wear(p, true, org.erisia.stasis.StasisRegistry.DELVER_HELMET.get(), org.erisia.stasis.StasisRegistry.DELVER_CHEST.get(),
+                org.erisia.stasis.StasisRegistry.DELVER_LEGS.get(), org.erisia.stasis.StasisRegistry.DELVER_BOOTS.get());
+            ItemStack g = new ItemStack(org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get());
+            org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, 2400);
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, g);
+            var pig = h.spawn(EntityTypes.PIG, new Vec3(12.5, 1.0, 4.5));
+            p.startRiding(pig, true, false);
+            return () -> {
+                double used = 2400 - org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().getEnergy(p.getOffhandItem());
+                c.check("in mist the gloves paid 80 W (2 to 4 s in 60 ticks)", used >= 159 && used <= 321 && Math.round(used) % 80 == 0, String.format("%.1f J", used));
+                pig.discard();
+                remove(h, p);
+            };
+        }, true, true));
         // Static feeds on suits: one within 4 blocks doubles the draw (F2); a player out of its reach draws the plain rate
         CASES.put("static_drains_suits", new Spec(60, (h, c) -> {
             ServerPlayer a = survivalPlayer(h, new Vec3(10.5, 1.0, 1.5), true), b = survivalPlayer(h, new Vec3(15.5, 1.0, 6.5), true);

@@ -162,6 +162,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   frozen without them (`Grip.wouldFreeze`). At zero the mount freezes where it is; the suit is a separate store.
 - A pair in the main inventory is not a battery for the suit (`Suits.carried` skips it).
 - Tests: `grip_mount_ticks_in_stopped_land`, `grip_passenger_stays_frozen`, `grip_runs_out`,
-  `grip_gloves_top_up_from_the_belt`. The mock player cannot steer, so "ticks" is shown by an unsaddled mount
+  `grip_gloves_top_up_from_the_belt`, `grip_thing_draws_20w`, `grip_draws_nothing_in_a_field`,
+  `grip_needs_a_suit_and_a_rider`, `grip_weather_factor`. The mock player cannot steer, so "ticks" is shown by an unsaddled mount
   falling. Steering, boats on stopped water and the Curios slot are untested: they need a client.
 - Not built yet: config values, the gauge/countdown, glove art (the icon is the bound pendant's), sounds, a final recipe.
