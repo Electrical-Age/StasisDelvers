@@ -264,6 +264,7 @@ public final class StasisEvents {
         var now = mob.blockPosition();
         var was = net.minecraft.core.BlockPos.containing(mob.xo, mob.yo, mob.zo);
         if (now.equals(was) || Stasis.isRunning(level, now) || !Stasis.isRunning(level, was)) return;
+        if (Grip.holds(mob)) return;   // (Grip Gloves: a held mount is ridden out of the field, not put back)
         mob.setPos(mob.xo, mob.yo, mob.zo);
         mob.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         mob.getNavigation().stop();
