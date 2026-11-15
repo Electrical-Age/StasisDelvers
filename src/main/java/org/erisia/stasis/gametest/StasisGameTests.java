@@ -1491,6 +1491,68 @@ public final class StasisGameTests {
                 FieldData.get(level).remove(level, far.id());
             }
         }, false, true));
+        // Baughn 2026-11-15: a tower throwing lightning while ~99.9% charged. Fed in big packets (a source that only
+        // sends a whole packet once there's room for it), a full store reads as draining between packets; near full
+        // that must throw no lightning over a minute. (The chance is asserted, not just the count: at most one bolt
+        // in 25 s, a minute without one proves little.)
+        CASES.put("tower_full_packets_no_lightning", new Spec(1220, (h, c) -> {
+            double[] k0 = org.erisia.stasis.StasisConfig.testTowerConstants(1000.0 / 64, 100_000);   // 1 kW at r 16; 133 kFE
+            c.cleanup.add(() -> org.erisia.stasis.StasisConfig.testTowerConstants(k0[0], k0[1]));
+            var t = tower(h, new BlockPos(3, 1, 4), 0);
+            int packet = 2000;   // 30 ticks' draw (1.5% of the store)
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                t.energy().insert(Integer.MAX_VALUE, tx);
+                tx.commit();
+            }
+            double[] low = {1};
+            // (from 10 s in: past the start, steady packets)
+            h.runAtTickTime(200, () -> {
+                t.testMaxDrain = t.testMaxStarveChance = 0;
+                t.testStarveBolts = 0;
+            });
+            h.onEachTick(() -> {
+                var e = t.energy();
+                if (e.getCapacityAsLong() - e.getAmountAsLong() >= packet)
+                    try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                        e.insert(packet, tx);
+                        tx.commit();
+                    }
+                if (t.state() == org.erisia.stasis.TowerBlockEntity.State.RUNNING) low[0] = Math.min(low[0], t.storedJ() / t.storeMaxJ());
+            });
+            return () -> {
+                c.check("running", t.state() == org.erisia.stasis.TowerBlockEntity.State.RUNNING, t.state().name());
+                c.check("it stayed near full", low[0] > 0.98, String.format("lowest %.4f", low[0]));
+                c.check("the packets read as a drain between them (the reported case)", t.testMaxDrain > 0.1, String.format("drain %.3f", t.testMaxDrain));
+                c.check("no chance of a starvation bolt near full", t.testMaxStarveChance == 0, "chance " + t.testMaxStarveChance);
+                c.check("and none thrown", t.testStarveBolts == 0, t.testStarveBolts + " bolts");
+                c.check("chance: none above 98%, some below 90% at a full drain, none at a small drain",
+                    org.erisia.stasis.TowerBlockEntity.starveBoltChance(1, 0.999) == 0 && org.erisia.stasis.TowerBlockEntity.starveBoltChance(1, 0.98) == 0
+                        && org.erisia.stasis.TowerBlockEntity.starveBoltChance(1, 0.5) == 0.002 && org.erisia.stasis.TowerBlockEntity.starveBoltChance(0.05, 0.5) == 0
+                        && org.erisia.stasis.TowerBlockEntity.starveBoltChance(1, 0.94) > 0);
+            };
+        }, false, true));
+        // ... while an under-powered tower (30% of its draw coming in, its store going down) still sparks
+        CASES.put("tower_underpowered_lightning", new Spec(300, (h, c) -> {
+            double[] k0 = org.erisia.stasis.StasisConfig.testTowerConstants(1000.0 / 64, 100_000);
+            c.cleanup.add(() -> org.erisia.stasis.StasisConfig.testTowerConstants(k0[0], k0[1]));
+            var t = tower(h, new BlockPos(3, 1, 4), 0);
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                t.energy().insert((int) (100_000 * 0.7 * 4 / 3), tx);
+                tx.commit();
+            }
+            h.onEachTick(() -> {
+                try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                    t.energy().insert(20, tx);   // (300 W of 1 kW)
+                    tx.commit();
+                }
+            });
+            h.runAtTickTime(150, () -> t.testMaxDrain = t.testMaxStarveChance = 0);
+            return () -> {
+                c.check("running", t.state() == org.erisia.stasis.TowerBlockEntity.State.RUNNING, t.state().name());
+                c.check("draining hard", t.testMaxDrain > 0.5, String.format("drain %.3f", t.testMaxDrain));
+                c.check("it may throw lightning (the full chance at 70%)", t.testMaxStarveChance > 0.0005, "chance " + t.testMaxStarveChance);
+            };
+        }, false, true));
         // no mob spawns inside a tower's field (Baughn 2026-11-08); outside it, and with no tower, the usual rules
         CASES.put("tower_field_blocks_spawns", new Spec(10, (h, c) -> {
             var t = tower(h, new BlockPos(3, 1, 4), 3);

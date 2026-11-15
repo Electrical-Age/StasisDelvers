@@ -610,9 +610,15 @@ public class TowerBlockEntity extends BlockEntity {
                     startedAt = -1;
                 }
                 // a shield losing power sparks now and then, by how fast it drains (Baughn: stable at 5% throws
-                // nothing), about every 25 s at a full drain
+                // nothing), about every 25 s at a full drain, once the store is really going down (starveBoltChance)
                 double drain = Math.max(0, Math.min(1, -netAvg / Math.max(1e-9, perTick)));
-                if (drain > 0.1 && sl.getRandom().nextDouble() < 0.002 * drain * drain) bolt(sl);
+                double chance = starveBoltChance(drain, storedJ() / storeMaxJ());
+                testMaxDrain = Math.max(testMaxDrain, drain);
+                testMaxStarveChance = Math.max(testMaxStarveChance, chance);
+                if (chance > 0 && sl.getRandom().nextDouble() < chance) {
+                    testStarveBolts++;
+                    bolt(sl);
+                }
                 if (weather > 0 && sl.getRandom().nextDouble() < 0.003 * weather) bolt(sl);   // a deep crossing the field
                 // overcharged (pushed past its preferred range, Baughn): lightning lashes outwards from the mast, more
                 // the further it's pushed (about every 2 s at +25%)
@@ -678,6 +684,25 @@ public class TowerBlockEntity extends BlockEntity {
         }
         setChanged();
     }
+
+    /**
+     * The chance per tick that a draining shield throws a bolt: by the drain (the averaged net input against the draw,
+     * 0..1; about every 25 s at a full drain, nothing under 0.1), and only once the store is really going down: none
+     * above 98%, the full chance from 90% (Baughn 2026-11-15: "there should be no lightning at ~99.9% charge"). A full
+     * store refuses the surplus, so a supply that comes in packets, or dips now and then, reads as a drain whenever the
+     * store has room and is never credited for what it offered while full; the charge level is what says it's failing.
+     */
+    public static double starveBoltChance(double drain, double share) {
+        if (drain <= 0.1) return 0;
+        double depth = Math.max(0, Math.min(1, (STARVE_BOLT_FULL - share) / (STARVE_BOLT_FULL - STARVE_BOLT_DEEP)));
+        return 0.002 * drain * drain * depth;
+    }
+
+    static final double STARVE_BOLT_FULL = 0.98, STARVE_BOLT_DEEP = 0.90;
+
+    /** Tests (memory only): starvation bolts thrown, and the highest drain and starvation-bolt chance seen. */
+    public int testStarveBolts;
+    public double testMaxDrain, testMaxStarveChance;
 
     /** Testing: /stasis tower charge|bolt. */
     public void testCharge(double share) {
