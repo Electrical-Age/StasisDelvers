@@ -33,6 +33,9 @@ CYAN = (110, 232, 244)
 CYAN_M = (70, 170, 190)
 CYAN_D = (40, 104, 122)
 DARK = (28, 30, 36)
+# the slit shows the tower's state (blockstate glow): 0 dark (off, or a loose block), 1 running, 2 the shield failing
+SLIT = {0: ((44, 78, 90), (36, 64, 76), (30, 44, 54)), 1: (CYAN, CYAN_M, CYAN_D), 2: ((255, 184, 72), (214, 132, 44), (120, 72, 26))}
+GLOW_NAME = {0: '_dark', 1: '', 2: '_amber'}
 
 # the cells: name -> y bands (plinth top, flange/cap rows) and rung heights
 CELLS = {
@@ -65,7 +68,7 @@ def mid_range(cell):
     return y0, y1
 
 
-def picture(cell, kind, variant, seed=7):
+def picture(cell, kind, variant, glow=1, seed=7):
     """One side of a cell as seen from outside: kind 'rung' (rungs, pipe, hatch) or 'machine' (vents, terminal)."""
     c, v = CELLS[cell], VARIANTS[variant]
     rng = random.Random(seed * 31 + len(cell) + (kind == 'machine'))
@@ -86,10 +89,11 @@ def picture(cell, kind, variant, seed=7):
     if kind == 'rung':
         if v.get('slit'):
             for y in range(y0, y1):
-                put(6, y, CYAN_D, 0.03)
-                put(9, y, CYAN_D, 0.03)
-                put(7, y, CYAN if (y + (cell == 'upper')) % 4 else CYAN_M, 0.03)
-                put(8, y, CYAN if (y + (cell == 'upper')) % 4 else CYAN_M, 0.03)
+                bright, mid, edge = SLIT[glow]
+                put(6, y, edge, 0.03)
+                put(9, y, edge, 0.03)
+                put(7, y, bright if (y + (cell == 'upper')) % 4 else mid, 0.03)
+                put(8, y, bright if (y + (cell == 'upper')) % 4 else mid, 0.03)
         else:
             for y in range(y0, y1):
                 for s in range(6, 10):
@@ -233,7 +237,7 @@ FACE = {'n': 'north', 's': 'south', 'w': 'west', 'e': 'east'}
 SIDEWAYS = {'n': ('east', 'west'), 's': ('east', 'west'), 'w': ('north', 'south'), 'e': ('north', 'south')}
 
 
-def model(cell, variant):
+def model(cell, variant, glow=1):
     c, v = CELLS[cell], VARIANTS[variant]
     els = []
     y0, y1 = mid_range(cell)
@@ -295,7 +299,7 @@ def model(cell, variant):
                 for y in range(4, 11, 2):
                     proud(side, VENT[0], VENT[1] - 1, y, y + 1, 1, 2, '#steel')
             if v.get('slit'):
-                proud(side, 7, 9, y0, y1, 1.9, 2, None, emit=True)
+                proud(side, 7, 9, y0, y1, 1.9, 2, None, emit=glow > 0)
         elif v['rung_sides']:
             # a machine side: louvre slats and a frame
             for y in range(y0 + 2, y1 - 1, 2):
@@ -310,8 +314,8 @@ def model(cell, variant):
                 if v.get('slit') and False:
                     pass
             if v.get('slit'):
-                proud(side, 7, 9, y0, y1, 1.9, 2, None, emit=True)
-    name = 'stasis_tower' if cell == 'loose' else 'stasis_tower_' + cell
+                proud(side, 7, 9, y0, y1, 1.9, 2, None, emit=glow > 0)
+    name = 'stasis_tower' if cell == 'loose' else 'stasis_tower_' + cell + GLOW_NAME[glow]
     tex = {'particle': NS + 'stasis_tower_steel', 'rung': NS + name + '_side', 'machine': NS + name + '_machine',
            'steel': NS + 'stasis_tower_steel', 'brass': NS + 'stasis_tower_brass', 'copper': NS + 'stasis_tower_copper',
            'top': NS + 'stasis_tower_top'}
@@ -323,11 +327,12 @@ def build(variant):
     """(models: name -> json, textures: name -> image) for a variant."""
     models, textures = {}, {}
     for cell in CELLS:
-        name, m = model(cell, variant)
-        models[name] = m
-        textures[name + '_side'] = picture(cell, 'rung', variant)
-        if 'machine' in m['textures']:
-            textures[name + '_machine'] = picture(cell, 'machine', variant)
+        for glow in ((0,) if cell == 'loose' else (0, 1, 2)):
+            name, m = model(cell, variant, glow)
+            models[name] = m
+            textures[name + '_side'] = picture(cell, 'rung', variant, glow)
+            if 'machine' in m['textures']:
+                textures[name + '_machine'] = picture(cell, 'machine', variant, glow)
     textures['stasis_tower_steel'] = flat(STEEL, 1)
     textures['stasis_tower_brass'] = flat(BRASS, 2)
     textures['stasis_tower_copper'] = flat(COPPER, 4)
@@ -343,11 +348,9 @@ def write(variant='A'):
             f.write('\n')
     for name, im in textures.items():
         im.save(os.path.join(ROOT, 'textures', 'block', name + '.png'))
-    state = {'multipart': [
-        {'when': {'cell': '0'}, 'apply': {'model': NS + 'stasis_tower_lower'}},
-        {'when': {'cell': '1'}, 'apply': {'model': NS + 'stasis_tower_upper'}},
-        {'when': {'cell': '2'}, 'apply': {'model': NS + 'stasis_tower'}},
-    ]}
+    state = {'multipart': [{'when': {'cell': str(c), 'glow': str(g)}, 'apply': {'model': NS + 'stasis_tower_' + cell + GLOW_NAME[g]}}
+                           for c, cell in ((0, 'lower'), (1, 'upper')) for g in (0, 1, 2)]
+             + [{'when': {'cell': '2'}, 'apply': {'model': NS + 'stasis_tower'}}]}
     with open(os.path.join(ROOT, 'blockstates', 'stasis_tower.json'), 'w') as f:
         json.dump(state, f, indent=2)
         f.write('\n')
@@ -460,8 +463,9 @@ def preview(out):
     old_tex = {'stasis_tower': arr(Image.open(os.path.join(ROOT, 'textures', 'block', 'stasis_tower.png')))} if not os.environ.get('OLD_TEX') \
         else {'stasis_tower': arr(Image.open(os.environ['OLD_TEX']))}
 
-    def scene(models, tex):
-        return [(ground, ground_tex, (0, 0, 0)), (models['stasis_tower_lower'], tex, (0, 0, 0)), (models['stasis_tower_upper'], tex, (0, 16, 0)),
+    def scene(models, tex, glow=1):
+        g = GLOW_NAME[glow]
+        return [(ground, ground_tex, (0, 0, 0)), (models['stasis_tower_lower' + g], tex, (0, 0, 0)), (models['stasis_tower_upper' + g], tex, (0, 16, 0)),
                 (ladder, seg, (0, 32, 0)), (player, skin, (-20, 0, 0))]
 
     views = [('front', 0, 8), ('three-quarter', 35, 22), ('above', 35, 50)]
@@ -472,6 +476,11 @@ def preview(out):
         sheet = Image.fromarray(np.concatenate(shots, axis=1))
         ImageDraw.Draw(sheet).text((8, sheet.height - 16), VARIANTS[variant]['title'] + '   (core 1x1x2, the ladder pole on top, a player-sized block for scale)', fill=(20, 20, 20))
         sheet.save(os.path.join(out, f'core-{variant}.png'))
+        # the slit's three states: off, running, failing
+        states = [render(scene(models, tex, g), 35, 22, centre=(2, 22, 8)) for g in (0, 1, 2)]
+        sheet = Image.fromarray(np.concatenate(states, axis=1))
+        ImageDraw.Draw(sheet).text((8, sheet.height - 16), 'the slit shows the state: off (and loose blocks) / running / the shield failing or collapsing', fill=(20, 20, 20))
+        sheet.save(os.path.join(out, f'core-{variant}-states.png'))
         # the block in hand / loose, and the two flat sides at texture scale
         loose = render([(models['stasis_tower'], tex, (0, 0, 0))], 35, 25, scale=20, size=(420, 420), centre=(8, 8, 8))
         Image.fromarray(loose).save(os.path.join(out, f'core-{variant}-loose.png'))

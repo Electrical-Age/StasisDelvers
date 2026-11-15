@@ -1243,6 +1243,53 @@ public final class StasisGameTests {
                 for (ServerPlayer p : List.of(climber, holder, control)) p.discard();
             };
         }));
+        // #180: the slit on the core shows the tower's state: dark while off, live while it runs, amber once the shield
+        // has retreated; a core that falls apart leaves a plain (dark) loose block
+        CASES.put("tower_core_slit_shows_state", new Spec(70, (h, c) -> {
+            BlockPos base = new BlockPos(3, 1, 4);
+            var t = tower(h, base, 3);
+            BlockPos m = h.absolutePos(base);
+            var glowProp = org.erisia.stasis.TowerBlock.GLOW;
+            java.util.function.Supplier<String> glow = () -> h.getLevel().getBlockState(m).getValue(glowProp) + "/"
+                + h.getLevel().getBlockState(m.above()).getValue(glowProp);
+            String[] seen = new String[3];
+            h.runAtTickTime(8, () -> {
+                seen[0] = glow.get() + " " + t.state();
+                t.testCharge(1.0);
+            });
+            h.runAtTickTime(32, () -> {
+                seen[1] = glow.get() + " " + t.state();
+                t.testCharge(0.5);
+                t.testSafety(org.erisia.stasis.TowerBlockEntity.drawFor(24) / 0.9 + 1, 0.6);
+            });
+            h.runAtTickTime(58, () -> seen[2] = glow.get() + " " + t.retreating());
+            return () -> {
+                c.check("off: dark, both cells", "0/0 OFF".equals(seen[0]), seen[0]);
+                c.check("running: live", "1/1 RUNNING".equals(seen[1]), seen[1]);
+                c.check("retreated: amber", "2/2 true".equals(seen[2]), seen[2]);
+                h.setBlock(base.above(), Blocks.AIR);
+                c.check("fallen apart: a plain loose block", h.getBlockState(base) == org.erisia.stasis.StasisRegistry.TOWER.get().defaultBlockState(),
+                    String.valueOf(h.getBlockState(base)));
+                // a core saved before the slit had states (no "glow" in its saved state) loads as that cell, dark:
+                // write a lit master with the codec chunk sections use, drop "glow" from what was written, read it back
+                var codec = net.minecraft.world.level.block.state.BlockState.CODEC;
+                var master = org.erisia.stasis.StasisRegistry.TOWER.get().defaultBlockState()
+                    .setValue(org.erisia.stasis.TowerBlock.CELL, org.erisia.stasis.TowerBlock.MASTER);
+                var saved = codec.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, master.setValue(org.erisia.stasis.TowerBlock.GLOW,
+                    org.erisia.stasis.TowerBlock.LIVE)).result().orElse(null);
+                boolean dropped = false;
+                if (saved instanceof net.minecraft.nbt.CompoundTag tag)
+                    for (String k : tag.keySet())
+                        if (tag.get(k) instanceof net.minecraft.nbt.CompoundTag props && props.contains("glow")) {
+                            props.remove("glow");
+                            dropped = true;
+                        }
+                var loaded = saved == null ? null : codec.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved);
+                c.check("a core saved before this loads as its cell, dark", dropped && loaded != null && loaded.result().orElse(null) == master,
+                    saved + " -> " + loaded);
+                t.setRemoved();
+            };
+        }, false, true));
         // Baughn: animals in stopped land were found dead (with loot dropped). They must stay alive, frozen.
         CASES.put("animals_live_in_stopped_land", new Spec(200, (h, c) -> {
             var pig = (net.minecraft.world.entity.LivingEntity) h.spawn(EntityTypes.PIG, new Vec3(12.5, 1.0, 4.5));

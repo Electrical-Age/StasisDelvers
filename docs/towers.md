@@ -4,7 +4,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. For the generator behi
 
 ## Classes
 - `TowerBlock.java`: the core, 1x1x2 (`HEIGHT` = 2).
-  - Blockstate `CELL`: `MASTER` 0 (bottom), `TOP` 1, `LOOSE` 2.
+  - Blockstate `CELL`: `MASTER` 0 (bottom), `TOP` 1, `LOOSE` 2; and `GLOW` (below).
   - Placing the second block calls `form`. Breaking either block calls `unform`, which turns the rest loose
     and removes the field.
   - Every cell has a `TowerBlockEntity`; the energy capability resolves to the master's.
@@ -16,9 +16,14 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. For the generator behi
     pace, and the solid body stops you walking through. The collision shape is still the full cube. `REACH` is under
     the 1/16 the server's floating check looks around a player, so holding still on the rungs is never "flying".
     A loose core block has no hold. Test: `tower_core_handholds`.
-  - Model: `script/gen_tower_core.py` writes the models (`stasis_tower` loose, `stasis_tower_lower`, `stasis_tower_upper`,
-    picked by `cell` in the blockstate), the side pictures and material textures; `--preview DIR` renders PNGs of the
-    variants without a client. The block is `noOcclusion` (the body is 2 px in from the cube's faces behind the rungs).
+  - Blockstate `GLOW` (#180): what the slit behind the rungs shows. `DARK` 0 (the tower is off; loose blocks), `LIVE` 1
+    (running), `STRAINED` 2 (amber: `failing` over 0.5, down to 0.35 once amber; retreating; collapsing). The master sets
+    both cells once a second (`TowerBlockEntity.showState`, `UPDATE_CLIENTS` only). A core saved before it loads dark
+    and is put right on the master's next tick. Test: `tower_core_slit_shows_state`.
+  - Model: `script/gen_tower_core.py` writes the models (`stasis_tower` loose; `stasis_tower_lower` and `_upper`, each
+    also `_dark` and `_amber`, picked by `cell` and `glow` in the blockstate), the side pictures and material textures;
+    `--preview DIR` renders PNGs of the variants without a client. The block is `noOcclusion` (the body is 2 px in
+    from the cube's faces behind the rungs).
 - `TowerBlockEntity.java` (≈950 lines): the tower. It holds:
   - the power store, field lifecycle and state machine
   - safety and retreat, the console, feeding, EA signals, bolts, the remnant

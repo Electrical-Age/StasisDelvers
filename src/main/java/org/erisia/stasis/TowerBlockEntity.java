@@ -514,9 +514,25 @@ public class TowerBlockEntity extends BlockEntity {
 
     public int ticks;
 
+    /** The slit on the core shows the tower's state (#180; TowerBlock.GLOW): dark while off, live while running, amber
+     *  while the shield fails (with some hysteresis, so a strain hovering at the retreat's threshold doesn't flicker),
+     *  has retreated, or collapses. A look only: no neighbour updates. */
+    private void showState(ServerLevel sl) {
+        boolean strained = getBlockState().getValue(TowerBlock.GLOW) == TowerBlock.STRAINED;
+        int glow = state == State.OFF ? TowerBlock.DARK
+            : state == State.COLLAPSING || retreating || failing > (strained ? 0.35 : 0.5) ? TowerBlock.STRAINED : TowerBlock.LIVE;
+        for (int c = 0; c < TowerBlock.CELLS; c++) {
+            BlockPos p = worldPosition.above(c);
+            BlockState s = sl.getBlockState(p);
+            if (s.is(StasisRegistry.TOWER.get()) && TowerBlock.formed(s) && s.getValue(TowerBlock.GLOW) != glow)
+                sl.setBlock(p, s.setValue(TowerBlock.GLOW, glow), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        }
+    }
+
     void serverTick() {
         if (!(level instanceof ServerLevel sl)) return;
         ticks++;
+        if (ticks % 20 == 3) showState(sl);
         // no mob spawns in its field (Baughn), unless a wild resonator is against the core
         TowerSpawns.report(sl, fieldId, state == State.OFF ? TowerSpawns.Mode.NONE
             : WildResonatorBlock.against(sl, worldPosition) ? TowerSpawns.Mode.WILD : TowerSpawns.Mode.BLOCK);

@@ -30,15 +30,20 @@ public class TowerBlock extends Block implements EntityBlock {
     public static final IntegerProperty CELL = IntegerProperty.create("cell", 0, 2);
     public static final int MASTER = 0, TOP = 1, LOOSE = 2, CELLS = 2;
     public static final int HEIGHT = 2;
+    /** What the slit behind the rungs shows (#180): dark (the tower is off; loose blocks), live (it runs), strained (its
+     *  shield is failing, retreated or collapsing: amber, as the shield's rim). Set by the master once a second
+     *  (TowerBlockEntity.showState); cores saved before it load dark and are put right on the master's next tick. */
+    public static final IntegerProperty GLOW = IntegerProperty.create("glow", 0, 2);
+    public static final int DARK = 0, LIVE = 1, STRAINED = 2;
 
     public TowerBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(CELL, LOOSE));
+        registerDefaultState(stateDefinition.any().setValue(CELL, LOOSE).setValue(GLOW, DARK));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(CELL);
+        builder.add(CELL, GLOW);
     }
 
     /** How close (blocks, from the entity's box to the core's face) an entity must be to hold the core's rungs. Under the
