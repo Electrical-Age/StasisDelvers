@@ -24,6 +24,12 @@ public final class CuriosCompat {
         return Impl.pendant(p);
     }
 
+    /** Grip Gloves worn in a Curios slot (hands), or EMPTY. */
+    static ItemStack gloves(ServerPlayer p) {
+        if (!LOADED) return ItemStack.EMPTY;
+        return Impl.gloves(p);
+    }
+
     /** A chronal anchor worn in a Curios slot (charm). */
     static boolean anchor(ServerPlayer p) {
         return LOADED && Impl.anchor(p);
@@ -70,11 +76,18 @@ public final class CuriosCompat {
             top.theillusivec4.curios.api.CuriosApi.registerCurio(StasisRegistry.CHARGED_RIFT_PENDANT.get(), curio);
             top.theillusivec4.curios.api.CuriosApi.registerCurio(StasisRegistry.BOUND_RIFT_PENDANT.get(), curio);
             top.theillusivec4.curios.api.CuriosApi.registerCurio(StasisRegistry.CHRONAL_ANCHOR.get(), curio);
+            top.theillusivec4.curios.api.CuriosApi.registerCurio(StasisRegistry.GRIP_GLOVES.get(), curio);
         }
 
         static ItemStack pendant(ServerPlayer p) {
             return top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(p)
                 .flatMap(h -> h.findFirstCurio(s -> s.getItem() instanceof RiftPendantItem pi && pi.getEnergy(s) > 0))
+                .map(top.theillusivec4.curios.api.SlotResult::stack).orElse(ItemStack.EMPTY);
+        }
+
+        static ItemStack gloves(ServerPlayer p) {
+            return top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(p)
+                .flatMap(h -> h.findFirstCurio(s -> s.getItem() instanceof GripGlovesItem))
                 .map(top.theillusivec4.curios.api.SlotResult::stack).orElse(ItemStack.EMPTY);
         }
 

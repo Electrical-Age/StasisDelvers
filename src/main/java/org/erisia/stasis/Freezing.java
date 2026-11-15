@@ -169,6 +169,7 @@ public final class Freezing {
         // capacitor takes the surcharge like the weather's. Only in stopped land: a field is safety (λ-Nero)
         int statics = stopped && !p.isCreative() && !p.isSpectator() ? RiftStatic.feeding(level, p) : 0;
         s.drain = stopped ? drainFactor(zone, deep, missing, statics) : 1;
+        if (s.counted % 20 == 0) Grip.tick(p, s.drain);   // (Grip Gloves: top up after the suit, pay for a held mount)
         if (zone == 2 && !grace && !p.isCreative() && !p.isSpectator()) {
             // a rift: nothing protects, a statue in about 3 s (Baughn). No messages for deeps, rifts or eddies: fear of
             // the unknown is part of the theme (Baughn)

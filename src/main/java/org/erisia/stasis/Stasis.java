@@ -556,6 +556,7 @@ public final class Stasis {
         if (!(e.level() instanceof ServerLevel level) || e instanceof net.minecraft.world.entity.player.Player) return false;
         if (!stops(level) || e.typeHolder().is(UNBOUND) || Possession.running(e) || PossessedStatue.running(e)) return false;   // (a Puppeteer's host: its bursts)
         if (isRunning(level, e.blockPosition()) || Launches.easing(e, level.getGameTime())) return false;   // (thrown: eases to a halt)
-        return !QuernVehicles.carried(level, e);
+        if (QuernVehicles.carried(level, e)) return false;
+        return !Grip.holds(e);   // (Grip Gloves: the one thing a suited, gloved player rides)
     }
 }

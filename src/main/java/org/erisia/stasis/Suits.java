@@ -181,7 +181,7 @@ final class Suits {
         for (int i = 0; i < 36; i++) {
             ItemStack src = inv.getItem(i);
             // (an EA portable battery's battery is its descriptor: carried ones never counted before; the belt test found it)
-            if (!src.isEmpty() && !(src.getItem() instanceof TimeSuit) && !(src.getItem() instanceof mods.eln.item.belt.BatteryBeltItem)
+            if (!src.isEmpty() && !(src.getItem() instanceof TimeSuit) && !(src.getItem() instanceof GripGlovesItem) && !(src.getItem() instanceof mods.eln.item.belt.BatteryBeltItem)
                 && battery(src) != null) out.add(cell(src));
         }
         ItemStack belt = mods.eln.item.belt.BatteryBeltItem.worn(p);

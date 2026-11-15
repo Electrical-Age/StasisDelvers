@@ -4407,6 +4407,127 @@ public final class StasisGameTests {
                 a.discard(); b.discard(); far.discard();
             };
         }, true, true));   // (isolated: a player freezing in a neighbouring test, within 48 blocks, dissolves them)
+        // Grip Gloves (todo #160): the thing a suited, gloved player rides ticks in stopped land; nothing else does.
+        // (The mock player doesn't steer: an unsaddled mount is the server's to move, so "it ticks" shows as "it falls".)
+        CASES.put("grip_mount_ticks_in_stopped_land", new Spec(60, (h, c) -> {
+            java.util.function.BiFunction<Double, Double, ServerPlayer> rider = (x, charge) -> {
+                ServerPlayer p = survivalPlayer(h, new Vec3(x, 4.0, 4.5), true);
+                wear(p, true, org.erisia.stasis.StasisRegistry.DELVER_HELMET.get(), org.erisia.stasis.StasisRegistry.DELVER_CHEST.get(),
+                    org.erisia.stasis.StasisRegistry.DELVER_LEGS.get(), org.erisia.stasis.StasisRegistry.DELVER_BOOTS.get());
+                if (charge >= 0) {
+                    ItemStack g = new ItemStack(org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get());
+                    org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, charge);
+                    p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, g);
+                }
+                return p;
+            };
+            double full = org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().getEnergyMax(ItemStack.EMPTY);
+            ServerPlayer gloved = rider.apply(2.5, full), bare = rider.apply(5.5, -1.0), flat = rider.apply(8.5, 0.0);
+            var pigs = new net.minecraft.world.entity.Entity[4];
+            double[] y0 = new double[4];
+            ServerPlayer[] riders = {gloved, bare, flat, null};
+            for (int i = 0; i < 4; i++) {
+                pigs[i] = h.spawn(EntityTypes.PIG, new Vec3(2.5 + 3 * i, 4.0, 4.5));
+                y0[i] = pigs[i].getY();
+                if (riders[i] != null) riders[i].startRiding(pigs[i], true, false);
+            }
+            return () -> {
+                double[] fell = new double[4];
+                for (int i = 0; i < 4; i++) fell[i] = y0[i] - pigs[i].getY();
+                var fr = org.erisia.stasis.StasisRegistry.FROZEN.get();
+                ItemStack g = gloved.getOffhandItem();
+                double used = full - org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().getEnergy(g);
+                c.check("the gloved rider's mount ticks: it fell, and is not frozen", fell[0] > 2 && !pigs[0].getData(fr) && gloved.getVehicle() == pigs[0],
+                    String.format("fell %.2f, frozen %s", fell[0], pigs[0].getData(fr)));
+                c.check("without gloves the mount stays frozen", Math.abs(fell[1]) < 0.01 && pigs[1].getData(fr), String.format("fell %.2f, frozen %s", fell[1], pigs[1].getData(fr)));
+                c.check("with empty gloves the mount stays frozen", Math.abs(fell[2]) < 0.01 && pigs[2].getData(fr), String.format("fell %.2f, frozen %s", fell[2], pigs[2].getData(fr)));
+                c.check("an unridden pig nearby stays frozen", Math.abs(fell[3]) < 0.01 && pigs[3].getData(fr), String.format("fell %.2f, frozen %s", fell[3], pigs[3].getData(fr)));
+                c.check("the gloves paid 40 W for the living mount (2 to 4 s in 60 ticks)", used >= 79 && used <= 161, String.format("%.1f J", used));
+                for (var p : pigs) p.discard();
+                remove(h, gloved); remove(h, bare); remove(h, flat);
+            };
+        }, false, true));
+        // a second passenger that is not a player stays frozen, and is carried
+        CASES.put("grip_passenger_stays_frozen", new Spec(60, (h, c) -> {
+            ServerPlayer p = survivalPlayer(h, new Vec3(4.5, 3.5, 4.5), true);
+            wear(p, true, org.erisia.stasis.StasisRegistry.DELVER_HELMET.get(), org.erisia.stasis.StasisRegistry.DELVER_CHEST.get(),
+                org.erisia.stasis.StasisRegistry.DELVER_LEGS.get(), org.erisia.stasis.StasisRegistry.DELVER_BOOTS.get());
+            ItemStack g = new ItemStack(org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get());
+            org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, 2400);
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, g);
+            var camel = h.spawn(EntityTypes.CAMEL, new Vec3(4.5, 3.5, 4.5));
+            var pig = h.spawn(EntityTypes.PIG, new Vec3(4.5, 3.5, 4.5));
+            double y0 = camel.getY();
+            p.startRiding(camel, true, false);
+            pig.startRiding(camel, true, false);
+            double[] seated = new double[1];   // (the pig's height once it sits on the camel, before the camel has fallen far)
+            h.runAtTickTime(1, () -> seated[0] = pig.getY());
+            return () -> {
+                var fr = org.erisia.stasis.StasisRegistry.FROZEN.get();
+                c.check("the camel is the player's mount and ticks: it fell", camel.getFirstPassenger() == p && y0 - camel.getY() > 1.5 && !camel.getData(fr),
+                    String.format("fell %.2f, frozen %s, first passenger %s", y0 - camel.getY(), camel.getData(fr), camel.getFirstPassenger()));
+                c.check("the pig behind stays frozen, and is carried down", pig.getVehicle() == camel && pig.getData(fr) && seated[0] - pig.getY() > 1.5,
+                    String.format("frozen %s, went down %.2f from its seat, vehicle %s", pig.getData(fr), seated[0] - pig.getY(), pig.getVehicle()));
+                pig.discard(); camel.discard();
+                remove(h, p);
+            };
+        }, false, true));
+        // run-out: gloves with less than a second's charge hold the mount until the first draw, then it freezes
+        CASES.put("grip_runs_out", new Spec(60, (h, c) -> {
+            ServerPlayer p = survivalPlayer(h, new Vec3(4.5, 1.0, 4.5), true);
+            wear(p, true, org.erisia.stasis.StasisRegistry.DELVER_HELMET.get(), org.erisia.stasis.StasisRegistry.DELVER_CHEST.get(),
+                org.erisia.stasis.StasisRegistry.DELVER_LEGS.get(), org.erisia.stasis.StasisRegistry.DELVER_BOOTS.get());
+            ItemStack g = new ItemStack(org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get());
+            org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, 30);
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, g);
+            var pig = h.spawn(EntityTypes.PIG, new Vec3(4.5, 1.0, 4.5));
+            p.startRiding(pig, true, false);
+            var fr = org.erisia.stasis.StasisRegistry.FROZEN.get();
+            boolean[] early = new boolean[1];
+            h.runAtTickTime(5, () -> early[0] = pig.getData(fr));
+            return () -> {
+                double e = org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().getEnergy(p.getOffhandItem());
+                c.check("with charge the mount runs", !early[0]);
+                c.check("at zero the mount is frozen where it is; the rider is still on it", e == 0 && pig.getData(fr) && p.getVehicle() == pig,
+                    String.format("%.1f J, frozen %s", e, pig.getData(fr)));
+                pig.discard();
+                remove(h, p);
+            };
+        }, false, true));
+        // the battery belt is the real supply: empty gloves fill from a worn belt's battery, and a mount then runs
+        CASES.put("grip_gloves_top_up_from_the_belt", new Spec(60, (h, c) -> {
+            ServerPlayer p = survivalPlayer(h, new Vec3(4.5, 1.0, 4.5), true);
+            wear(p, true, org.erisia.stasis.StasisRegistry.DELVER_HELMET.get(), org.erisia.stasis.StasisRegistry.DELVER_CHEST.get(),
+                org.erisia.stasis.StasisRegistry.DELVER_LEGS.get(), org.erisia.stasis.StasisRegistry.DELVER_BOOTS.get());
+            ItemStack g = new ItemStack(org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get());
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, g);
+            ItemStack belt = new ItemStack(mods.eln.registry.ElnRegistry.BATTERY_BELT.get());
+            ItemStack bat = new ItemStack(mods.eln.Eln.itemsByName.get("Portable Battery"));
+            var bb = (mods.eln.item.electricalinterface.IItemEnergyBattery) mods.eln.misc.Utils.getItemObject(bat);
+            bb.setEnergy(bat, bb.getEnergyMax(bat));
+            double batFull = bb.getEnergyMax(bat);
+            mods.eln.item.belt.BatteryBeltItem.setContents(belt, java.util.List.of(bat, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY));
+            mods.eln.item.belt.BatteryBeltItem.TEST_WORN.put(p.getUUID(), belt);
+            // a second, charged pair carried in the inventory must not be drained into the suit or the worn pair
+            ItemStack spare = new ItemStack(org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get());
+            org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(spare, 1000);
+            p.getInventory().add(spare);
+            var pig = h.spawn(EntityTypes.PIG, new Vec3(4.5, 1.0, 4.5));
+            p.startRiding(pig, true, false);
+            return () -> {
+                mods.eln.item.belt.BatteryBeltItem.TEST_WORN.remove(p.getUUID());
+                double e = org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().getEnergy(p.getOffhandItem());
+                double left = bb.getEnergy(mods.eln.item.belt.BatteryBeltItem.contents(belt).get(0));
+                double spareE = -1;
+                for (int i = 0; i < 36; i++) if (p.getInventory().getItem(i).getItem() instanceof org.erisia.stasis.GripGlovesItem gi) spareE = gi.getEnergy(p.getInventory().getItem(i));
+                // (the battery gives what its discharge power allows, the suit first: about 100 J/s reached the gloves, 40 J/s went to the pig)
+                c.check("the gloves filled from the belt's battery", e > 100 && left < batFull - 100, String.format("gloves %.0f J, battery %.0f of %.0f", e, left, batFull));
+                c.check("and the mount runs", !pig.getData(org.erisia.stasis.StasisRegistry.FROZEN.get()));
+                c.check("a spare pair in the inventory is not a battery", spareE == 1000, spareE + " J");
+                pig.discard();
+                remove(h, p);
+            };
+        }, false, true));
         // Static feeds on suits: one within 4 blocks doubles the draw (F2); a player out of its reach draws the plain rate
         CASES.put("static_drains_suits", new Spec(60, (h, c) -> {
             ServerPlayer a = survivalPlayer(h, new Vec3(10.5, 1.0, 1.5), true), b = survivalPlayer(h, new Vec3(15.5, 1.0, 6.5), true);

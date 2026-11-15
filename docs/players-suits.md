@@ -147,3 +147,21 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   which crashed Incognito on 2026-11-04 (`TransactionGuard` now commits such leaks). Right-click equips it.
 - `/stasis exempt <player> on|off` (`Exempt`, SavedData `stasisdelvers:exempt`): the mechanic leaves that player
   alone: no freezing anywhere (`Freezing.tick` returns early) and full speed in slow fields (`PlayerRates.rate`).
+
+## Grip Gloves (todo #160, 2026-11-15; first slice)
+
+- `GripGlovesItem`, `Grip`. Worn in the Curios `hands` slot or held in the off hand (`Grip.gloves`). While a player
+  with a working suit (`Suits.protectsWithoutDraw`) is the first passenger of an entity and the gloves have charge,
+  that entity is not frozen: `Stasis.isFrozen` ends with `!Grip.holds(e)`. Only that entity. Its other passengers
+  stay frozen and are carried; blocks and water stay stopped. Flying mounts are not refused (Baughn).
+- The client needs no rule of its own: it follows the synced FROZEN flag (`client/FrozenEntities`).
+- Energy: own store `STORE_J` = 2.4 kJ, in the suit's `stasisdelvers_energy` custom data. Once a second
+  (`Freezing.tick` -> `Grip.tick`, after `Suits.tick`) the gloves top up from `Suits.carried` (inventory batteries,
+  then the worn battery belt's pockets) at up to 400 W, then pay `THING_W` 20 W (boat, minecart, bike) or `LIVING_W`
+  40 W (a `LivingEntity`) times the suit's drain factor (`Freezing.State.drain`), only while the mount would be
+  frozen without them (`Grip.wouldFreeze`). At zero the mount freezes where it is; the suit is a separate store.
+- A pair in the main inventory is not a battery for the suit (`Suits.carried` skips it).
+- Tests: `grip_mount_ticks_in_stopped_land`, `grip_passenger_stays_frozen`, `grip_runs_out`,
+  `grip_gloves_top_up_from_the_belt`. The mock player cannot steer, so "ticks" is shown by an unsaddled mount
+  falling. Steering, boats on stopped water and the Curios slot are untested: they need a client.
+- Not built yet: config values, the gauge/countdown, glove art (the icon is the bound pendant's), sounds, a final recipe.

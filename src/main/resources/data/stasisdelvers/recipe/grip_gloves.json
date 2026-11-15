@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "L": "minecraft:leather",
+    "C": "stasisdelvers:charged_rift_shard",
+    "B": "eln:portable_battery"
+  },
+  "pattern": [
+    "L L",
+    "LCL",
+    " B "
+  ],
+  "result": {
+    "count": 1,
+    "id": "stasisdelvers:grip_gloves"
+  }
+}
