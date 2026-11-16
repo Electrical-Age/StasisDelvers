@@ -59,16 +59,16 @@ From GameTests (EA 26.x, 1 B a side):
 
 | Build | Hot side | Cold side | Duty | Notes |
 |---|---|---|---|---|
-| Feed heater, **one block** (12.5 W/K) | bleed steam, 2.4 bar (126 °C), condensate out through a trap | feed water, 20 °C, ~5 g/s | **0.9 kW** | feed out ~64 °C |
-| Feed heater, **2 × 2 × 2** (100 W/K) | the same steam | feed water, 20 °C, ~10 g/s | **3.7 kW** | feed out ~110 °C, 15 K under the steam |
-| Cooler, **2 × 2 × 4** (200 W/K), counterflow | hot water 90 °C, 23 g/s | cooling water 20 °C, 23 g/s | **4.0 kW** | hot out ~49 °C, cooling out ~61 °C |
-| The same, both streams in at one end | | | **3.2 kW** | 20 % less; hot out 57 °C, cooling out 53 °C |
-| The same, cooling outlet left off | | | **0.5 kW**, falling | its standing water has warmed to ~84 °C |
-| Steam raiser **2 × 2 × 2** on a 10 kW gas turbine's exhaust | exhaust 500 °C | water boiling at 14 bar | **10.5 kW** | 89 % of what the exhaust could give; it needs feed water |
-| Reheater **2 × 2 × 4** | live steam 18 bar, condensing | crossover steam 2.4 bar, 44 g/s | **6.2 kW** | crossover 126 → 194 °C |
+| Feed heater, **one block** (12.5 W/K) | bleed steam, 2.4 bar (126 °C), condensate out through a trap | feed water, 20 °C, ~5 g/s | **1.0 kW** | feed out ~69 °C |
+| Feed heater, **2 × 2 × 2** (100 W/K) | the same steam | feed water, 20 °C, ~10 g/s | **3.9 kW** | feed out ~113 °C, 12 K under the steam |
+| Cooler, **2 × 2 × 4** (200 W/K), counterflow | hot water 90 °C, 23 g/s | cooling water 20 °C, 23 g/s | **4.3 kW** | hot out ~45 °C, cooling out ~65 °C |
+| The same, both streams in at one end | | | **3.3 kW** | a quarter less; hot out 56 °C, cooling out 54 °C |
+| The same, cooling outlet left off | | | **0.4 kW**, falling | its standing water has warmed to ~85 °C |
+| Steam raiser **2 × 2 × 2** on a gas turbine's exhaust | exhaust 500 °C | water boiling at 14 bar | **10.9 kW** | 92 % of what the exhaust could give |
+| Reheater **2 × 2 × 4** | live steam 18 bar, condensing | crossover steam 2.4 bar, 44 g/s | **6.5 kW** | crossover 126 → 198 °C |
 
 A good counterflow exchanger can send the cold stream out **hotter than the hot stream leaves**. In the cooler above the
-cooling water leaves at 61 °C while the hot water leaves at 49 °C. If your cold outlet is colder than your hot outlet,
+cooling water leaves at 65 °C while the hot water leaves at 45 °C. If your cold outlet is colder than your hot outlet,
 the streams are probably running the same way.
 
 Rules of thumb:
@@ -82,45 +82,54 @@ Rules of thumb:
 
 ## Builds
 
-### Feed-water heater (preheater)
+### Combined cycle: a gas turbine's exhaust raises steam
 
-Warm the boiler's feed with steam you would otherwise throw away, so the boiler spends less fuel on heating water.
+This is what the exchanger is for. A gas turbine throws away about 70 % of its fuel as exhaust at 500 °C. Two 2 × 2 × 2
+exchangers turn part of that into steam for a steam turbine.
 
-1. Take steam from the turbine side: an HP turbine's exhaust or the crossover to the LP turbine (2 to 3 bar, about
-   120 to 130 °C).
-2. Steam into **A at the back**. From **A at the front**, a drain line to the condenser's hotwell or a tank, with a
-   throttled valve as a trap (it should pass the condensate, not blow steam through).
-3. The feed pump's outlet into **B at the front**; **B at the back** to the boiler's feed.
-4. Expect a little under **1 kW from one block** on 5 g/s of feed (20 to 64 °C). A 2 × 2 × 2 stack heats 10 g/s of
-   feed by about 90 K, to within 15 K of the steam.
+1. **Exhaust path (side A):** gas turbine exhaust into the **raiser**'s A at the back, out at its front, through a pipe
+   into the **economizer**'s A at the back, and out of its front to the air.
+2. **Water path (side B), the other way:** the feed pump (about 16 bar) into the economizer's B at the **front**
+   (where the exhaust leaves, coolest), out at its back, through a **throttle valve**, into the raiser's B at its front.
+3. **Steam:** off the raiser's B at the back, **top row**, into a separator tank, and from its top to a steam turbine
+   (the test used an HP shaft turbine and generator).
+4. **Two controls:**
+   * **Level:** the raiser's water side holds only 8 B, a few seconds of steaming. The feed valve must follow its level:
+     open more as it drops, less as it rises.
+   * **Pressure:** the steam turbine's throttle holds the raiser at about 14 bar. Wide open, the pressure falls and each
+     kg of steam does less work.
 
-### Cooler
+Measured, the turbine burning 26.1 kW of fuel for 7.5 kW of shaft power (28.8 %):
 
-Cool a hot water loop (or oil, or a condenser's outlet) with a cold stream.
+* The raiser took **10.9 kW** and the economizer **3.8 kW** from 18.6 kW of exhaust. The exhaust leaves at about 115 °C.
+* The water went 20 → about 180 °C in the economizer, and boiled in the raiser at 14 bar: **4.7 g/s** of steam.
+* The steam turbine made **1.7 kW**. Together: **9.2 kW from the same fuel, 35 %, +22 %** over the gas turbine alone.
 
-1. The hot loop into **A at the back**, out at the front, back to its pump.
-2. Cold water (from a pump or a lake) into **B at the front**, out at the back to a drain or a cooling pond.
-3. A 2 × 2 × 4 takes about **4 kW** with 23 g/s on each side and 70 K between the streams.
+### Condensate reheat in a small plant
 
-### Economizer and steam raiser
+For a boiler and a **230V Steam Turbine** with a **Steam Condenser**: the condenser hands back its water at about
+35 °C, and the boiler spends fuel heating it again. Heat it with the furnace's flue instead.
 
-On a gas turbine's exhaust: exhaust through one stack (A) and the feed water the other way (B). For steam, a separate
-2 × 2 × 2 raiser whose B side boils; take steam off its top row into a separator tank. Its water side holds only 8 B,
-under a minute of steaming at 10 kW, so it needs a **level circuit on its feed valve**: open more when the level drops,
-less when it rises. Separate jobs are separate exchangers piped in series.
+1. **Water (side A):** the condenser's pump outlet into the exchanger's A at the **back**, out of its front into the
+   boiler's feed flange. A 2 × 2 × 1 (50 W/K) is plenty.
+2. **Flue (side B):** a pipe from the furnace's flue flange into B at the **front**, out at the back to a chimney or the
+   air.
+3. The turbine's throttle holds the boiler pressure (8 bar in the test).
+
+Measured, two such plants side by side, each boiler fired at the same 12 kW (a furnace's share; its flue carries about
+5.3 kW over the ambient at 300 °C):
+
+* The condensate went **34 → 170 °C**. The exchanger took **3.0 kW** from the flue.
+* The plant without it made **2.19 kW**; with it, **2.71 kW**: **+23 %** from the same fuel.
+* The feed can't get hotter than the boiler's boiling point (170 °C at 8 bar). A bigger exchanger buys nothing more.
 
 ## Common mistakes
 
-* **Both streams in at the same end** (parallel flow). It still works, but takes about 20 % less, and the cold stream
-  can never leave hotter than the hot one.
-* **One side dead-ended.** No outlet, no flow: the trapped water warms to the other side's temperature and the duty
-  falls towards zero. Jade's "Heat A to B" shows it falling.
-* **Using it as a buffer.** At 1 B a side a block it stores almost nothing. If the boiler runs short of feed, look at
-  the feed pump and valve, not the exchanger.
-* **A lone block on a big stream.** 12.5 W/K hardly warms 30 g/s of water (a few K). Stack it.
-* **Wrong shape.** Only exact 2 × 2 × 1 to 2 × 2 × 8 boxes, all facing the same way, join up. Jade says "one block, a
-  quarter slice" when they haven't.
-* **Exchangers built before the resize** held 8 L (113 B) a side. On loading they keep 1 B at the same pressure and
-  temperature, and vent the rest. Jade says how much ("Resized").
+* **Both streams in at the same end.** It takes about a quarter less, and the cold stream can never leave hotter than
+  the hot one.
+* **A side with no outlet.** Its water warms to the other side's temperature and the duty falls towards zero.
+* **A lone block on a big stream, or the wrong shape.** Only exact 2 × 2 × 1 to 2 × 2 × 8 boxes join up; Jade says "one
+  block, a quarter slice" when they haven't.
+* **Exchangers built before the resize** held 113 B a side. They keep 1 B and vent the rest on loading (Jade: "Resized").
 
 [Back to the reference](../reference.md)
