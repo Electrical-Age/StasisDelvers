@@ -13,6 +13,7 @@ Terse, clean numbers. When the alarm is whooping at two in the morning, don't re
 * [The Transformer (DC-DC)](reference/transformer.md): stepping voltages, the cores' volts per turn and window, windings by hand and by machine, worked windings for every step, a first step-up.
 * [Early Heat and the 48V Compact Steam Turbine](reference/early-heat.md): the Stone Heat Furnace, combustion chambers, the compact turbine, wind and water turbines, lamp sockets.
 * [Boilers, Pressure, Condensers and the Regulator](reference/steam.md): the boiling-point table, efficiency, the three-part control rule, pumps, pipes, condensers and safety valves.
+* [The Counterflow Heat Exchanger](reference/heat-exchanger.md): ports and flow directions, stacking, a feed-water heater, a cooler, what to expect and the common mistakes.
 * [The Signal Processor: Complete Manual](reference/signal-processor.md): pins, syntax, precedence traps, redstone costs and a cookbook of formulas.
 * [Peak Loads and the Electrical Anvil](reference/peak-loads.md): the anvil's repair rules and bursts, the Capacitor Bank, Power Capacitors and Inductors.
 * [The RS485 Bus and the Elevator](reference/rs485-elevator.md): channels and packets, the addressed devices, the drive's registers and pins, building the 3 × 3 × 3 elevator.
