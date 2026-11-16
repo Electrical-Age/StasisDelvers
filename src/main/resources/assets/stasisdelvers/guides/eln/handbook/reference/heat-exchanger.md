@@ -94,7 +94,7 @@ exchangers turn part of that into steam for a steam turbine.
 3. **Steam:** off the raiser's B at the back, **top row**, into a separator tank, and from its top to a steam turbine
    (the test used an HP shaft turbine and generator).
 4. **Two controls:**
-   * **Level:** the raiser's water side holds only 8 B, a few seconds of steaming. The feed valve must follow its level:
+   * **Level:** the raiser's water side holds only 8 B, about a minute of steaming. The feed valve must follow its level:
      open more as it drops, less as it rises.
    * **Pressure:** the steam turbine's throttle holds the raiser at about 14 bar. Wide open, the pressure falls and each
      kg of steam does less work.
@@ -119,8 +119,8 @@ For a boiler and a **230V Steam Turbine** with a **Steam Condenser**: the conden
 Measured, two such plants side by side, each boiler fired at the same 12 kW (a furnace's share; its flue carries about
 5.3 kW over the ambient at 300 °C):
 
-* The condensate went **34 → 170 °C**. The exchanger took **3.0 kW** from the flue.
-* The plant without it made **2.19 kW**; with it, **2.71 kW**: **+23 %** from the same fuel.
+* The condensate went **34 → 167 °C**. The exchanger took **3.0 kW** from the flue.
+* The plant without it made **2.19 kW**; with it, **2.70 kW**: **+23 %** from the same fuel.
 * The feed can't get hotter than the boiler's boiling point (170 °C at 8 bar). A bigger exchanger buys nothing more.
 
 ## Common mistakes
