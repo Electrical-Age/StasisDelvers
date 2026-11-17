@@ -78,7 +78,7 @@ Rules of thumb:
 * A **lone block** is for small streams (a few g/s of water). For gas, or anything over about 10 g/s of water, build a
   2 × 2 stack.
 * It is narrow inside: a stream loses a little pressure crossing it, more through a lone block than a stack. A
-  reheater's 44 g/s of crossover steam needs about 1.5 kPa across a 2 × 2 × 4; a pump or a boiler covers that easily.
+  reheater's 44 g/s of crossover steam needs about 5 kPa across a 2 × 2 × 4; a pump or a boiler covers that easily.
 
 ## Builds
 
