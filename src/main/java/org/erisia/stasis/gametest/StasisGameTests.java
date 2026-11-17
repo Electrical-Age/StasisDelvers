@@ -187,6 +187,33 @@ public final class StasisGameTests {
                 c.check("outside: the item hangs where it was", out.getY() == outY, String.format("%.2f -> %.2f", outY, out.getY()));
             };
         }));
+        // Baughn 1572230687669620831: items frozen in stopped land still go, after 20 times what's left of their life
+        CASES.put("frozen_items_time_out_at_twenty_times", new Spec(60, (h, c) -> {
+            ItemEntity in = item(h, new Vec3(3.5, 2.0, 4.5)), out = item(h, new Vec3(12.5, 2.0, 4.5)), kept = item(h, new Vec3(13.5, 2.0, 4.5));
+            in.lifespan = 2;
+            out.lifespan = 2;   // (20 x 2 = 40 frozen ticks)
+            kept.lifespan = 2;
+            kept.setUnlimitedLifetime();
+            return () -> {
+                c.check("outside: gone after 40 frozen ticks", out.isRemoved(), "frozen ticks " + org.erisia.stasis.FrozenExpiry.count(out));
+                c.check("inside: gone at its own lifespan (vanilla)", in.isRemoved(), "age " + in.getAge());
+                c.check("a never-despawning item stays", !kept.isRemoved(), "");
+                kept.discard();
+            };
+        }));
+        // ErisiAgent 1572230749514637529: Occultism's thrown swords hung frozen for good; projectiles go after 2000 frozen ticks
+        CASES.put("frozen_projectiles_time_out", new Spec(20, (h, c) -> {
+            var ball = h.spawn(EntityTypes.SNOWBALL, new Vec3(12.5, 3.0, 4.5));
+            ball.setNoGravity(true);
+            var trident = h.spawn(EntityTypes.TRIDENT, new Vec3(13.5, 3.0, 4.5));
+            ball.getPersistentData().putInt("stasisdelvers:frozen_ticks", org.erisia.stasis.FrozenExpiry.PROJECTILE - 5);
+            trident.getPersistentData().putInt("stasisdelvers:frozen_ticks", org.erisia.stasis.FrozenExpiry.PROJECTILE - 5);
+            return () -> {
+                c.check("a frozen snowball goes", ball.isRemoved(), "frozen ticks " + org.erisia.stasis.FrozenExpiry.count(ball));
+                c.check("a trident stays", !trident.isRemoved(), "");
+                trident.discard();
+            };
+        }));
         // λ-Nero/Baughn: a furnace cart inside a field pushes a cart frozen at the border out (one tick's worth per push,
         // no momentum kept)
         CASES.put("furnace_cart_pushes_frozen_cart", new Spec(100, (h, c) -> {

@@ -62,6 +62,7 @@ public final class StasisEvents {
         if (frozen) {
             e.setCanceled(true);
             leashed(e.getEntity());
+            FrozenExpiry.frozenTick(e.getEntity());   // (items and projectiles still go, in the end)
         } else if (slowSkips(e.getEntity())) {
             e.setCanceled(true);
             // a skipped tick holds still: else the frame's lerp runs from the position two ticks back and the item or
