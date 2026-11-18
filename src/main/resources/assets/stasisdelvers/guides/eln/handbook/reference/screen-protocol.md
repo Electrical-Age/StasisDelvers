@@ -21,7 +21,7 @@ it doesn't understand are ignored. Strings use Janet's escapes (`\n`, `\"`, `\\`
 `:orange`, `:magenta`, `:light-blue`, `:yellow`, `:lime`, `:pink`, `:gray`, `:light-gray`, `:cyan`, `:purple`,
 `:blue`, `:brown`, `:green`, `:red`, `:black`).
 
-The screen is 52 by 17 character cells unless you say otherwise. It has tabs, numbered 1 to 255 (the server keeps tab
+The screen is 80 by 25 character cells unless you say otherwise. It has tabs, numbered 1 to 255 (the server keeps tab
 0, the Console, for what the machine prints at `0x10002000`). Each tab holds elements, numbered by you; `t` below is
 a tab and `id` an element. Sending an element again with the same `id` changes it in place; a different kind replaces
 it. Elements are drawn in the order they were first made, so make backgrounds first.

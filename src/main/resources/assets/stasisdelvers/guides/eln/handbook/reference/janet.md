@@ -48,7 +48,7 @@ A process is a program with its own tab, its own definitions, and its own tasks.
 ## Drawing your own screen
 
 A process can fill its tab with text, boxes, buttons, lists, lines to type in, and areas that take the keyboard.
-Positions and sizes are in character cells: the screen is 52 by 17. `t` is the tab, `id` a number you choose for
+Positions and sizes are in character cells: the screen is 80 by 25. `t` is the tab, `id` a number you choose for
 each element (draw it again with the same `id` to change it), and colours are dye names such as `:lime`.
 
 | call | does |
