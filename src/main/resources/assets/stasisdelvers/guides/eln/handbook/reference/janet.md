@@ -24,32 +24,36 @@ A program is a set of tasks taking turns. While every task waits, the computer s
 | `(now)`, `(ticks)` | the computer's clock, in seconds or game ticks (20 a second, only while it runs) |
 | `(run-file path)` | runs a file's forms in this task, in an environment of their own, as at start-up |
 | `(load path)` | runs a file's forms in this task's environment, so its definitions stay: at the REPL, they are the REPL's |
-| `(getline &opt prompt)` | waits for a line typed on this task's tab: at the REPL, on the REPL's line; a program's tab gets a line at its bottom meanwhile |
+| `(getline &opt prompt)` | waits for a line typed in this task's window: in the Shell, on the Shell's line; a program's window gets a line at its bottom meanwhile |
 | `(alarm & msg)` | prints `ALARM: …` in red |
 
 Each form typed at the REPL runs as a task too, so `(sleep 10)` doesn't stop the others. Ctrl+C stops it.
 
 ## Processes
 
-A process is a program with its own tab, its own definitions, and its own tasks. `startup.janet` runs as one.
+A process is a program with its own window, its own definitions, and its own tasks. `startup.janet` runs as one.
 
 | call | does |
 |---|---|
-| `(proc/start name f & args)` | starts `(f ;args)` as a new process, in a tab of its own where what it prints goes; returns the tab |
-| `(proc/list)` | the processes: `[tab name tasks]` each |
-| `(proc/stop t)` | stops every task of the process in tab `t` (as Ctrl+C on its tab) |
-| `(proc/close t)` | ends it and removes its tab (as right-clicking the tab) |
-| `(proc/tab)` | the tab of the process this task belongs to |
+| `(proc/start name f & args)` | starts `(f ;args)` as a new process, in a window of its own where what it prints goes; returns the window |
+| `(proc/list)` | the processes: `[window name tasks]` each |
+| `(proc/stop t)` | stops every task of the process in window `t` (as Ctrl+C in its window) |
+| `(proc/close t)` | ends it and closes its window (as its close box) |
+| `(proc/tab)` | the window of the process this task belongs to |
 | `(proc/env t)` | its environment: `((proc/env t) 'x)` is its `x` |
-| `(proc/new-tab name)` | an empty tab with a process of its own, for a program that draws its own screen |
+| `(proc/new-window name &opt geometry)` | an empty window with a process of its own, for a program that draws its own screen (`proc/new-tab` is its old name) |
+| `(proc/start-window name geometry f & args)` | as `proc/start`, in a window of that geometry: `[x y cw ch title flags]` |
 | `(spawn-in env f & args)` | a task in another environment |
-| `(edit path)`, `(files &opt dir)`, `(inspect)` | the editor, file list and inspector tabs |
+| `(edit path)`, `(files &opt dir)`, `(inspect)` | the editor, file list and inspector windows |
 
 ## Drawing your own screen
 
-A process can fill its tab with text, boxes, buttons, lists, lines to type in, and areas that take the keyboard.
-Positions and sizes are in character cells: the screen is 80 by 25. `t` is the tab, `id` a number you choose for
-each element (draw it again with the same `id` to change it), and colours are dye names such as `:lime`.
+A process can fill its window with text, boxes, buttons, lists, lines to type in, and areas that take the keyboard
+(see [Wire](screen-protocol.md)). Positions and sizes are in character cells, inside the window: a program's window
+opens 78 by 22 at most (`ui/width`, `ui/height`; the screen is `ui/screen-width` by `ui/screen-height`, 80 by 25).
+A negative position counts from the right or bottom edge, and `:fill` as a size reaches the edge, so the layout
+follows a window the player sizes. `t` is the window, `id` a number you choose for each element (draw it again with
+the same `id` to change it), and colours are dye names such as `:lime`.
 
 | call | does |
 |---|---|
@@ -61,8 +65,14 @@ each element (draw it again with the same `id` to change it), and colours are dy
 | `(ui/list t id x y w h items f)` | rows of text: a click runs `(f index)` |
 | `(ui/line t id x y w prompt f)` | a line the player types in: Enter runs `(f text seq)` |
 | `(ui/raw t id x y w h on-key &opt on-click)` | an area that takes the keyboard once clicked: `(on-key key mods)` for each key, `(on-click x y)` |
-| `(ui/remove t id)`, `(ui/clear t)` | removes one element, or all of the tab's |
-| `(ui/tab t title)`, `(ui/focus t)` | renames a tab, or brings it forward |
+| `(ui/remove t id)`, `(ui/clear t)` | removes one element, or all of the window's |
+| `(ui/window t x y cw ch title &opt flags)` | opens a window (flags: `ui/standard` is `[:close :depth :size :drag]`) |
+| `(ui/place t x y cw ch)`, `(ui/size t)` | moves or sizes it on purpose; its content size now |
+| `(ui/focus t)`, `(ui/front t)`, `(ui/back t)`, `(ui/unwindow t)` | gives it the keyboard, raises, lowers, closes it |
+| `(ui/menus t menus f)`, `(ui/enable t menu item on)` | its menus on the screen bar: `(f menu item)` for a pick |
+| `(ui/ask t id title body buttons f)` | a requester: `(f i)` with the button's index |
+| `(ui/on-close t f)`, `(ui/on-move t f)` | `(f)` for its close box (else it ends its process); `(f cw ch)` when a player sizes it |
+| `(ui/title s)` | the screen bar's title |
 
 Elements are drawn in the order they were first made. A raw area's keys are the characters typed, or `"enter"`,
 `"backspace"`, `"tab"`, `"delete"`, `"left"`, `"right"`, `"up"`, `"down"`, `"home"`, `"end"`, `"pageup"`,
@@ -116,7 +126,7 @@ A packet is a struct: `{:target :source :type :index :value}`. At most 16 packet
 Computers talk to each other with `:data` packets: the index is yours to choose, and the value is a string of up to
 64 bytes. `(bus/send 42 :data 1 "hello")` sends one to the computer at 42, and `(bus/send 0 :data 1 "hello")` to
 every computer on the bus. Devices ignore them. The Applications floppy's BBS and Gorillas talk this way: open them
-in the Files tab to see how.
+with Files to see how.
 
 ## Devices
 
@@ -175,8 +185,8 @@ mode, with the timer, external and software (Break) interrupts.
 | 0x10003000 | bus: packet registers; `+0x14` send, `+0x24` take the next received; channel levels from `+0x80` |
 | 0x10004000 | floppies: drive, sector, RAM address, count, command (1 read, 2 write), status, interrupt, error |
 | 0x10005000 | power: `+0` write 1 to halt, 2 to reset; `+4` Break pending |
-| 0x10007000 | the screen's channel ([The Screen Protocol](screen-protocol.md)): registers as the console's |
+| 0x10007000 | the screen's channel ([Wire](screen-protocol.md)): registers as the console's |
 
 All device registers are 32-bit words.
 
-[The Computer](computer.md) · [The Screen Protocol](screen-protocol.md) · [Back to the reference](../reference.md)
+[The Computer](computer.md) · [Wire](screen-protocol.md) · [Back to the reference](../reference.md)

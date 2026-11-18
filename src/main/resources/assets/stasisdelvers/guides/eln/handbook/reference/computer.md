@@ -36,39 +36,46 @@ The run lamp on the front: bright green while it works, dim green while it waits
 
 ## The screen
 
-The screen is drawn by your own client, so typing never waits for the server. The computer sends what to show (see
-[The Screen Protocol](screen-protocol.md)), and with the Janet ROM that is a set of tabs:
+The screen is drawn by your own client, so nothing you do on it waits for the server (see
+[Wire, the Window Protocol](screen-protocol.md)). It is 80 by 25 characters: the screen bar on top, and windows on a
+desk below. Drag a window by its title row, size it from its bottom right corner, click it to bring it forward; the
+box at the right of its title row sends it to the back, and the one at the left closes it. Hold the **right mouse
+button** on the screen to see the active window's menus on the screen bar, and let go over an item to pick it (or
+press Alt and the item's letter). Several players at one computer share its desk.
 
-* **REPL:** type a Janet form and press Enter. Your line shows grey until the computer takes it. Up and down recall
+With the Janet ROM:
+
+* **Shell:** type a Janet form and press Enter. Your line shows grey until the computer takes it. Up and down recall
   earlier lines, Tab completes a name (press it again to see the choices), and the mouse wheel scrolls back.
   Ctrl+A and Ctrl+E jump to the start and end of the line, and Ctrl+Shift+C copies it.
-* **Console:** what the machine itself prints (start-up, crashes). It appears when there is something to show.
-* **A tab per program** (a process): what it prints. Right-click a program's tab to end it.
+* **Kernel:** what the machine itself prints (start-up, crashes). It appears when there is something to show.
+* **A window per program** (a process): what it prints. Its close box ends it.
 * **Editors:** `(edit "a:/main.janet")` opens a file with Janet's colours. Ctrl+S saves it, and if the file changed
   on the disk since you opened it, the save is refused once: press Ctrl+S again to overwrite. **Run** runs the
   saved file as a process. `(files)` lists a floppy's files: click one to edit it.
 * **Inspector:** `(inspect)` lists the processes and their tasks. Click down into a task's stack, a frame's local
-  values and what is inside them. **Back** goes up, and **REPL here** opens a REPL inside that program, to look
+  values and what is inside them. **Back** goes up, and **REPL here** opens a Shell inside that program, to look
   around and change it while it runs.
 
-**Ctrl+C** on a tab stops what runs there: the REPL's current form, or every task of that tab's program.
+**Ctrl+C** in a window stops what runs there: the Shell's current form, or every task of that window's program.
 **Reset** starts the computer again from slot 1, and the power button turns it off (its RAM is lost) or on.
 Your half-typed lines and unsaved edits stay with you when you close the screen.
 
 ## At start-up
 
 With the Janet ROM, the computer looks for `startup.janet` on drive A, then on drive B, and runs the first it finds
-as a process with its own tab. Then the REPL opens. (A floppy with `main.janet` instead still works.) That is how a
-program survives a restart: keep it on a floppy as `startup.janet`.
+as a process with its own window, beside the Shell. A floppy with `main.janet` instead runs it in one window filling
+the screen, with no desk: the way to build a machine that does one job. That is how a program survives a restart: keep
+it on a floppy as `startup.janet` or `main.janet`.
 
 Saving the world keeps a running program where it was. A mod update that changes a ROM restarts every computer that
 uses it, which runs `startup.janet` again.
 
 ## The Applications floppy
 
-A menu of small programs, which opens when the floppy is in drive A at start-up (or type
-`(proc/start "menu" run-file "a:/startup.janet")`). Each program is a file you can open in the Files tab, to read
-how it is done, change it, or press **Run**.
+A menu of small programs, in a window of its own, which opens when the floppy is in drive A at start-up (or type
+`(proc/start "menu" run-file "a:/startup.janet")`). Each program is a file you can open with Files (the menu's
+Project menu), to read how it is done, change it, or press **Run**.
 
 * **Calculator:** click its keys, or type digits, `+ - * / %`, Enter and Backspace (C clears). The tape on the right
   keeps your sums.
@@ -95,6 +102,6 @@ A ready-made controller for the elevator of the [RS485 page](rs485-elevator.md).
 2. Press Ctrl+S, then Reset.
 
 Each pressed button lights up until the car arrives. The car carries on in its direction while there are calls
-ahead, and turns round when there are none. A fault or stall shows in its tab, and the car tries again.
+ahead, and turns round when there are none. A fault or stall shows in its window, and the car tries again.
 
 [The Janet library](janet.md) · [The Screen Protocol](screen-protocol.md) · [Back to the reference](../reference.md)
