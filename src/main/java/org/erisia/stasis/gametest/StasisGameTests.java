@@ -206,12 +206,42 @@ public final class StasisGameTests {
             var ball = h.spawn(EntityTypes.SNOWBALL, new Vec3(12.5, 3.0, 4.5));
             ball.setNoGravity(true);
             var trident = h.spawn(EntityTypes.TRIDENT, new Vec3(13.5, 3.0, 4.5));
-            ball.getPersistentData().putInt("stasisdelvers:frozen_ticks", org.erisia.stasis.FrozenExpiry.PROJECTILE - 5);
-            trident.getPersistentData().putInt("stasisdelvers:frozen_ticks", org.erisia.stasis.FrozenExpiry.PROJECTILE - 5);
+            // (stamped first seen frozen as it joined: moved back to 5 ticks short of its time)
+            long t = h.getLevel().getGameTime() - org.erisia.stasis.FrozenExpiry.PROJECTILE + 5;
+            ball.getPersistentData().putLong("stasisdelvers:frozen_since", t);
+            trident.getPersistentData().putLong("stasisdelvers:frozen_since", t);
             return () -> {
                 c.check("a frozen snowball goes", ball.isRemoved(), "frozen ticks " + org.erisia.stasis.FrozenExpiry.count(ball));
                 c.check("a trident stays", !trident.isRemoved(), "");
                 trident.discard();
+            };
+        }));
+        // ErisiAgent 1572597379624992830: chunks beyond simulation distance never tick, so a frozen sword there never
+        // counted down; a projectile frozen longer than PROJECTILE in game time doesn't come back when its chunk loads
+        CASES.put("frozen_projectile_dropped_on_load", new Spec(5, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            Vec3 at = h.absoluteVec(new Vec3(12.5, 3.0, 4.5));
+            var old = new net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball(EntityTypes.SNOWBALL, level);
+            old.setPos(at.x, at.y, at.z);
+            old.setNoGravity(true);
+            old.getPersistentData().putLong("stasisdelvers:frozen_since", level.getGameTime() - org.erisia.stasis.FrozenExpiry.PROJECTILE - 1);
+            boolean oldIn = level.addFreshEntity(old);
+            var fresh = new net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball(EntityTypes.SNOWBALL, level);
+            fresh.setPos(at.x, at.y, at.z + 1);
+            fresh.setNoGravity(true);
+            fresh.getPersistentData().putLong("stasisdelvers:frozen_since", level.getGameTime() - 100);
+            boolean freshIn = level.addFreshEntity(fresh);
+            // one saved by the version that counted ticks: taken as frozen that long
+            var counted = new net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball(EntityTypes.SNOWBALL, level);
+            counted.setPos(at.x, at.y, at.z - 1);
+            counted.setNoGravity(true);
+            counted.getPersistentData().putInt("stasisdelvers:frozen_ticks", org.erisia.stasis.FrozenExpiry.PROJECTILE);
+            boolean countedIn = level.addFreshEntity(counted);
+            return () -> {
+                c.check("a projectile frozen past its time isn't added", !oldIn && level.getEntity(old.getUUID()) == null, "added " + oldIn);
+                c.check("one frozen a short while is", freshIn && !fresh.isRemoved(), "added " + freshIn);
+                c.check("one with an old tick count past its time isn't added", !countedIn, "added " + countedIn);
+                fresh.discard();
             };
         }));
         // λ-Nero/Baughn: a furnace cart inside a field pushes a cart frozen at the border out (one tick's worth per push,

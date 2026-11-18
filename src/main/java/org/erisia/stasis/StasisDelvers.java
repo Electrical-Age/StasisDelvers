@@ -91,6 +91,7 @@ public final class StasisDelvers {
         NeoForge.EVENT_BUS.addListener(Freezing::respawnPosition);
         NeoForge.EVENT_BUS.addListener(StasisEvents::pickup);
         NeoForge.EVENT_BUS.addListener(StasisEvents::itemJoin);
+        NeoForge.EVENT_BUS.addListener(FrozenExpiry::join);
         NeoForge.EVENT_BUS.addListener(Launches::join);
         NeoForge.EVENT_BUS.addListener(StasisEvents::incomingDamage);
         NeoForge.EVENT_BUS.addListener(StasisEvents::deathLog);
