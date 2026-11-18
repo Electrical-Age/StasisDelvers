@@ -25,14 +25,16 @@ it doesn't understand are ignored. Strings use Janet's escapes (`\n`, `\"`, `\\`
 
 ## The screen and its windows
 
-The screen is 80 by 25 character cells. Row 0 is the screen bar: the screen's title, or the active window's menus
-while the right mouse button is held. Below it is the desk, and windows over it, numbered 1 to 255 (the machine keeps
-window 0, Kernel, for what it prints at `0x10002000`). `w` below is a window and `id` an element.
+The screen is 80 by 25 character cells. Row 0 is the menu bar: the system menu "Dynamo" (drawn by the screen itself:
+the windows, to bring one back), then the active window's menus, the screen's title and a clock. Below it is the
+desk, and windows over it, numbered 1 to 255 (the machine keeps window 0, Kernel, for what it prints at
+`0x10002000`). `w` below is a window and `id` an element.
 
 A window has a content area of `cw` by `ch` cells at `(x, y)`. Around it is a frame of one cell: the title row above
-with the close box at its left end and the depth box at its right, and the size handle at the bottom right corner.
-Flags choose which it has: `:close`, `:depth`, `:size`, `:drag` (the usual four), `:borderless` (no frame),
-`:backdrop` (no frame, filling the desk, behind everything) and `:full` (filling the desk).
+with the close box at its left end and the minimise and depth boxes at its right, and the size handle at the bottom
+right corner. Flags choose which it has: `:close`, `:iconify`, `:depth`, `:size`, `:drag` (the usual five),
+`:borderless` (no frame), `:backdrop` (the desk itself: no frame, filling it, behind everything, its icons on the
+desk's picture) and `:full` (filling the desk). A minimised window waits as an icon on the desk's bottom row.
 
 **Players move windows, not programs.** Once a window is open its place and size belong to the players. Each player's
 screen moves, sizes, raises and activates windows at once, then reports it. The computer passes the report on to
@@ -43,6 +45,10 @@ the last row). A width or height of `:fill`, or `[:fill n]`, reaches the window'
 player sizes lays itself out again on their own screen. Sending an element again with the same `id` changes it in
 place; a different kind replaces it. Elements are drawn in the order they were first made, so make backgrounds first.
 
+**Pictures** (pixmaps) are up to 256 by 128 dots in up to 36 colours, numbered 1 to 4095 for the whole screen. A
+palette entry is a dye or `"#rrggbb"`; the data has one character a dot, `0` to `9` then `a` to `z` into the palette,
+`.` for clear. A picture stretches over the cells it is given.
+
 ## What the computer sends
 
 | message | does |
@@ -52,6 +58,11 @@ place; a different kind replaces it. Elements are drawn in the order they were f
 | `(window w x y cw ch "title" [flags])` | opens a window. Sent again for an open window, it changes only the title and flags |
 | `(place w x y cw ch)` | moves or sizes a window on purpose (it wins over a drag in progress) |
 | `(unwindow w)`, `(front w)`, `(back w)`, `(activate w)` | closes, raises, lowers, or gives it the keyboard |
+| `(minimize w)`, `(restore w)`, `(icon w pic)` | minimises it to an icon, brings it back; the picture its icon shows |
+| `(pixmap pic pw ph [palette] "data")`, `(unpixmap pic)` | makes a picture, or forgets it |
+| `(backdrop pic)` | the desk's picture (0: none) |
+| `(image w id x y cw ch pic)` | a picture stretched over cells |
+| `(icon w id x y "label" pic)` | an icon (a picture of 4 by 3 cells over its label), as on the desk: a double-click sends `open` |
 | `(menus w [["Project" ["Open" "o"] nil ["Quit" "q"]]])` | its menus (`nil`: a line between items; `"o"`: Alt+O picks it) |
 | `(enable w "Project" "Open" false)` | greys a menu item out, or back with `true` |
 | `(ask w id "title" "body" ["OK" "Cancel"])`, `(unask w)` | a requester over the window, which takes nothing else until answered; and its removal |
@@ -60,7 +71,7 @@ place; a different kind replaces it. Elements are drawn in the order they were f
 | `(text w id x y colour "text" bg)` | a line of text (`bg` is optional) |
 | `(log w id x y cw ch)`, `(append w id colour "text")` | a log keeping its last 1000 lines, and text added to it (it may hold newlines) |
 | `(button w id x y cw "label")` | a button |
-| `(list w id x y cw ch ["row" ...])` | rows of text the player can scroll and click |
+| `(list w id x y cw ch ["row" ...] chosen)` | rows of text the player can scroll and click; `chosen` (optional) shows a row inverted |
 | `(line w id x y cw "prompt")` | a line the player types in, on their own client |
 | `(busy w id seq true)`, `(busy w id seq false)` | a line's submission `seq` is taken and running, or done |
 | `(editor w id x y cw ch :janet path rev "text")` | a text editor (`:plain` for no colours) holding a file at revision `rev` (any string) |
@@ -74,8 +85,10 @@ place; a different kind replaces it. Elements are drawn in the order they were f
 |---|---|
 | `(moved w x y cw ch)` | a player let go of a window they dragged or sized |
 | `(raised w)`, `(lowered w)`, `(active w)` | a window raised, lowered by its depth box, or given the keyboard |
+| `(minimized w)`, `(restored w)` | a window minimised by its box, or brought back from its icon or the system menu |
+| `(open w id)` | an icon double-clicked |
 | `(closed w)` | its close box. Closing is the program's choice: send `unwindow` |
-| `(pick w "Project" "Open")` | a menu item, from the menus or its Alt key |
+| `(pick w "Project" "Open")` | a menu item, from the menus or its Alt key (`(pick 0 "Dynamo" "About Dynamo")`: the system menu's) |
 | `(answer w id i)` | a requester's button `i` (from 0) |
 | `(submit w id seq "text")` | Enter on a line. `seq` counts up; the line shows the text grey until a `busy` for it comes |
 | `(press w id)`, `(select w id row)` | a button clicked, a list's row clicked (from 0) |

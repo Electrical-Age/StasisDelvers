@@ -72,7 +72,12 @@ the same `id` to change it), and colours are dye names such as `:lime`.
 | `(ui/menus t menus f)`, `(ui/enable t menu item on)` | its menus on the screen bar: `(f menu item)` for a pick |
 | `(ui/ask t id title body buttons f)` | a requester: `(f i)` with the button's index |
 | `(ui/on-close t f)`, `(ui/on-move t f)` | `(f)` for its close box (else it ends its process); `(f cw ch)` when a player sizes it |
-| `(ui/title s)` | the screen bar's title |
+| `(ui/title s)` | the screen's title on the menu bar |
+| `(ui/minimize t)`, `(ui/restore t)` | minimises it to an icon on the desk, brings it back |
+| `(ui/pixmap pic p)`, `(pix/load path)` | makes picture `pic` (1 to 4095) from `{:w :h :palette :data}`, as a `.pix` file holds it |
+| `(ui/image t id x y cw ch pic)`, `(ui/icon t pic)` | a picture over cells; the picture of its icon when minimised |
+| `(ui/desk-icon t id x y label pic f)`, `(ui/backdrop pic)` | an icon (a double-click runs `(f)`); the desk's picture |
+| `(app/launch dir)`, `(app/list drive)`, `(app/dir)` | starts the application in `dir` (`"A:/Calculator.app/"`, one of each); those on a drive; this program's own directory |
 
 Elements are drawn in the order they were first made. A raw area's keys are the characters typed, or `"enter"`,
 `"backspace"`, `"tab"`, `"delete"`, `"left"`, `"right"`, `"up"`, `"down"`, `"home"`, `"end"`, `"pageup"`,

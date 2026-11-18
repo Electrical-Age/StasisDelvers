@@ -37,11 +37,12 @@ The run lamp on the front: bright green while it works, dim green while it waits
 ## The screen
 
 The screen is drawn by your own client, so nothing you do on it waits for the server (see
-[Wire, the Window Protocol](screen-protocol.md)). It is 80 by 25 characters: the screen bar on top, and windows on a
-desk below. Drag a window by its title row, size it from its bottom right corner, click it to bring it forward; the
-box at the right of its title row sends it to the back, and the one at the left closes it. Hold the **right mouse
-button** on the screen to see the active window's menus on the screen bar, and let go over an item to pick it (or
-press Alt and the item's letter). Several players at one computer share its desk.
+[Wire, the Window Protocol](screen-protocol.md)). It is 80 by 25 characters: the menu bar on top, and windows on a
+desk below. Drag a window by its title row, size it from its bottom right corner, click it to bring it forward. Of
+the boxes in its title row, the one at the left closes it, the one at the right sends it to the back, and the one
+beside that minimises it to an icon on the desk (double-click the icon to bring it back). Click a menu's name on the
+menu bar to open it (or press Alt and an item's letter). The first menu, **Dynamo**, lists every window, minimised
+ones in brackets: pick one to bring it back. Several players at one computer share its desk.
 
 With the Janet ROM:
 
@@ -64,18 +65,22 @@ Your half-typed lines and unsaved edits stay with you when you close the screen.
 ## At start-up
 
 With the Janet ROM, the computer looks for `startup.janet` on drive A, then on drive B, and runs the first it finds
-as a process with its own window, beside the Shell. A floppy with `main.janet` instead runs it in one window filling
+as a process with its own window; the Shell then waits as an icon. A floppy with `main.janet` instead runs it in one window filling
 the screen, with no desk: the way to build a machine that does one job. That is how a program survives a restart: keep
 it on a floppy as `startup.janet` or `main.janet`.
 
 Saving the world keeps a running program where it was. A mod update that changes a ROM restarts every computer that
 uses it, which runs `startup.janet` again.
 
-## The Applications floppy
+## The Applications floppy: Dynamo's desk
 
-A menu of small programs, in a window of its own, which opens when the floppy is in drive A at start-up (or type
-`(proc/start "menu" run-file "a:/startup.janet")`). Each program is a file you can open with Files (the menu's
-Project menu), to read how it is done, change it, or press **Run**.
+In drive A at start-up it turns the screen into **Dynamo**'s desk, over a picture of poles along a road. The desk is
+made from what is in the drives, never saved: the drives top left (A:, B:, and RAM:, a ramdisk that is empty at every
+start and gone at power off), the Shell, then every application found on them. An application is a directory named
+`NAME.app` holding `main.janet` (what runs) and `icon.pix` (its icon), at a disk's top or one directory down: copy
+one to another floppy and it shows up there too. Double-click an application to start it (one of each: a running one
+comes back instead), and a drive to open it in the **Filer**: click a name to choose it, again to open it, and use
+its menus to copy files between the drives, rename, delete, make drawers and format.
 
 * **Calculator:** click its keys, or type digits, `+ - * / %`, Enter and Backspace (C clears). The tape on the right
   keeps your sums.
