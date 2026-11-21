@@ -7,7 +7,8 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   - `rateAt(level, x, y, z)` with eddies; `rateAtSteady` without them (EA nodes, towers, Freezing's eddy test);
     `rateAtLand` without eddies and without drifting deeps over running spread land (flame light, chunk meshing,
     Xaero: caches nobody refreshes as weather passes; safe off the main thread). `spawnsHere` ignores the
-    new-chunk grace. In stopped mode `rateAtLand` = `rateAtSteady`.
+    new-chunk grace. In stopped mode `rateAtLand` = `rateAtSteady`. The yes/no forms are `isRunning`,
+    `isRunningSteady` and `isRunningLand` (rate above 0); call them rather than comparing a rate inline.
   - Order inside `rateAt(level,x,y,z,eddies,grace,deeps)`:
     1. Not a stopped dimension (`stops`; in spreading mode the Nether and the End until complete): 1.
        Spreading mode, overworld: a column the stillness hasn't reached (`spreadRuns`): 1; 0 in a rift, and 0 in a

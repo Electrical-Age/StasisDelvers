@@ -8,7 +8,7 @@ Kept current by the weekly consolidation (first: 2026-11-21).
 
 | Need | Use | Not |
 |---|---|---|
-| "How fast does time run here?" | `Stasis.rateAt` (with eddies: things that live in the moment, mobs, players), `rateAtSteady` (EA nodes, towers), `rateAtLand` (caches nobody refreshes: meshing, light, maps, off-thread); `isRunning` / `isRunningLand` for the yes/no. docs/time-stop.md says which caller wants which | an inline `rateAt(...) > 0` / `>= 1` comparison, or a local wrapper like `landRuns()` that re-spells one of these |
+| "How fast does time run here?" | `Stasis.rateAt` (with eddies: things that live in the moment, mobs, players), `rateAtSteady` (EA nodes, towers), `rateAtLand` (caches nobody refreshes: meshing, light, maps, off-thread); `isRunning` / `isRunningSteady` / `isRunningLand` for the yes/no (each with BlockPos and x, y, z forms). docs/time-stop.md says which caller wants which | an inline `rateAt(...) > 0` / `>= 1` comparison, or a local wrapper like `landRuns()` that re-spells one of these |
 | Hashing / value noise | `Noise.hashInt` (free of the XOR form's mirror symmetry) | an XOR hash `x * A ^ z * B` (symmetric about x = z) |
 | Energy and power text on consoles | EA's `mods.eln.api.Meters` (`watts`, `joules`) | hand-formatted kW/kJ strings |
 | Clamp, lerp, chunk keys | one shared helper (none yet: `Strata.key`, `EndRift.key`, `SpreadTiles.key` and several clamps are copies). Add it to `Noise`/a util class when you next touch one, and use it | a fourth copy |
@@ -26,6 +26,7 @@ Kept current by the weekly consolidation (first: 2026-11-21).
 
 ## Findings that keep coming back
 
-- "Does time run here?" re-done inline (consolidation 2026-11-21: about 10 sites, with eddy-aware, land and steady
-  variants mixed ad hoc). An audit of each site's variant is pending Baughn where behaviour would change.
+- "Does time run here?" re-done inline (consolidation 2026-11-21: about 10 sites). They now call the isRunning helpers.
+  The audit found every Stasis site's variant right. Watershed's lake and stream checks now use the land rule
+  (/var/lib/mclab/agent/consolidation/2026-11-21/rate-audit.md).
 - Suit-drain arithmetic rebuilt inline in GameTests: compute it with the production method.
