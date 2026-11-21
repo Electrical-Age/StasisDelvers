@@ -42,7 +42,7 @@ Javadocs often cite them as `notes/...`.
 ## Subsystems (one page each)
 - [time-stop.md](time-stop.md): fields, `rateAt`, the tick gate, scheduled ticks. Everything else builds on it.
 - [players-suits.md](players-suits.md): freezing, statues, suits, capacitors, per-player tick rate.
-- [ea-integration.md](ea-integration.md): `NodeFreezer`, the tower yard, the build dependency on the EA jar.
+- [ea-integration.md](ea-integration.md): `NodeFreezer`, the lance yard, the build dependency on the EA jar.
 - [towers.md](towers.md): `TowerBlockEntity` state machine, power formulas, chunk tickets.
 - [towergen.md](towergen.md): the tower generator pipeline, plus towerview and towerweb.
 - [rifts-storms.md](rifts-storms.md): drifting and static deeps, rifts, storms, crystals.
@@ -54,7 +54,7 @@ Javadocs often cite them as `notes/...`.
   spreads from the rifts over online time (`SpreadMap`, `Spread`; client sync `SpreadSync`, `SpreadTiles`); hard mode
   at the dragon's death (`HardMode`), the strongholds torn into gate rifts (`HardRifts`), the End's wall (`EndBarrier`,
   `client/EndBarrierFx`).
-- [quern.md](quern.md): the rift quern: a table grinding rift shards for a small field (r 4, 0.4); the tower yard is off.
+- [quern.md](quern.md): the rift quern: a table grinding rift shards for a small field (r 4, 0.4); towers have no yard.
 - [fauna.md](fauna.md): rift fauna: `Dread`, `RiftFauna` (the field wall, speed, fading), `RiftStatic`, `FaunaSpawner`.
 - [client-rendering.md](client-rendering.md): post chain, data-texture slots, frozen textures, tower meshes.
 - [networking.md](networking.md): `StasisNet` payloads, protocol version.

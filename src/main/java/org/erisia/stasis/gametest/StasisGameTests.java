@@ -3596,7 +3596,7 @@ public final class StasisGameTests {
                 h.setBlock(qp.above(), Blocks.AIR);
             };
         }, false, true));
-        // Baughn 2026-10-21: no tower yard (config towerYard off); a lance core keeps its yard
+        // Baughn 2026-10-21: no tower yard (the option was removed 2026-11-21); a lance core keeps its yard
         CASES.put("tower_yard_off_lance_yard_on", new Spec(20, (h, c) -> {
             tower(h, new BlockPos(12, 1, 6), 0);                                   // unpowered: no field
             var nearTower = eaSix(h, new BlockPos(12, 1, 4), 4 + (32 << 6));
@@ -3604,13 +3604,13 @@ public final class StasisGameTests {
             var nearLance = eaSix(h, new BlockPos(4, 1, 4), 4 + (32 << 6));
             return () -> {
                 org.erisia.stasis.NodeFreezer.pass();
-                c.check("config towerYard is off by default", !org.erisia.stasis.StasisConfig.towerYard);
                 c.check("a cable beside an unpowered tower stays stopped", org.erisia.stasis.NodeFreezer.isFrozen(nearTower.sixNode));
                 c.check("a cable beside a lance core runs", lanceCore != null && !org.erisia.stasis.NodeFreezer.isFrozen(nearLance.sixNode));
             };
         }, false, true));
-        CASES.put("ea_tower_yard_keeps_cables", new Spec(30, (h, c) -> {
-            tower(h, new BlockPos(12, 1, 6), 0).testYard = true;                   // unpowered: no field; the yard on (config towerYard)
+        // the yard keeps wiring, not machinery, and reaches 6 blocks (a bare lance core: the yard needs no rift)
+        CASES.put("ea_lance_yard_keeps_cables", new Spec(30, (h, c) -> {
+            lance(h, c, new BlockPos(12, 1, 6), 0, Direction.WEST, 0);
             var cable = eaSix(h, new BlockPos(12, 1, 4), 4 + (32 << 6));
             var src = eaSix(h, new BlockPos(11, 1, 4), 0 + (3 << 6));
             var far = eaSix(h, new BlockPos(3, 1, 2), 4 + (32 << 6));            // 8 blocks from the core
@@ -3654,38 +3654,6 @@ public final class StasisGameTests {
                 c.check("a signal source there does", tower.signalSetForTests());
             };
         }));
-        // an EA-to-FE exporter beside the core feeds the tower in stopped land (its push runs in EA's simulation, which
-        // NodeFreezer keeps going in the tower yard; it used to be a block-entity tick, exempted in Stasis)
-        CASES.put("ea_tower_yard_exporter_feeds_the_tower", new Spec(30, (h, c) -> {
-            var tower = tower(h, new BlockPos(12, 1, 6), 0);                     // unpowered: no field
-            tower.testYard = true;                                                // (config towerYard)
-            var d = mods.eln.registry.batch.Wp11Content.elnToOtherLvu;
-            ServerLevel level = h.getLevel();
-            BlockPos p = h.absolutePos(new BlockPos(12, 1, 5)), core = h.absolutePos(new BlockPos(12, 1, 6));
-            var towards = net.minecraft.core.Direction.getApproximateNearest(core.getX() - p.getX(), 0, core.getZ() - p.getZ());
-            var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
-            float yaw = player.getYRot(), pitch = player.getXRot();
-            player.setYRot(towards.toYRot());                                     // looking at the core: back to it
-            player.setXRot(0f);
-            mods.eln.node.transparent.TransparentNode n;
-            try {
-                n = ((mods.eln.node.transparent.TransparentNodeItem) d.parentItem).placeAt(d.newItemStack(), player, level, p, mods.eln.misc.Direction.YN);
-            } finally {
-                player.setYRot(yaw);
-                player.setXRot(pitch);
-            }
-            if (n == null) throw new IllegalStateException("placing the exporter failed");
-            var exporter = (mods.eln.transparentnode.energyconverter.EnergyConverterElnToOtherElement) n.element;
-            exporter.energyBuffer = 300;                                          // J: 400 FE
-            return () -> {
-                org.erisia.stasis.NodeFreezer.pass();
-                c.check("time is stopped at the exporter", !Stasis.isRunning(level, p));
-                c.check("the exporter beside the core runs", !org.erisia.stasis.NodeFreezer.isFrozen(n));
-                c.check("its buffer went into the tower", exporter.energyBuffer < 1, exporter.energyBuffer + " J left; front " + exporter.getFront()
-                    + ", FE behind " + level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Energy.BLOCK, core, towards.getOpposite()));
-                c.check("the tower got it", tower.storedJ() > 290, tower.storedJ() + " J stored");
-            };
-        }, false, true));
         // stopped water and lava are solid; stopped lava hurts like magma and doesn't ignite. An enderman (unbound,
         // so it moves) dropped onto each; outside the field both fluids are stopped
         // Builder's report (Baughn msg 1567710882534789132): a waterlogged EA energy exporter broken in stopped time didn't

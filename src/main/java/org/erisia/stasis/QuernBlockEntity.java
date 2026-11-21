@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
  * The rift quern (Baughn 2026-10-21; notes/quern/PLAN.md): a table that grinds rift shards and, while it grinds, holds a
  * small field round itself: a sphere of {@link #RADIUS} running at {@link #RATE}. A charged shard lasts 10 minutes, a
  * plain one 5. It holds the shard it grinds and a queue of {@link #QUEUE} more (hoppers may fill the queue, nothing comes
- * out). It replaces the tower yard as the way to start EA machinery in stopped land (config towerYard, off).
+ * out). It replaces the tower yard (removed) as the way to start EA machinery in stopped land.
  * <ul>
  *   <li>It grinds only where time would run slower than its own field without it: in stopped land, not inside a tower's
  *       field or running land, so shards aren't wasted in a base. It pauses (its field gone) until that changes.</li>

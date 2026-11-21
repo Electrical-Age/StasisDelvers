@@ -58,7 +58,7 @@ Stasis Delvers is a NeoForge mod for Minecraft 26.3 and a companion to Electrica
 - `docs/overview.md`: what the mod is, the source layout, entry points, saved and memory-only state.
 - `docs/time-stop.md`: fields, `Stasis.rateAt`, `FieldData`, the tick gate, scheduled and random ticks.
 - `docs/players-suits.md`: freezing, statues, suits, capacitors, the per-player tick rate.
-- `docs/ea-integration.md`: `NodeFreezer`, the tower yard, EA hooks, the `eln_jar` build dependency.
+- `docs/ea-integration.md`: `NodeFreezer`, the lance yard, EA hooks, the `eln_jar` build dependency.
 - `docs/towers.md`: the `TowerBlockEntity` state machine, power and store formulas, chunk tickets, the console.
 - `docs/towergen.md`: the generator pipeline, towerview, towerweb, and why server, client and web build the same tower.
 - `docs/rifts-storms.md`: drifting and static deeps, rifts, storms (tau never jumps), pockets, crystals, lulls.
@@ -67,7 +67,7 @@ Stasis Delvers is a NeoForge mod for Minecraft 26.3 and a companion to Electrica
 - `docs/lance.md`: the rift lance: gate state, travel, destinations, arrival pads, return rifts, hard-mode guards (L1); the
   multiblock, power, breach, hold and relax, the effective radius on both sides, the beam (L2).
 - `docs/spreading-mode.md`: config `mode = spreading`, `SpreadMap` ranks, the online clock, `Spread` in `rateAt`.
-- `docs/quern.md`: the rift quern (a crystal-fuelled pocket field) and why the tower yard is off.
+- `docs/quern.md`: the rift quern (a crystal-fuelled pocket field) and why towers have no yard.
 - `docs/fauna.md`: rift fauna: dread, the field wall, the spawner, Static (and later the Puppeteer).
 - `docs/client-rendering.md`: the post chain, data-texture slot layout, `MAX_FIELDS`, frozen textures, tower meshes.
 - `docs/networking.md`: the `StasisNet` payloads both ways, the protocol version, size limits.

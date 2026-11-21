@@ -24,7 +24,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   - `sectionState`: STOPPED / RUNNING / MIXED for a 16³ section by `rateAtLand` (chunk meshing and the GameTests
     use it).
   - `exemptBlockEntity`: tower master, End gateway, EA `LightBlockEntity`.
-  - `nearTower` (the `TOWER_YARD` of 6 blocks); `isFrozen(Entity)` (never players, never `#stasisdelvers:unbound`).
+  - `nearLance` (a lance core's yard, `TOWER_YARD` = 6 blocks); `isFrozen(Entity)` (never players, never `#stasisdelvers:unbound`).
     Unbound types (endermen, the dragon, the warden, phantoms, the wither and its skulls: Baughn 2026-11-08): never frozen on the client either (`FrozenEntities`: they never get
     a FROZEN sync, so the client mustn't guess from the block); they skip the stopped-land spawn vetoes, up to `stoppedLandEndermen` (2) unbound mobs within 64 blocks
     (`StasisEvents.unboundRoom`, counted per 32-block cell every 40 ticks; else they filled the monster cap); endermen

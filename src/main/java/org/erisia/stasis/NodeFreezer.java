@@ -67,7 +67,7 @@ public final class NodeFreezer {
         BlockPos pos = n.coordonate.pos();
         // eddies don't touch EA (Baughn): no networks connecting and disconnecting as pockets drift past
         // a node that asks to (a utility pole with a stasis anchor, Baughn 2026-11-08) runs in stopped land too
-        return Stasis.isRunningSteady(level, pos) || n.timeExempt() || (Stasis.nearTower(level, pos) && infrastructure(n));
+        return Stasis.isRunningSteady(level, pos) || n.timeExempt() || (Stasis.nearLance(level, pos) && infrastructure(n));
     }
 
     /** EA asks before it puts a node into the simulation, so a frozen node never slips back in (Baughn). */

@@ -32,16 +32,15 @@ locally at `/var/lib/mclab/agent/eln/develop` (EA `develop`).
     *look* connected.
   - When `runs(n)` is true and the node is not added: `connect()`.
   - It works from EA's own `isAdded()`, not from a list of its own, because EA reconnects nodes from many places.
-- `runs(n)` is `Stasis.isRunningSteady(pos) || n.timeExempt() || (Stasis.nearTower(pos) && infrastructure(n))`.
+- `runs(n)` is `Stasis.isRunningSteady(pos) || n.timeExempt() || (Stasis.nearLance(pos) && infrastructure(n))`.
 - `NodeBase.timeExempt()` is EA's: true for a utility pole with a Pole Stasis Anchor fitted (Baughn 2026-11-08), so a
   line can cross stopped land. The anchor item is EA's; its recipe (rift shards) is ours, in
   `data/stasisdelvers/recipe/pole_stasis_anchor.json`. A span from an anchored pole to a frozen one carries nothing
   (EA's `GridLink.connect` only joins two simulated poles).
   - It uses the steady rate: eddies never make networks flicker.
-- `infrastructure(n)` defines the **yard**: within `Stasis.TOWER_YARD` = 6 blocks per axis of a lance core, or of a
-  formed tower core while config `towerYard` is on (default off since 2026-10-21, Baughn: nothing pointed to it and it
-  was awkward; the rift quern's field starts machinery instead, docs/quern.md; a test can set
-  `TowerBlockEntity.testYard`), these keep running in stopped land:
+- `infrastructure(n)` defines the **yard**: within `Stasis.TOWER_YARD` = 6 blocks per axis of a lance core (towers had
+  the same yard until Baughn turned it off on 2026-10-21, since nothing pointed to it and it was awkward; the rift quern's
+  field starts machinery instead, docs/quern.md; the `towerYard` option was removed on 2026-11-21), these keep running in stopped land:
   - `TowerSignalNode`
   - `TransparentNode` batteries (`BatteryElement`) and EA-to-FE exporters (`EnergyConverterElnToOtherElement`)
   - `VoxelNode`s made only of `CablePart`
@@ -78,7 +77,8 @@ locally at `/var/lib/mclab/agent/eln/develop` (EA `develop`).
 - Nodes outside fields stop; inside, they run: `ea_nodes_stop_outside`.
 - Frozen cables keep their visual connections: `ea_frozen_cables_look_connected`.
 - An EA lamp lights inside a field: `ea_lamp_lights_in_a_field`.
-- The tower yard keeps cables and batteries running with the field down: `ea_tower_yard_keeps_cables`.
+- A lance core's yard keeps wiring (not machinery) running within 6 blocks: `ea_lance_yard_keeps_cables`; a tower has no
+  yard, a lance core does: `tower_yard_off_lance_yard_on`.
 - An anchored utility pole runs in stopped land, a bare one beside it doesn't: `ea_anchored_pole_runs_in_stopped_land`.
 - The GameTest server runs only `stasisdelvers:*` tests (`--tests` in `build.gradle`). EA's own GameTests
   are registered too, but can't run in stopped time.
@@ -87,6 +87,5 @@ locally at `/var/lib/mclab/agent/eln/develop` (EA `develop`).
 - Stasis is compiled against the jar at `eln_jar`. If a server or client runs an older EA than that, the
   first use of a missing hook throws `NoSuchMethodError` / `NoSuchFieldError` at runtime. The version range in
   `neoforge.mods.toml` won't catch this, because the port's version string doesn't change.
-- `nearTower` only looks at loaded chunks: a core in an unloaded chunk gives no yard. Towers keep their own
-  chunks loaded with tickets while they run (towers.md), but a dead tower's chunk may be unloaded.
+- `nearLance` only looks at loaded chunks: a lance core in an unloaded chunk gives no yard.
 - `TowerBlockEntity.setRemoved` wraps `node.onBreakBlock()` in `catch (LinkageError)` for runs without EA.

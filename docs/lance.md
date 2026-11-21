@@ -38,7 +38,7 @@ Kept simple, all in the tower's materials:
 
 ## Power and numbers (L2; all `StasisConfig`)
 - FE from EA's exporter into the core's store (any face), as a tower's. The core is exempt from stopping
-  (`Stasis.exemptBlockEntity`) and has the tower's 6-block yard (`Stasis.nearTower`), so `NodeFreezer` keeps its cables,
+  (`Stasis.exemptBlockEntity`) and has a 6-block yard (`Stasis.nearLance`; towers no longer have one), so `NodeFreezer` keeps its cables,
   batteries and exporter running in stopped land. Its power plant still needs a field (or the spread's running land).
 - Hold: `lanceHoldW` 10 kW (Baughn: "to break even"), any rift.
 - Breach: the hold draw x `lanceBreachMinFactor` 3 at r 9 (stronghold gates), rising linearly to

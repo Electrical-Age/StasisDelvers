@@ -2,7 +2,7 @@
 
 Baughn, 2026-10-21 (notes/quern/PLAN.md; Argon reviewed it, notes/quern/second-opinion-1.md). A wooden table with a
 metal bowl that grinds rift shards and, while it grinds, holds a small field: the way to start EA machinery in
-stopped land now that the tower yard is off (config `towerYard`, ea-integration.md).
+stopped land now that towers have no yard (Baughn 2026-10-21; ea-integration.md).
 
 ## Rules (`QuernBlockEntity`, `QuernBlock`)
 - Fuel: a charged rift shard lasts 10 minutes, a plain one 5 (`CHARGED_TICKS`, `PLAIN_TICKS`). One grinds; a queue

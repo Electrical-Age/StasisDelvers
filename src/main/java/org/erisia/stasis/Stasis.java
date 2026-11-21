@@ -513,31 +513,27 @@ public final class Stasis {
         return be instanceof mods.eln.sixnode.lampsocket.LightBlockEntity;
     }
 
-    /** How far from a tower core (its 2 blocks) EA infrastructure keeps running in stopped land (Baughn: 6). */
+    /** How far from a lance core EA infrastructure keeps running in stopped land (Baughn: 6). */
     public static final int TOWER_YARD = 6;
 
     /**
-     * Is pos within TOWER_YARD blocks (per axis) of a formed tower core (its 2 blocks) or a lance core? Only loaded chunks are looked at (an unloaded
-     * one counts as having no tower). Replaces the old "in the tower's chunk", which a 3x3x2 core next to a chunk line
-     * made a lottery.
+     * Is pos within TOWER_YARD blocks (per axis) of a lance core? Only loaded chunks are looked at (an unloaded one
+     * counts as having none). Towers had the same yard until Baughn turned it off (2026-10-21: the rift quern's field
+     * starts machinery instead); the option was removed in the 2026-11-21 consolidation. A lance keeps its yard ("we'll
+     * throw them a bone"): its EA cables, batteries and exporter run beside it.
      */
-    public static boolean nearTower(ServerLevel level, BlockPos pos) {
+    public static boolean nearLance(ServerLevel level, BlockPos pos) {
         int r = TOWER_YARD + 1;
         for (int cx = (pos.getX() - r) >> 4; cx <= (pos.getX() + r) >> 4; cx++)
             for (int cz = (pos.getZ() - r) >> 4; cz <= (pos.getZ() + r) >> 4; cz++) {
                 var chunk = level.getChunkSource().getChunkNow(cx, cz);
                 if (chunk == null) continue;
                 for (var be : chunk.getBlockEntities().values()) {
-                    // a lance core has the same yard (Lance: its EA cables, batteries and exporter run beside it)
-                    boolean lance = be instanceof LanceBlockEntity;
-                    // a tower's yard only while config towerYard is on (Baughn 2026-10-21: off; the rift quern's field
-                    // starts things instead); a lance keeps its yard ("we'll throw them a bone")
-                    if (!lance && (!(be instanceof TowerBlockEntity t) || !t.isMaster() || !(StasisConfig.towerYard || t.testYard))) continue;
+                    if (!(be instanceof LanceBlockEntity)) continue;
                     BlockPos m = be.getBlockPos();
-                    int dx = Math.abs(pos.getX() - m.getX());   // the core is 1x1x2 (a lance's 1x1x1)
+                    int dx = Math.abs(pos.getX() - m.getX());   // the core is 1x1x1
                     int dz = Math.abs(pos.getZ() - m.getZ());
-                    int top = m.getY() + (lance ? 0 : TowerBlock.HEIGHT - 1);
-                    int dy = pos.getY() < m.getY() ? m.getY() - pos.getY() : Math.max(pos.getY() - top, 0);
+                    int dy = Math.abs(pos.getY() - m.getY());
                     if (Math.max(dx, Math.max(dy, dz)) <= TOWER_YARD) return true;
                 }
             }
