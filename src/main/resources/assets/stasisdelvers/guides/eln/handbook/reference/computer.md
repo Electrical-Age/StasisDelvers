@@ -37,23 +37,27 @@ The run lamp on the front: bright green while it works, dim green while it waits
 ## The screen
 
 The screen is drawn by your own client, so nothing you do on it waits for the server (see
-[Wire, the Window Protocol](screen-protocol.md)). It is 80 by 25 characters: the menu bar on top, and windows on a
-desk below. Drag a window by its title row, size it from its bottom right corner, click it to bring it forward. Of
+[Wire, the Window Protocol](screen-protocol.md)). It starts at 80 by 25 characters: the menu bar on top, and
+windows on a desk below. `(ui/mode 120 40)` in the Shell switches it to 120 by 40, and `(ui/mode 80 25)` back; open
+windows stay, made smaller if they must be. Drag a window by its title row, size it from its bottom right corner, click it to bring it forward. Of
 the boxes in its title row, the one at the left closes it, the one at the right sends it to the back, and the one
-beside that minimises it to an icon on the desk (double-click the icon to bring it back). Click a menu's name on the
-menu bar to open it (or press Alt and an item's letter). The first menu, **Dynamo**, lists every window, minimised
-ones in brackets: pick one to bring it back. Several players at one computer share its desk.
+beside that minimises it to an icon on the desk (double-click the icon to bring it back). The menu bar shows the menus of the
+window you last clicked. Click a menu's name to open it, then click an item (or press on the name, drag to the item
+and let go). An item marked Alt-K is also picked by Alt and that letter, without opening the menu. Escape closes an
+open menu. The first menu, **Dynamo**, lists every window, minimised
+ones in brackets: pick one to bring it back. Its **About Dynamo** names the system. Several players at one computer share its desk.
 
 With the Janet ROM:
 
 * **Shell:** type a Janet form and press Enter. Your line shows grey until the computer takes it. Up and down recall
   earlier lines, Tab completes a name (press it again to see the choices), and the mouse wheel scrolls back.
   Ctrl+A and Ctrl+E jump to the start and end of the line, and Ctrl+Shift+C copies it.
-* **Kernel:** what the machine itself prints (start-up, crashes). It appears when there is something to show.
+* **Kernel:** what the machine itself prints (start-up, crashes). It opens as an icon on the desk the first time
+  there is something to show: double-click it to read. It has no close box.
 * **A window per program** (a process): what it prints. Its close box ends it.
 * **Editors:** `(edit "a:/main.janet")` opens a file with Janet's colours. Ctrl+S saves it, and if the file changed
   on the disk since you opened it, the save is refused once: press Ctrl+S again to overwrite. **Run** runs the
-  saved file as a process. `(files)` lists a floppy's files: click one to edit it.
+  saved file as a process, and **Close** closes the editor. Files over 32 KB can't be opened in it. `(files)` lists a floppy's files: click one to edit it.
 * **Inspector:** `(inspect)` lists the processes and their tasks. Click down into a task's stack, a frame's local
   values and what is inside them. **Back** goes up, and **REPL here** opens a Shell inside that program, to look
   around and change it while it runs.
@@ -74,13 +78,16 @@ uses it, which runs `startup.janet` again.
 
 ## The Applications floppy: Dynamo's desk
 
-In drive A at start-up it turns the screen into **Dynamo**'s desk, over a picture of poles along a road. The desk is
-made from what is in the drives, never saved: the drives top left (A:, B:, and RAM:, a ramdisk that is empty at every
-start and gone at power off), the Shell, then every application found on them. An application is a directory named
+In drive A at start-up (or in B, if A has no `startup.janet`) it turns the screen into **Dynamo**'s desk, over a picture of poles along a road. The desk is
+made from what is in the drives, never saved: the drives that hold a disk top left (A:, B:, and RAM:, a 192 KB
+ramdisk that is empty at every start and gone at a reset or power off), the Shell, then every application found on them. An application is a directory named
 `NAME.app` holding `main.janet` (what runs) and `icon.pix` (its icon), at a disk's top or one directory down: copy
-one to another floppy and it shows up there too. Double-click an application to start it (one of each: a running one
-comes back instead), and a drive to open it in the **Filer**: click a name to choose it, again to open it, and use
-its menus to copy files between the drives, rename, delete, make drawers and format.
+one to another floppy and it shows up there too. The desk looks at the drives every two seconds. Double-click an application to start it (one of each: a running one
+comes back instead), and a drive to open it in the **Filer**: click a name to choose it, again within two seconds to open it, and use
+its menus to copy files to A:, B: or RAM:, rename, delete, make drawers (directories) and format.
+
+Click the desk itself for its menus: **Desk** opens the Shell (Alt-S), looks at the drives again (Alt-R) or opens a
+drive's Filer, and **Screen** switches between 80 by 25 and 120 by 40 (a star marks the one in use).
 
 * **Calculator:** click its keys, or type digits, `+ - * / %`, Enter and Backspace (C clears). The tape on the right
   keeps your sums.

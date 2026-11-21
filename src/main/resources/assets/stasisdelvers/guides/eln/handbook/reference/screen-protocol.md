@@ -25,10 +25,10 @@ it doesn't understand are ignored. Strings use Janet's escapes (`\n`, `\"`, `\\`
 
 ## The screen and its windows
 
-The screen is 80 by 25 character cells. Row 0 is the menu bar: the system menu "Dynamo" (drawn by the screen itself:
+The screen is 80 by 25 character cells until the computer sends another size. Row 0 is the menu bar: the system menu "Dynamo" (drawn by the screen itself:
 the windows, to bring one back), then the active window's menus, the screen's title and a clock. Below it is the
 desk, and windows over it, numbered 1 to 255 (the machine keeps window 0, Kernel, for what it prints at
-`0x10002000`). `w` below is a window and `id` an element.
+`0x10002000`). `w` below is a window and `id` an element (0 to 65535).
 
 A window has a content area of `cw` by `ch` cells at `(x, y)`. Around it is a frame of one cell: the title row above
 with the close box at its left end and the minimise and depth boxes at its right, and the size handle at the bottom
@@ -45,15 +45,16 @@ the last row). A width or height of `:fill`, or `[:fill n]`, reaches the window'
 player sizes lays itself out again on their own screen. Sending an element again with the same `id` changes it in
 place; a different kind replaces it. Elements are drawn in the order they were first made, so make backgrounds first.
 
-**Pictures** (pixmaps) are up to 256 by 128 dots in up to 36 colours, numbered 1 to 4095 for the whole screen. A
-palette entry is a dye or `"#rrggbb"`; the data has one character a dot, `0` to `9` then `a` to `z` into the palette,
-`.` for clear. A picture stretches over the cells it is given.
+**Pictures** (pixmaps) are up to 256 by 128 dots in up to 36 colours, numbered 1 to 4095 for the whole screen, 256
+at most. A palette entry is a dye or `"#rrggbb"`; the data has one character a dot, `0` to `9` then `a` to `z` into
+the palette, `.` for clear, and must be exactly `pw` × `ph` long (else the picture is ignored). A picture stretches
+over the cells it is given.
 
 ## What the computer sends
 
 | message | does |
 |---|---|
-| `(screen w h)`, `(reset w h)` | the screen's size; `reset` also closes every window |
+| `(screen w h)`, `(reset w h)` | the screen's size (20 to 200 by 8 to 100; the Janet ROM uses 80 by 25 and 120 by 40), windows kept and made smaller if they must be; `reset` instead closes every window and forgets the title and pictures |
 | `(title "text")` | the screen bar's title |
 | `(window w x y cw ch "title" [flags])` | opens a window. Sent again for an open window, it changes only the title and flags |
 | `(place w x y cw ch)` | moves or sizes a window on purpose (it wins over a drag in progress) |
@@ -62,7 +63,7 @@ palette entry is a dye or `"#rrggbb"`; the data has one character a dot, `0` to 
 | `(pixmap pic pw ph [palette] "data")`, `(unpixmap pic)` | makes a picture, or forgets it |
 | `(backdrop pic)` | the desk's picture (0: none) |
 | `(image w id x y cw ch pic)` | a picture stretched over cells |
-| `(icon w id x y "label" pic)` | an icon (a picture of 4 by 3 cells over its label), as on the desk: a double-click sends `open` |
+| `(icon w id x y "label" pic)` | an icon (a picture of 4 by 3 cells over its label), as on the desk: a double-click sends `open`. Unlike the window's `(icon w pic)`, it has six arguments |
 | `(menus w [["Project" ["Open" "o"] nil ["Quit" "q"]]])` | its menus (`nil`: a line between items; `"o"`: Alt+O picks it) |
 | `(enable w "Project" "Open" false)` | greys a menu item out, or back with `true` |
 | `(ask w id "title" "body" ["OK" "Cancel"])`, `(unask w)` | a requester over the window, which takes nothing else until answered; and its removal |
@@ -84,7 +85,7 @@ palette entry is a dye or `"#rrggbb"`; the data has one character a dot, `0` to 
 | message | when |
 |---|---|
 | `(moved w x y cw ch)` | a player let go of a window they dragged or sized |
-| `(raised w)`, `(lowered w)`, `(active w)` | a window raised, lowered by its depth box, or given the keyboard |
+| `(active w)`, `(lowered w)` | a window clicked, which raises it and gives it the keyboard; a window lowered by its depth box. The screen also takes `(raised w)`, though the game's own client never sends it |
 | `(minimized w)`, `(restored w)` | a window minimised by its box, or brought back from its icon or the system menu |
 | `(open w id)` | an icon double-clicked |
 | `(closed w)` | its close box. Closing is the program's choice: send `unwindow` |
@@ -99,7 +100,7 @@ palette entry is a dye or `"#rrggbb"`; the data has one character a dot, `0` to 
 ## Limits
 
 A message is at most 64 KB. A player's message is at most 256 bytes (a submitted line 8 KB, a save 40 KB), and at
-most 20 a tick. A screen has at most 32 windows, and a window 256 elements. The server keeps what the screen shows,
+most 20 a tick. A screen has at most 32 windows and 256 pictures, and a window 256 elements. The server keeps what the screen shows,
 windows where the players left them, so a player who opens it later sees it all, and it is saved with the world.
 
 [The Computer](computer.md) · [The Janet library](janet.md) · [Back to the reference](../reference.md)
