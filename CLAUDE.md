@@ -74,3 +74,4 @@ Stasis Delvers is a NeoForge mod for Minecraft 26.3 and a companion to Electrica
 - `docs/mixins.md`: each of the 32 mixins (target, why no event), the required and cosmetic configs, `CosmeticPlugin`.
 - `docs/bug-reports.md`: the F7 pipeline, `Redactor`, `ReportResponder`, retention.
 - `docs/testing.md`: unit, property and GameTests, flaky and soft tests, gaps, how to run them.
+- `REVIEW.md`: canonical helpers and invariants a pre-push review checks; read it before adding a helper or a rate check.
