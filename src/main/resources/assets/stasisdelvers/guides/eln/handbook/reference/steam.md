@@ -90,7 +90,7 @@ Jade's *pressure efficiency* measures work per gram of steam compared to a 10 ba
 ## Plumbing and hardware
 
 * **Connections:** Touching blocks connect directly — furnace backs to boiler flanks or back, boiler bottom onto a turbine below, condenser onto a turbine's right side. Cables and pipes are laid manually.
-* **Laying pipes:** Craft an **Iron Pipe Kit** from 2 EA iron plates per block; plates must come from the Plate Machine, not hammering. Click a port to start, click block faces for waypoints, and click a port or existing pipe to finish. Click the last waypoint again to cap the pipe there. Sneak-click undoes. Do not end a pipe on the port it started from.
+* **Laying pipes:** Craft an **Iron Pipe Kit** from 2 EA iron plates per block; plates must come from the Plate Machine, not hammering. Click a port to start, click block faces for waypoints, and click a port or existing pipe to finish. Click the last waypoint again to cap the pipe there. Sneak-click undoes. Do not end a pipe on the port it started from, and a port that already has a pipe takes no second one. Pipe and cable kits work the same way, and the action bar previews each click.
 * **Pipe limits:** Iron Pipe works to **20 bar** and bursts at **25 bar**. Alloy Pipe works to **100 bar** and bursts at **300 bar**.
 * **Submersible Pumps:** Stand the pump in a water source block. Pipe connects to the **top**, power to the **flanks**, and speed signal to the **front**. Flow drops linearly to zero at shut-off:
   * **48V Submersible Pump:** 100 W, 181 mB/s max, shuts off at **6 bar**. Too weak to feed a 10 bar boiler directly, but feeds a near-vacuum condenser makeup port easily.
