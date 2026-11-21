@@ -4661,6 +4661,7 @@ public final class StasisGameTests {
             var ep = h.absoluteVec(new Vec3(12.5, 1, 5.5));
             ender.snapTo(ep.x, ep.y, ep.z, 0, 0);
             ender.setNoAi(true);
+            ender.setPersistenceRequired();   // (else it despawns when another test's player is over 128 blocks away)
             level.addFreshEntity(ender);
             int e0 = ender.tickCount;
             c.cleanup.add(() -> {
@@ -4689,6 +4690,7 @@ public final class StasisGameTests {
             ender.snapTo(ep.x, ep.y, ep.z, 0, 0);
             pig.setNoAi(true);
             ender.setNoAi(true);
+            ender.setPersistenceRequired();   // (as in accel_furnace_and_items)
             level.addFreshEntity(pig);
             level.addFreshEntity(ender);
             int p0 = pig.tickCount, e0 = ender.tickCount;
@@ -6668,6 +6670,25 @@ public final class StasisGameTests {
         var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
         new io.netty.channel.embedded.EmbeddedChannel(connection);
         h.getLevel().getServer().getPlayerList().placeNewPlayer(connection, p, cookie);
+        PLAYERS.computeIfAbsent(h, k -> {
+            h.testInfo.addListener(new net.minecraft.gametest.framework.GameTestListener() {
+                public void testStructureLoaded(net.minecraft.gametest.framework.GameTestInfo info) {
+                }
+
+                public void testPassed(net.minecraft.gametest.framework.GameTestInfo info, net.minecraft.gametest.framework.GameTestRunner runner) {
+                    removePlayers(h);
+                }
+
+                public void testFailed(net.minecraft.gametest.framework.GameTestInfo info, net.minecraft.gametest.framework.GameTestRunner runner) {
+                    removePlayers(h);
+                }
+
+                public void testAddedForRerun(net.minecraft.gametest.framework.GameTestInfo original, net.minecraft.gametest.framework.GameTestInfo copy,
+                                              net.minecraft.gametest.framework.GameTestRunner runner) {
+                }
+            });
+            return new ArrayList<>();
+        }).add(p);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         Vec3 a = h.absoluteVec(local);
         p.teleportTo(a.x, a.y, a.z);
@@ -6770,6 +6791,24 @@ public final class StasisGameTests {
 
     static void remove(GameTestHelper h, ServerPlayer p) {
         h.getLevel().getServer().getPlayerList().remove(p);
+    }
+
+    /**
+     * Each running test's players from survivalPlayer, removed when the test passes or fails (a listener on the test,
+     * so also when a callback throws), so tests needn't call remove(h, p) at the end. Left in the level they piled up
+     * across batches and steered later tests: a possessed mob chases the nearest player within 32 blocks, which could
+     * be a leftover 21 blocks away (possessed_mob_stutters_and_lets_go). Players of tests running at the same time
+     * still count for anything vanilla does near players: a monster over 128 blocks from the nearest one despawns in
+     * its first tick, so a test's own monsters must be persistent. Baughn: the order of the tests must not matter.
+     * (Server thread only.)
+     */
+    static final java.util.Map<GameTestHelper, List<ServerPlayer>> PLAYERS = new java.util.IdentityHashMap<>();
+
+    static void removePlayers(GameTestHelper h) {
+        var list = PLAYERS.remove(h);
+        if (list == null) return;
+        var players = h.getLevel().getServer().getPlayerList();
+        for (var p : list) if (players.getPlayer(p.getUUID()) == p) players.remove(p);
     }
 
     static ItemEntity item(GameTestHelper h, Vec3 local) {

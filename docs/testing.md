@@ -82,6 +82,11 @@ Fixed 2026-10-28 (#116): `flames_dark_in_the_grey` (an isolated test, but next t
 padding), `phantoms_belong_to_stopped_land` (it asserted where the phantom's AI flew; now that it flew at all),
 `section_state_matches_stretched` (its field now centres on a chunk section, so one whole section lies inside wherever
 the test lands), and the two fauna tests above (isolated).
+Fixed 2026-11-21: `slow_field_slows_mobs` and `accel_furnace_and_items` (about 1 run in 4 since 11-20: "an unbound
+enderman ticks at 1x: ticks 0"). A monster over 128 blocks from the nearest player despawns in its first tick, and the
+players of other tests in the batch (or left over from earlier ones) are often that far: a test's own monsters must be
+`setPersistenceRequired` (`h.spawn` does it). `survivalPlayer`'s players are now removed when their test passes or fails,
+so they no longer pile up and pull e.g. `possessed_mob_stutters_and_lets_go`'s pig; a closing `remove(h, p)` is optional.
 These have failed intermittently before. Each was hardened, so a single failure is worth a rerun before
 debugging:
 - `furnace_cart_pushes_frozen_cart` (9164234: client position sync)
