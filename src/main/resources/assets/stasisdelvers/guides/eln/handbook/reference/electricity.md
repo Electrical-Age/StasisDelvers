@@ -40,101 +40,87 @@ item_ids:
 
 *Reference notes for [First Light](../diary/01-first-light.md).*
 
+Tidied-up bench notes. When a line is already whistling, leave the diary shut and check the numbers here.
+
 ## The four equations
 
-The four equations you actually need:
+* **Power:** `P = U × I` — Watts = Volts × Amps.
+* **Voltage drop along a cable:** `U_drop = I × R_cable` — Current × Resistance per block × Length in blocks. Forty blocks of LV cable carrying a 21 A trunk drop about 19 V.
+* **Cable heating:** `Heat = I² × R_cable` — Rated current lifts a cable ~90 °C over ambient, to ~110 °C in a 20 °C room. At `1.2 × I_nominal` — 25 A on LV — it reaches **150 °C** and burns after a while, sooner in hot biomes, setting nearby flammables on fire. Thermal time constant is 30 s.
+* **Stored energy:** `Energy = Power × Time` — Joules = Watts × Seconds. `1 kJ = 1,000 J`: 1,000 W for 1 s, or 100 W for 10 s.
+* **Voltage limits:** Cables and devices burn past **1.3× nominal voltage** — 62.4 V on a 48 V net. Reverse polarity below **−0.2× nominal** burns connected gear.
 
-* **Power:** `P = U × I` *(Watts = Volts × Amps)*
-* **Voltage Drop along a cable:** `U_drop = I × R_cable` *(Current × Resistance per block × Length in blocks)*
-* **Cable Heating:** `Heat = I² × R_cable` *(At `I_nominal`, cable rises ~90 °C over ambient; at `1.2 × I_nominal`, it reaches **150 °C** and burns, setting nearby flammables on fire. 30 s thermal time constant.)*
-* **Stored Energy:** `Energy (J) = Power (W) × Time (s)` *(`1 kJ = 1,000 J`, which is 1,000 W for 1 second, or 100 W for 10 seconds.)*
+## First power, batteries and early wiring
+
+* **Single-use Battery:** First power source. Craft from 3 coal or charcoal, 3 copper ingots, and 3 coal or charcoal. Delivers **48 V**, rated **500 W**, holds **120 kJ** — 240 s at 500 W. Placed full and cannot be recharged; pushing current back into it heats it until it burns. Its `+` and `−` terminals sit at the bottom edge of opposite side faces. Tie its `−` terminal to a **Ground Cable**.
+* **Rechargeable batteries:** Runtime at rated load is not fixed at 240 s across all types.
+  * **Cost Oriented:** 60 kJ, 250 W — 240 s at rated load. Takes lead, so it comes later.
+  * **Capacity Oriented:** 8× the stored energy.
+  * **Current Oriented:** 1/6 the stored energy, built for heavy short bursts.
+* **Low Voltage Switch:** 4 Copper Cable + 1 Rubber. Connects at its front and back edges.
+* **Lamp sockets and early bulbs:** Simple Lamp Socket and Lamp Socket A place in wireless `Powered by Lamp Supply` mode. Right-click and switch the button to `Powered by cable` before wiring, or a cable kit tells you `switch it to Cable in its screen first`. Early 48 V bulbs are **Small 48V Carbon** at 15 W with no rubber, and **48V Carbon** at 25 W with 1 rubber. Bulbs return internally to 0 V, so the circuit only closes through the battery's grounded minus. A lamp at too low a voltage stays dark.
+* **Rubber and resin:** A **Tree Resin Collector** costs 5 planks and works on any trunk with at least 4 leaves within 2 blocks. Yield is 0.75 resin per hour per trunk log, or 2.25 on Rubber Fig, split among collectors on the same face. On a 5-log oak, the 2-resin pot fills in ~32 min; anything past 2 is lost, and collection stops while the chunk is unloaded. Smelt **Tree Resin → Raw Rubber → Rubber** in a furnace. There is no vulcanised rubber at this stage.
 
 ## Voltage tiers and cables
 
-Cables are laid with a **Cable Kit** (it holds up to 64 blocks / 1024 voxels; right-click faces to route along solid
-faces via waypoints). **Burnt voxel cables cannot be repaired** and drop nothing when broken.
+There is no standalone **Low Voltage Cable** item: all power cable is laid from a **Cable Kit**. A kit holds up to 64 blocks — 1024 voxels — and kits merge in the crafting grid.
 
-A power cable is a **specification**: its kit's tier is its **insulation** (48 V, 230 V, 400 V or 11 kV), and it has a
-**copper cross-section** and a **colour**. The kit's tooltip says which, e.g. "2.5 mm², 48 V, 21 A, brown". Crafted
-kits are the presets below; a **Wire Drawing Machine** makes any other spec. A brush paints a placed cable.
+* **Laying a run:** Right-click the starting face with a kit in hand; clicking the floor beside a terminal snaps to it. Optionally click floor or wall faces to place waypoints — the action bar reads `Waypoint N`. Click the destination device to finish at its nearest edge or pin. Sneak + right-click undoes the last waypoint or cancels. Routes lapse after a minute idle or if you switch items, and a route cannot end where it started. If your kit is short, it reports how many blocks the route needs. Blocks never connect by sitting adjacent: lay a cable.
+* **Toolbag:** Optional storage crafted from leather, iron, and a chest. Holds kits and swaps between them from a radial menu.
+* **Repairing burnt cable:** Right-click a burnt voxel cable run with a matching kit to mend it. This spends that run's length from the kit. Jade reads `Repair with: a matching cable kit`.
 
-| Kit (preset) | Insulation (burns at 1.3×) | Copper | Rated current (burns at 1.2×) | Power | R per block | Colour |
+A power cable is a **specification**: its kit's tier sets its **insulation** — 48 V, 230 V, 400 V, or 11 kV — paired with a **copper cross-section** and a **colour**. The tooltip lists all three, such as `2.5 mm², 48 V, 21 A, brown`. Crafted kits use the presets below; a **Wire Drawing Machine** draws any other spec. A brush repaints placed cable.
+
+| Kit | Insulation / burns at 1.3× | Copper | Rated current / burns at 1.2× | Power | R per block | Colour |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Signal** | 5 V (6.5 V) | – | 0.1 A | 0.5 W | 0.1 Ω | black |
-| **Low Voltage** | 48 V (62.4 V) | 2.5 mm² | 20.8 A (25 A) | 1 kW | 0.023 Ω | brown |
-| **Medium Voltage** | 230 V (299 V) | 1.5 mm² | 13 A (15.7 A) | 3 kW | 0.038 Ω | black |
-| **High Voltage** | 400 V (520 V) | 1.5 mm² | 13 A (15.7 A) | 5.2 kW | 0.038 Ω | grey |
-| **Very High Voltage** | 11 kV (14.3 kV) | 0.5 mm² | 3 A (3.6 A) | 33 kW | 0.115 Ω | red |
+| **Signal** | 5 V / 6.5 V | – | 0.1 A | 0.5 W | 0.1 Ω | black |
+| **Low Voltage** | 48 V / 62.4 V | 2.5 mm² | 20.8 A / 25 A | 1 kW | 0.023 Ω | brown |
+| **Medium Voltage** | 230 V / 299 V | 1.5 mm² | 13 A / 15.7 A | 3 kW | 0.038 Ω | black |
+| **High Voltage** | 400 V / 520 V | 1.5 mm² | 13 A / 15.7 A | 5.2 kW | 0.038 Ω | grey |
+| **Very High Voltage** | 11 kV / 14.3 kV | 0.5 mm² | 3 A / 3.6 A | 33 kW | 0.115 Ω | red |
 
-Copper's rating by cross-section: 0.5 mm² 3 A, 0.75 mm² 6 A, 1 mm² 10 A, 1.5 mm² 13 A, 2.5 mm² 21 A, 4 mm² 28 A,
-6 mm² 36 A, 10 mm² 50 A, 16 mm² 66 A, 25 mm² 88 A, 35 mm² 109 A, 50 mm² 133 A, 70 mm² 170 A, 95 mm² 205 A. The
-resistance falls with the cross-section, as in real copper: the same power at a higher voltage loses less a block.
-Thick copper makes a wider cable. A thin cable may branch off a thick one of the same insulation.
+Copper rating by cross-section: 0.5 mm² 3 A, 0.75 mm² 6 A, 1 mm² 10 A, 1.5 mm² 13 A, 2.5 mm² 21 A, 4 mm² 28 A, 6 mm² 36 A, 10 mm² 50 A, 16 mm² 66 A, 25 mm² 88 A, 35 mm² 109 A, 50 mm² 133 A, 70 mm² 170 A, 95 mm² 205 A. Resistance falls as cross-section rises, so pushing the same power at higher voltage loses less per block. Thicker copper lays a wider cable. A thinner cable may branch off a thicker one of the same insulation.
 
-Hand-made kits, a rubber for each layer of insulation (a block of cable each): LV 1 Copper Cable + 1 Rubber, MV
-1 Copper Cable + 2 Rubber, HV 1 Copper Cable + 3 Rubber; or 6 blocks: LV 3 Copper Ingots + 6 Rubber, VHV 3 Alloy
-Ingots + 6 Rubber. Signal Cable is still an item: 6 Iron Ingots + 6 Rubber (or 1 Iron Cable + 1 Rubber). The old
-insulated cable items are no longer made; any you have still work where they are, and craft into kits.
-
-Recipes take bare **Copper Cable** where they took an insulated power cable. Where two devices differ only in voltage,
-the higher one takes a rubber more per step (the 230V bulb two, the 48V one), and the very high voltage relay and
-switch take alloy.
-
-* **Bare Crafting Wires (NOT placeable):** **Copper Cable** (3 copper ingots → 3; the drawing machines' **Bare wire** mode makes 3 from 2 ingots), **Iron Cable** (3 iron ingots → 6), **Tungsten Cable** (3 tungsten ingots → 6).
-* **Copper Coil** (4 copper ingots around a stick → 4): Fine winding wire used in Heating Corps, DC-DC Converters, Resistors, Inductors, and Thermistors. *(Do not confuse with Copper Cable!)*
-* **Wire Drawing Machines** (48V and 230V): copper (ingots or dust) and rubber in, a cable kit, a **Winding**, or bare
-  **Copper Cable** (no rubber) out. On the screen, choose a kit, a winding or bare wire, the cross-section, the insulation, the colour, and the length in blocks
-  (up to 64) or the number of turns (up to 1000). Then press **Start**. The screen shows what it will take.
-  * The 48V machine (400 W) makes up to 6 mm² with up to 230 V insulation. The 230V machine (1.6 kW) makes everything.
-  * It takes about two thirds of the copper and rubber a hand-made kit takes. Thicker copper and insulation for higher
-    voltages cost more. A turn of a winding is 1/8 block of wire.
-  * It takes copper and rubber a whole item at a time and keeps the leftover fractions. It pauses when it runs out, or
-    while the finished item is still in its output slot. Changing what to make scraps the wire drawn so far.
-* **Chisel** (2 iron ingots + 1 stick; press **C** to open radial menu for 1/2/4/8 voxel cube, flat, or **tunnel**): Carves a "cable hole" through solid walls that imitates the original block while letting voxel cables and pipes pass through.
+* **Hand-made kits:** One rubber per insulation layer for 1 block of cable: LV takes 1 Rubber over 1 Copper Cable, or **1 Leather over 1 Copper Cable**; MV takes 1 Copper Cable + 2 Rubber; HV takes 1 Copper Cable + 3 Rubber. For 6 blocks at once: LV takes 3 Rubber / 3 copper ingots / 3 Rubber; VHV takes 3 Alloy Ingots + 6 Rubber. **Signal Cable** remains a standalone item: 6 Iron Ingots + 6 Rubber, or 1 Iron Cable + 1 Rubber.
+* **Recipes:** Device recipes take bare **Copper Cable** rather than insulated power cable. Where two versions differ only in voltage, the higher tier takes an extra rubber per step; VHV relays and switches take alloy.
+* **Bare crafting wires — not placeable:** **Copper Cable** is 3 copper ingots in a row → 3, or 3 from 2 ingots in a Wire Drawing Machine's **Bare wire** mode. **Iron Cable** is 3 iron ingots → 6. **Tungsten Cable** is 3 tungsten ingots → 6.
+* **Copper Coil:** 4 copper ingots around a stick → 4. Fine winding wire for Heating Corps, DC-DC Converters, Resistors, Inductors, and Thermistors. Distinct from Copper Cable.
+* **Wire Drawing Machines — 48V and 230V:** Feed copper ingots or dust and rubber to draw a cable kit, a **Winding**, or bare **Copper Cable** with no rubber. Set output type, cross-section, insulation, colour, and length up to 64 blocks or up to 1000 turns, then press **Start**. The screen displays material cost.
+  * The 48V machine draws 400 W and reaches 6 mm² and 230 V insulation. The 230V machine draws 1.6 kW and makes every spec.
+  * Costs roughly two thirds of the copper and rubber of hand-made kits. Thicker copper and higher insulation cost more. One winding turn is 1/8 block of wire.
+  * Consumes whole items and banks leftover fractions. Pauses when empty or while the output slot is full. Changing the job scraps the wire drawn so far.
+* **Chisel:** 2 iron ingots + 1 stick. Press **C** to pick 1, 2, 4, or 8 voxel cube, flat, or **tunnel**. Carves cable holes through solid walls that match the original block while passing voxel cables and pipes.
 
 ## DC-DC converters
 
-A **DC-DC Converter** joins two tiers. A **cable kit in a winding slot is a turn a block**, up to 64 a side, and the
-voltage ratio is the ratio of the turns: 5 blocks of LV in and 24 of MV out make 230 V from 48 V.
+A **DC-DC Converter** links two voltage tiers. A **cable kit** in a winding slot counts as 1 turn per block, up to 64 per side, and the voltage ratio equals the turns ratio: 5 blocks of LV in and 24 of MV out step 48 V up to 230 V.
 
-A slot also takes one **Winding** from a Wire Drawing Machine instead. Its turns count as turns (up to 1000), and its
-wire sets the rating and insulation. Every converter must fit its core's **window**: turns × mm², added up over both
-sides, at most 150 for a Cheap core, 300 for an Average one and 800 for an Optimal one (Jade shows it). A cable counts
-as its kit's preset cross-section. A converter that overfills its core disconnects until you correct it.
-48 V to 230 V fits a cheap core: 12 turns of 2.5 mm² and 58 of 1.5 mm² make 117. 400 V to 11 kV needs an optimal core:
-25 turns of 10 mm² and 688 of 0.5 mm² make 594.
+Each slot also accepts a **Winding** from a Wire Drawing Machine, up to 1000 turns, with wire spec setting current rating and insulation. Both windings must fit the core's **window** — `turns × mm²` summed across both sides — shown in Jade: at most **150** for Cheap, **300** for Average, and **800** for Optimal. A cable kit uses its preset cross-section. Overfilling the window disconnects the converter until fixed. Examples: 48 V to 230 V fits a Cheap core with 12 turns of 2.5 mm² and 58 turns of 1.5 mm² for 117; 400 V to 11 kV needs an Optimal core with 25 turns of 10 mm² and 688 turns of 0.5 mm² for 594.
 
-* **The core sets how many volts a turn may carry:** Cheap **4 V**, Average **8 V**, Optimal **16 V** per turn. 230 V
-  needs 58 turns on a cheap core, 29 on an average one, 15 on an optimal one. 48 V needs 12 turns on a cheap core.
-* **Making the cores:**
-  * **Cheap** (solid iron): seven iron ingots.
-  * **Average** (laminated silicon steel): craft **Silicon Steel Laminations** (6 Iron Plates, 2 Silicon Plates, 1
-    Dielectric), then anneal them in an **Electrical Furnace** between **550 and 700 °C**. They make no progress below
-    550 °C and spoil to Iron Dust above 750 °C. A 230V Tungsten Heating Corp with Thermal Insulation and a regulator
-    set to about 650 °C does it.
-  * **Optimal** (nanocrystalline): craft a **Nanocrystalline Core Blank** (4 Iron Dust, 2 Silicon Dust, 1 Copper Dust,
-    1 Tungsten Dust, 1 Alloy Plate), then give it a long pass through a **Magnetizer** (200 kJ): it is annealed in a
-    magnetic field.
-* **Too few turns and the core saturates:** Jade says **SATURATED**, the converter pulls a heavy extra current from its
-  primary, heats up, and burns within seconds. Add turns, or fit a better core.
-* **The windings heat with their current:** run a winding over about 1.3 × its cable's rated current and the converter
-  overheats and burns. Jade shows its temperature.
-* A converter built before the move to 48 V keeps working as it was until you change its windings or core.
+* **Volts per turn by core:** Cheap **4 V**, Average **8 V**, Optimal **16 V**. For 230 V, use at least 58 turns on Cheap, 29 on Average, or 15 on Optimal. For 48 V, use at least 12 turns on Cheap.
+* **Core crafting:**
+  * **Cheap:** Solid iron from 7 iron ingots.
+  * **Average:** Laminated silicon steel. Craft **Silicon Steel Laminations** from 6 Iron Plates, 2 Silicon Plates, and 1 Dielectric, then anneal in an **Electrical Furnace** at **550–700 °C**. No progress below 550 °C; spoils to Iron Dust past 750 °C. A 230V Tungsten Heating Corp with Thermal Insulation and a regulator near 650 °C holds it there.
+  * **Optimal:** Nanocrystalline. Craft a **Nanocrystalline Core Blank** from 4 Iron Dust, 2 Silicon Dust, 1 Copper Dust, 1 Tungsten Dust, and 1 Alloy Plate, then run a 200 kJ pass through a **Magnetizer**.
+* **Saturation:** Too few turns saturate the core. Jade reads **SATURATED**, primary current spikes, and the converter burns within seconds. Add turns or fit a better core.
+* **Winding heat:** Pushing a winding past ~1.3× its cable's rated current overheats and burns the converter. Jade shows temperature.
+* Converters built before the move to 48 V keep working until you alter their windings or core.
 
-The **Variable DC-DC Converter** (a DC-DC Converter, an Advanced Chip and a Signal Cable) does the same, and a signal on
-its **front** chooses how many secondary turns are used: 0 V one turn, 5 V all of them. Feed it from a Signal
-Processor to hold an output voltage. It always runs isolated.
+The **Variable DC-DC Converter** — a DC-DC Converter, an Advanced Chip, and a Signal Cable — uses a signal on its **front** to choose active secondary turns: 0 V selects 1 turn, 5 V selects all turns. Drive it from a Signal Processor to hold a steady output voltage. Always runs isolated.
 
 ## Circuit protection
 
-Circuit protection and failure rules: when a network is overloaded, **only ONE failure occurs per tick—the single weakest component on the net**, which relieves the stress on everything else. Put a cheap **Fuse** or **Breaker** at the head of your line so it trips before your cables or machines burn!
+On an overloaded net, **only one failure occurs per tick: the single weakest component on the net**, relieving stress on everything else. Put a cheap **Fuse** or **Breaker** at the head of each branch so it opens before cables or machines burn.
 
-> **Picture to come:** A wall distribution panel. A Low Voltage Cable enters from the left into an Electrical Fuse Holder (holding a Lead Fuse), passes through an Electrical Breaker and an inline Electrical Probe, and branches out via a Hub to workshop machines, with a Ground Cable fixed at the bottom.
+> **Picture to come:** A wall distribution panel. A low-voltage cable run enters from the left into an Electrical Fuse Holder holding a Lead Fuse, passes through an Electrical Breaker and an inline Electrical Probe, and branches out via a Hub to workshop machines, with a Ground Cable fixed at the bottom.
 
-* **Electrical Fuse Holder + Lead Fuse:** one fuse for every cable. Right-click the holder with a Lead Fuse to put it in; an empty-hand click opens its screen, where you set its **rating** in amps and take the fuse out (a `Blown Lead Fuse` too). It blows at about **1.08× its rating**; unset, it takes the fuse's own rating (21 A). Set it to your cable's rated current. The holder never burns.
-* **Electrical Breaker:** Put a cable kit in its slot: it takes one block of it, and that cable's spec sets the contacts' resistance and ratings, and set the **trip current** in amps in its screen; unset, it trips at about 1.05× that cable's nominal current (LV ≈ 21.9 A). It also trips outside its `U_min` / `U_max` voltage window. Its default `U_max` is **48 V**: on a 230 V or 400 V line, open its GUI and raise `U_max` first, or it trips at once.
-* **Ground Cable:** Required 0 V circuit return reference. Cannot burn.
-* **MultiMeter / AllMeter:** Right-click any device or cable to print Voltage (`U`), Current (`I`), and Power (`P`) to your log without opening its GUI. *(The Electrical Probe Chip takes a Copper Cable.)*
+* **Electrical Fuse Holder + Lead Fuse:** One fuse fits every cable. Right-click the holder with a Lead Fuse to insert it; click with an empty hand to open its screen, set the **rating** in amps, or pull out a good or `Blown Lead Fuse`. Blows at ~**1.08× its rating**; unset, it uses the fuse's own 21 A rating. Set it to your cable's rated current. The holder never burns.
+* **Electrical Breaker:** Open its screen to set its **trip current** in amps and its `U_min` / `U_max` voltage window. Default `U_max` is **48 V**: on a 230 V or 400 V line, open the screen and raise `U_max` first, or it trips at once.
+* **Ground Cable:** 5 Copper Cable in an inverted T. Ties its net to 0 V through a tiny resistance. Place on a face and end a cable on its pin. Cannot burn.
+* **MultiMeter and Jade:** Craft a **MultiMeter** from 6 Rubber around a glass pane, redstone, and an **Electrical Probe Chip** — 4 redstone around 1 Copper Cable. Right-click any device or cable with a MultiMeter or AllMeter to print Voltage `U`, Current `I`, and Power `P` without opening its screen. Jade shows 3 lines by default; sneak to see every line.
+* **Repairing burnt gear:**
+  * **Burnt voxel cables:** Right-click the burnt run with a matching cable kit; Jade reads `Repair with: a matching cable kit`.
+  * **Burnt devices:** Look at the device in Jade to see the exact repair parts it needs. Repairing a burnt machine never takes a Machine Block.
 
 ---
 

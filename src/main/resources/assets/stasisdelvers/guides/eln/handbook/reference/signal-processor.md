@@ -10,122 +10,174 @@ item_ids:
 
 # The Signal Processor: Complete Manual
 
-*Reference notes for [Sixty-Four Grains of Red Dust](../diary/07-signal-processor.md).*
+*Reference notes for [A Handful of Chips](../diary/07-signal-processor.md).*
+
+Tidied up for the bench. When a control loop starts hunting or a heater locks on, check the pin caps first and the chip count second.
 
 ## Hardware and pins
 
-Hardware, pins and voltage scaling.
-
-* **Recipe (Shaped):**
-  * Top and Bottom rows: `Iron Ingot` – `Signal Cable` – `Iron Ingot`
-  * Middle row: `Signal Cable` – `Cheap Chip` – `Signal Cable`
-* **Pin Layout** (coloured dots appear when you stand within 15 blocks):
-  * **Front (Black dot):** **Output** (0–5 V signal driver, 0.1 A class; drives relays, valves, lamp supplies, etc.).
-  * **Right of front (Red dot):** Input **A**
-  * **Back / opposite output (Green dot):** Input **B**
-  * **Left of front (Blue dot):** Input **C**
-  * *Auto-Connection Rule:* An input pin (A, B, or C) physically connects to adjacent signal cables **only if that capital letter appears in your valid formula**. If your formula is `A*0.5`, only the front (Output) and right (A) pins exist; B and C disconnect.
-* **Internal 0..1 Scale (Crucial!):**
-  * Inside the formula, **5 V equals `1.0`** and **0 V equals `0.0`**.
-  * Every input (`A`, `B`, `C`) is read as `U_in / 5`, clamped to `[0, 1]`. Thus **2.5 V reads as `0.5`**, **1 V reads as `0.2`**, and **4 V reads as `0.8`**.
-  * The final result of your formula is clamped to `[0, 1]` and multiplied by **5 V** at the output pin (`0.4` → **2 V**). `NaN` (e.g., `0/0`) outputs **0 V**; `+Infinity` (e.g., `1/0`) clamps to `1.0` (**5 V**).
-* **Execution Step:** Runs at **20 Hz** (once per tick, `Δt = 0.05 s`). All time constants, integrals, and derivatives are measured in **seconds**.
-
-> **Picture to come:** Close-up of the Signal Processor GUI showing the 64-character "Output voltage formula" text field containing `rs(A>0.8,A<0.6)`, the green status line reading "5 Redstone(s) required", and 5 Redstone Dust in the component slot.
+* **Recipe:** Iron Ingots at the four corners, Signal Cable at the four edges, and a Cheap Chip in the centre. Mounts on a wall or floor and needs no power supply.
+* **Pin layout**, facing the output edge:
+  * **Front, plain brass terminal:** Output. Drives 0–5 V signals to relays, valves, lamp supplies, and probes.
+  * **Right, red cap:** Input `A`.
+  * **Back, blue cap:** Input `B`.
+  * **Left, green cap:** Input `C`.
+  * **Always connected:** All three inputs connect to adjacent Signal Cables whether your program reads them or not.
+  * **Field-bus pin:** Inside a voxel block, a field-bus pin sits beside the output. Use `bus.<dye>` to read or write a bus channel; bus wiring is covered in a later chapter.
+* **The 0..1 voltage scale:**
+  * Each input reads `voltage / 5 V`, clamped to `0..1`. So 2.5 V is `0.5`, 1 V is `0.2`, and 4 V is `0.8`.
+  * An unconnected input reads `0`, unless a line with a plain number sets a default, such as `A = 0.5`.
+  * The program's last value is clamped to `0..1` and multiplied by 5 V at the output. `NaN` outputs 0 V.
+* **Screen and checks:**
+  * Right-click to open the multi-line editor, an 80×25 view holding up to 40 lines and 4096 characters.
+  * Type your program and click **Save**. The **Save** button stays red while you have unsaved edits.
+  * A Quick reference pane sits beside the editor; click any entry to insert it. A live graph traces `A`, `B`, `C`, and output, and standing close shows a tiny graph on the block itself.
+  * Hover with Jade to read voltages. Touch the output with a MultiMeter for `Uout` and `Iout`.
+* **Execution step:** Runs on the electrical sub-steps, several times per game tick. All time constants, ramps, integrals, and derivatives work in seconds.
+* **Quick bench test:** Place the block, right-click it, and drop 1 Cheap Chip into the lower-left **Chips** slot. Wire a lever or signal source into `A` on the right, and wire the output to a lamp supply's signal input or read it with a MultiMeter. Type `A > 0.5`, or `!A` for an inverter, check that the status turns green with `1 Cheap Chip(s) required`, and click **Save**. Flip the input: the output switches between 5 V and 0 V and the graph moves. To test without wiring, enter `A = 0.8` on line 1 and `A > 0.5` on line 2.
 
 ## Syntax rules and parser traps
 
-* **Max Length:** **64 characters**. Press **Enter** or click outside the box to commit.
-* **Case-Sensitive:** Write `A`, `B`, `C`, `daytime`, and all function names (`min`, `rs`, `pid`, `batteryCharge`, etc.) in **exact case**. `a+b` or `MIN(A,B)` gives `Invalid equation!`. (Both `pi` and `PI` work for π ≈ 3.14159.)
-* **Spaces:** Spaces are stripped (`A + B` becomes `A+B`), **except between two letters/numbers** where `A B` becomes the invalid identifier `AB`.
-* **No Implicit Multiplication:** `2A` or `2(A+B)` is invalid. Always write `*`: `2*A`, `2*(A+B)`.
-* **No Negative Scientific Exponents:** `1.5e2` works, but **`1e-3` is INVALID** because the parser splits `-` off as a subtraction operator! Write decimals out in full: `0.001`.
-* **Two-Argument Limit on `min` / `max`:** `min(A,B,C)` is invalid. Nest them instead: `min(min(A,B),C)`.
-* **Missing Operators:** There is no `>=`, `<=`, `==`, `!=`, `sqrt`, or power symbol. For a square root of `x`, write `pow(x,0.5)`.
-* **How to Reset Stuck Memory:** Editing and committing a *changed* formula resets all internal memory (`rs`, `integrate`, `pid`, `rc`, `ramp`) back to `0`. Re-pressing Enter on unchanged text does nothing—**add or remove a trailing space** to force a reset! Pulling the redstone *freezes* memory in place without resetting it.
-* **100-Step Parser Complexity Budget:** Even if under 64 characters, an expression with too many operators fails if its internal reduction count exceeds **100** (Brackets/functions = 1 step; `*` `/` unary `-` `!` = 3; `+` `-` = 4; `<` `>` = 5; `=` `^` `&` `|` = 6. E.g., 16 `&` operators works [96 steps], 17 `&` fails [102 steps]).
+* **Editor limits:** Up to **40 lines** and **4096 characters**.
+* **Program structure:** Put one statement per line or separate statements with `;`. Define named values with `name = expr`. The last line produces the output. Start comments with `#`.
+* **Defaults:** A plain-number assignment such as `A = 0.5` sets the value an input uses when nothing is wired to it.
+* **Reusing values:** Naming a calculation on its own line pays its operator cost once, even if you use that name many times below.
+* **Case-sensitive:** `A`, `B`, `C`, `daytime`, and all function names such as `min`, `rs`, `pid`, and `batteryCharge` must match case. Both `pi` and `PI` work.
+* **No implicit multiplication:** `2A` and `2(A+B)` are invalid. Always write `*`, as in `2*A` and `2*(A+B)`.
+* **No negative scientific exponents:** `1e-3` is invalid. Write decimals out in full, such as `0.001`.
+* **Two-argument `min` and `max`:** `min(A,B,C)` is invalid. Nest calls instead: `min(min(A,B),C)`.
+* **Single `=` only defines:** A single `=` inside an expression is invalid. Use `==` and `!=` to compare numbers.
+* **No `sqrt`:** Use `x^0.5` or `pow(x,0.5)`.
+* **Resetting state:** Every click of **Save** recompiles the program and resets all stateful functions back to zero.
+* **Parser limits:** Nesting depth is capped at **100** and total size at **2000 tokens**.
 
 ## Operator precedence and logic traps
 
-Operators are evaluated from **Level 1 (tightest)** to **Level 5 (loosest)**, left-to-right within each level:
+Operators bind from tightest at the top to loosest at the bottom.
 
-| Precedence Level | Operators | Crucial Traps and Behaviour |
+| Precedence | Operators | Notes |
 | :--- | :--- | :--- |
-| **1 (Tightest)** | `func(...)`, `( )` | Brackets cost **0 Redstone**—use them freely! |
-| **2** | `-x` (negate), `!x`, `*`, `/` | **`!x` is arithmetic `1 - x`**, NOT boolean NOT! (`!0.3` = `0.7`). |
-| **3** | `+`, `-` | Standard addition and subtraction. |
-| **4** | `>`, `<` | Strict comparison. Returns `1.0` (5 V) if true, `0.0` (0 V) if false. |
-| **5 (Loosest)** | `=`, `^`, `&`, `\|` | **TRAP: All four share the exact same precedence, evaluated left-to-right!** |
+| **1, tightest** | `func(...)`, `( )` | Brackets cost 0. Use them whenever a line looks cramped. |
+| **2** | `^` | Power, right-associative: `2^3^2` means `2^(3^2)`. |
+| **3** | `-x` | Unary minus. |
+| **4** | `*`, `/` | Multiplication and division. |
+| **5** | `+`, `-` | Addition and subtraction. |
+| **6** | `>`, `<`, `>=`, `<=`, `==`, `!=` | Comparisons. Return `1` or `0`. |
+| **7** | `!` | Boolean NOT. Binds looser than comparisons. |
+| **8** | `&` | Boolean AND. Binds tighter than `\|`. |
+| **9, loosest** | `\|` | Boolean OR. |
 
-* **Trap 1 (`&` vs `|`):** In this processor, `&` (AND) does **not** bind tighter than `|` (OR)! `A|B&C` is evaluated as `(A|B)&C`. **Always put brackets around `&` terms:** `A|(B&C)`.
-* **Trap 2 (`^` is XOR, NOT Power):** `A^B` means logical Exclusive-OR (true if one input is `> 0.5` and the other is `≤ 0.5`). For exponents (A to the power B), use `pow(A,B)`.
-* **Trap 3 (`=` is Logical XNOR, NOT Numeric Equality):** `A=B` tests whether `(A>0.5)` has the same truth value as `(B>0.5)`. Thus **`0.6=0.9` evaluates to `1` (True)** because both are `> 0.5`!
-* **Logic Threshold:** All logic operators (`&`, `|`, `^`, `=`, `if`) treat an input as **True when `> 0.5`** (`> 2.5 V`). The sole exception is `rs()`, which triggers at **`> 0.6`** (`> 3 V`).
+* **Comparisons bind tighter than `!`:** `!A>0.5` means `!(A>0.5)`, not `(!A)>0.5`.
+* **`!` is boolean NOT, not `1 - x`:** `!a` returns `1` when `a <= 0.5` and `0` when `a > 0.5`. So `!0.3` gives `1`, which outputs 5 V. For arithmetic inversion, write `1-x`.
+* **No XOR or XNOR:** `^` is exponentiation, and `=` only defines names or defaults.
+* **Equality tolerance:** `==` and `!=` treat two values as equal when they are within **0.01** of each other.
+* **Logic threshold:** `&`, `|`, `!`, `if`, `rs`, and `integrate` reset all treat any value **above `0.5`**, over 2.5 V, as on. Logic operators return `1` or `0`.
+* **Stateful stepping:** Every stateful function updates on every electrical sub-step, even if it sits inside an `if` branch that was not taken.
 
-## Functions and redstone cost
+## Functions and chip cost
 
-Your slot must contain **at least the sum of the Redstone costs** of every operator and function in your formula (max **64**). Variables (`A,B,C,pi,daytime`), numbers, and brackets `( )` cost **0**.
+Fit chips into the lower-left **Chips** slot. It holds up to **64 Cheap Chips**, or up to **8 Advanced Chips** worth 8 Cheap Chips each. Each Cheap Chip pays for **4 operator cost points**:
 
-| Syntax | Redstone Cost | What It Computes and State Rules |
+`chips required = ceil(total operator cost / 4)`
+
+The status line reads `N Cheap Chip(s) required` in green when enough chips are fitted, and red when you are short. Short of chips, the output drops to **0 V**. Chips are never used up.
+
+Numbers, names, and brackets cost **0**.
+
+| Syntax | Operator Cost | Behaviour and State Rules |
 | :--- | :--- | :--- |
-| `+`, `-`, `*`, `/`, `-x` | **1** each | Basic arithmetic. |
-| `!x` | **1** | Inverter: computes **`1 - x`**. |
-| `>`, `<`, `=`, `^`, `&`, `\|` | **1** each | Comparisons and logic (return `0` or `1`). Note: `&` and `\|` **short-circuit** (skip evaluating the right side if the left side decides the result). |
+| `+`, `-`, `*`, `/`, `-x` | **1** | Basic arithmetic. |
+| `!x` | **1** | Boolean NOT. Returns `1` when `x <= 0.5`, else `0`. |
+| `>`, `<`, `>=`, `<=`, `==`, `!=` | **1** | Comparisons returning `1` or `0`. `==` and `!=` compare within `0.01`. |
+| `&`, `\|` | **1** | Boolean AND and OR. Inputs above `0.5` count as on; returns `1` or `0`. |
 | `abs(a)` | **1** | Absolute value of `a`. |
-| `min(a,b)`, `max(a,b)` | **2** each | Smaller or larger of two values. |
-| `sin(a)`, `cos(a)`, `asin(a)`, `acos(a)` | **2** each | Trig functions in **radians** (`asin`/`acos` outside `[-1,1]` return `NaN` → 0 V). |
-| `pow(a,b)` | **2** | `a` to the power `b`. Use `pow(A,0.5)` for the square root of `A`. |
-| `if(c,t,e)` | **2** | Returns `t` if `c > 0.5`, else `e`. *(Only the chosen branch is evaluated!)* |
-| `ramp(T)` | **3** | **[Stateful]** Sawtooth wave rising `0` → `1` over `T` seconds, then dropping to `0`. |
-| `derivate(x)` | **3** | **[Stateful]** Rate of change `dx/dt` in **units per second**. Spikes by `20 × Δx` on sudden jumps; filter noisy inputs with `rc()` first! |
-| `rc(tau,x)` | **3** | **[Stateful]** Low-pass smoothing filter. **Order: time constant `tau` (seconds) FIRST, signal `x` SECOND!** Reaches ~63% of a step change after `tau` seconds. |
-| `rs(reset,set)` | **3** | **[Stateful]** SR Latch. **TRAP: `reset` is the FIRST argument, `set` is SECOND!** Triggers when inputs exceed **`0.6`** (3 V). If both `> 0.6`, **reset wins** (outputs `0`). *Warning:* Must be evaluated every tick to see its inputs—do not bury `rs()` inside an unchosen `if()` branch or the right side of a short-circuited `&`/`\|`! |
-| `integrate(x,r)` | **4** | **[Stateful]** Running integral of `x dt` (adds `x × 0.05` each tick). Held at `0` while reset `r > 0.5`. Unbounded. |
-| `integrate(x,min,max)` | **4** | **[Stateful]** Running integral of `x dt` clamped between `min` and `max` (prevents wind-up; no reset pin). |
-| `scale(x,in0,in1,out0,out1)` | **5** | Linearly maps `x` from `[in0, in1]` onto `[out0, out1]`. Not clamped internally. |
-| `batteryCharge(u)` | **8** | Converts normalized battery voltage ratio `u = U / U_nominal` into state-of-charge `0..1` (`u=0.90` → `0.10`; `u=1.00` → `0.31`; `u=1.05` → `1.00`). See Example 6 for probe scaling! |
-| `pid(target,meas,P,I,D)` | **12** | **[Stateful]** PID controller on `error = target - meas`. Integral accumulator `Iacc` is **clamped to `0..1`** (can only push output positive). Updates every tick even inside an untaken `if()`. |
-| `pid(target,meas,P,I,D,min,max)` | **14** | **[Stateful]** Same as above, with final output clamped to `[min, max]`. |
+| `min(a,b)`, `max(a,b)` | **2** | Smaller or larger of two values. |
+| `sin(a)`, `cos(a)`, `asin(a)`, `acos(a)` | **2** | Trig in radians. `asin` and `acos` outside `-1..1` produce `NaN`, which outputs 0 V. |
+| `pow(a,b)`, `a^b` | **2** | `a` to the power `b`. |
+| `if(c,t,e)` | **2** | Returns `t` when `c > 0.5`, else `e`. Stateful calls inside either branch still step every sub-step. |
+| `ramp(T)` | **3** | **Stateful.** Rises linearly from `0` to `1` over `T` seconds, then repeats from `0`. |
+| `derivate(x)` | **3** | **Stateful.** Rate of change per second. First step outputs `0`. Smooth noisy signals with `rc` first. |
+| `rs(set,reset)` | **3** | **Stateful.** SR latch, **set first, reset second**. Both trigger above `0.5`. If both are on, **reset wins** and outputs `0`. |
+| `rc(x,tau)` | **3** | **Stateful.** Low-pass smoothing filter, **signal `x` first, time constant `tau` in seconds second**. |
+| `integrate(x,reset)` | **4** | **Stateful.** Adds `x` per second. Held at `0` while `reset > 0.5`. |
+| `integrate(x,lo,hi)` | **4** | **Stateful.** Adds `x` per second, clamped to `lo..hi`. |
+| `scale(x,in0,in1,out0,out1)` | **5** | Maps `x` linearly from `in0..in1` onto `out0..out1`. Not clamped internally. |
+| `batteryCharge(u)` | **8** | Converts battery voltage ratio `u = U / U_nominal` into state of charge `0..1`. |
+| `pid(target,meas,P,I,D)` | **12** | **Stateful.** PID controller on `target - meas`. Integral is clamped to `0..1`. |
+| `pid(target,meas,P,I,D,lo,hi)` | **14** | **Stateful.** Same controller, with both its integral and its output clamped to `lo..hi`. |
 
 ### The daytime clock
 
-The built-in variable `daytime` is the time of day as a fraction of the day: `0` at sunrise, `0.25` at noon, `0.5` at sunset, `0.75` at midnight, and back to `0` at the next sunrise. It repeats every day, so `daytime>0.5` is true from sunset to sunrise.
+The built-in variable `daytime` equals `(ticks mod 24000) / 23999`:
 
+* `0` at sunrise, 0 V
+* `0.25` at noon, 1.25 V
+* `0.5` at sunset, 2.5 V
+* `0.75` at midnight, 3.75 V
+
+`daytime>0.5` is true all night and costs **1 Cheap Chip**.
 
 ## Cookbook formulas
 
-Ten verified cookbook formulas. Every formula below has been tested against the processor's parser.
+1. **Thermostat latch — 2 Cheap Chips**
+   ```
+   rs(A<0.6, A>0.8)
+   ```
+   Wire a Thermal Probe to `A` and the output to your heater control. `set` comes first: when `A` falls below `0.6`, 3 V, the heater turns on; when `A` climbs above `0.8`, 4 V, the latch resets and shuts heat off. Reversing the arguments heats when hot.
 
-1. **Heater Temperature Hysteresis (Thermostat Latch)**
-   * **Formula:** `rs(A>0.8,A<0.6)` *(Cost: **5 Redstone**)*
-   * **How it works:** Wire a **Thermal Probe** into **A**, and Output to your heater/furnace control. Because `reset` comes first, when temperature **A** climbs above `0.8` (4 V), the latch **resets to 0 V** (heat OFF). It stays off until **A** cools below `0.6` (3 V), which **sets it to 5 V** (heat ON).
-2. **Automatic Night-Time Yard Lamp Switch**
-   * **Formula:** `daytime>0.5` *(Cost: **1 Redstone**)*
-   * **How it works:** Outputs **5 V** from sunset to sunrise every day, and **0 V** during daylight. (Use `daytime>0.48` to switch the lamps on a little before dusk, or an **Electrical Daylight Sensor** to follow the actual sky light.)
+2. **Night-time yard lamp switch — 1 Cheap Chip**
+   ```
+   daytime>0.5
+   ```
+   Outputs 5 V from sunset to sunrise and 0 V by day. Use `daytime>0.48` to bring the lamps on just before dusk.
 
-3. **Proportional-Integral (PI) Temperature / Flow Controller**
-   * **Formula:** `pid(0.7,A,4,0.5,0,0,1)` *(Cost: **14 Redstone**)*
-   * **How it works:** Holds sensor **A** at `0.7` (3.5 V) using proportional gain `P=4`, integral gain `I=0.5/s`, `D=0`, clamped `0..1`. Ideal for driving a **Pipe Control Valve** or **Submersible Pump** speed input.
-4. **Sensor Averaging and Noise Smoothing**
-   * **Mean of 3 sensors:** `(A+B+C)/3` *(Cost: **3 Redstone**)*
-   * **2-Second Low-Pass Filter:** `rc(2,A)` *(Cost: **3 Redstone** — note `2` seconds comes first, `A` second!)*
-5. **2-out-of-3 Redundant Sensor Vote**
-   * **Digital inputs:** `(A&B)|(A&C)|(B&C)` *(Cost: **5 Redstone** — brackets are mandatory because `&` and `|` have equal precedence!)*
-   * **Analog inputs with custom threshold:** `(A>0.5)+(B>0.5)+(C>0.5)>1.5` *(Cost: **6 Redstone**)*
-6. **Battery-Charge Load Shedding (Drop below 30%, Reconnect above 60%)**
-   * **Formula:** `rs(batteryCharge(0.8+0.4*A)<0.3,batteryCharge(0.8+0.4*A)>0.6)` *(Cost: **25 Redstone**)*
-   * **Wiring:** Place an **Electrical Probe** (voltage mode) on a **48 V battery bank** with its probe range set tightly to **38.4 V – 57.6 V** (or **184 V – 276 V** on a 230 V bank) and wire it to **A**. The expression `0.8+0.4*A` converts that 38.4–57.6 V probe signal into the `U / U_nom` ratio that `batteryCharge()` expects. Output drives the relay for non-essential workshop machines.
-7. **Differential Gain Amplifier**
-   * **Formula:** `(A-B)*3` *(Cost: **2 Redstone**; or `min(1,max(0,(A-B)*3))` at Cost **6** if feeding another calculation inside the same formula.)*
-8. **Sensor Window Stretcher (Re-Ranging)**
-   * **Formula:** `scale(A,0.2,0.8,0,1)` *(Cost: **5 Redstone**)*
-   * **How it works:** Stretches the 1 V – 4 V (`0.2` – `0.8`) band of input **A** across the full 0 V – 5 V (`0` – `1`) output range.
-9. **10-Second Off-Delay / Run-On Timer**
-   * **Formula:** `rs(A>0.5,integrate(1,A>0.5)>10)` *(Cost: **10 Redstone**)*
-   * **How it works:** While **A** is high (`> 2.5 V`), the latch is held reset (`0 V`) and the integrator is held at `0`. When **A** drops low, `integrate(1, ...)` counts up at 1.0 per second; after **10 seconds** of continuous low input, the latch sets and outputs **5 V**. (For a simple square-wave flasher with period `T` seconds, use `ramp(T)<0.5`, Cost **4**.)
-10. **Sudden Rate-of-Change Alarm**
-    * **Formula:** `abs(derivate(rc(1,A)))>0.05` *(Cost: **8 Redstone**)*
-    * **How it works:** Smooths **A** with a 1-second filter (`rc(1,A)`) so step-ticks don't cause false spikes, then trips high (**5 V**) whenever **A** rises or falls faster than `0.05` (0.25 V) per second.
+3. **PI temperature or flow controller — 4 Cheap Chips**
+   ```
+   pid(0.7,A,4,0.5,0,0,1)
+   ```
+   Holds sensor `A` at `0.7`, 3.5 V, with `P=4`, `I=0.5`, `D=0`, and integral plus output clamped to `0..1`. Suits a Pipe Control Valve or Submersible Pump.
+
+4. **Sensor averaging and smoothing — 1 Cheap Chip each**
+   * Mean of three sensors: `(A+B+C)/3`
+   * Two-second low-pass filter: `rc(A,2)` — signal `A` first, time constant `2` seconds second.
+
+5. **2-out-of-3 redundant sensor vote — 2 Cheap Chips**
+   * Digital inputs: `A&B|A&C|B&C` — `&` binds tighter than `|`, so no brackets are needed.
+   * Analog inputs with custom threshold: `(A>0.5)+(B>0.5)+(C>0.5)>1.5`
+
+6. **Battery-charge load shedding — 4 Cheap Chips**
+   ```
+   q = batteryCharge(0.8+0.4*A)
+   rs(q>0.6, q<0.3)
+   ```
+   Wire a voltage Electrical Probe on a 48 V bank with range set to 38.4–57.6 V, or 184–276 V on a 230 V bank, into `A`. Naming `q` pays `batteryCharge` only once. The latch drops non-essential loads below 30% charge and brings them back above 60%.
+
+7. **Differential gain amplifier — 1 Cheap Chip**
+   ```
+   (A-B)*3
+   ```
+   Clamps at the output automatically. If you feed the result into another line inside the same program, clamp it with `min(1,max(0,(A-B)*3))` at **2 Cheap Chips**.
+
+8. **Sensor window stretcher — 2 Cheap Chips**
+   ```
+   scale(A,0.2,0.8,0,1)
+   ```
+   Stretches the 1–4 V band of input `A` across the full 0–5 V output range.
+
+9. **10-second delay timer and flasher**
+   * **Delay after release — 3 Cheap Chips:**
+     ```
+     hi = A>0.5
+     rs(integrate(1, hi) > 10, hi)
+     ```
+     While `A` stays high, the latch is held reset at 0 V and the integrator is held at 0. Once `A` drops low, the integrator counts up at 1 per second and sets the output to 5 V after 10 continuous seconds.
+   * **Square-wave flasher — 1 Cheap Chip:** `ramp(T)<0.5` flashes with period `T` seconds.
+
+10. **Sudden rate-of-change alarm — 2 Cheap Chips**
+    ```
+    abs(derivate(rc(A,1)))>0.05
+    ```
+    Smooths `A` with a 1-second filter first, then trips to 5 V whenever `A` rises or falls faster than `0.05`, 0.25 V, per second.
 
 ---
 

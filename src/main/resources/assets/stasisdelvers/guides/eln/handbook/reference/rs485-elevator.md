@@ -19,7 +19,7 @@ One violet cable, any number of devices. It works in voxel blocks only.
 
 ## The bus
 
-A run of **Field Bus Cable** and every device whose bus pin touches it form one bus. The bus carries two things:
+A run of **Field Bus Cable**, laid from a **Field Bus Cable Kit**, and every device whose bus pin a run reaches form one bus. The bus carries two things:
 
 * **16 colour channels.** Levels from 0 to 1, a share of 5 V, numbered like the dyes: 0 white to 15 black. A channel
   holds its level. When two writers disagree, the **last change wins**, and when a writer stops, the others' levels
@@ -77,7 +77,7 @@ Fault codes: 1 something in the way, 2 too hot, 3 rail missing or broken, 4 line
    that flank:
    * **Left flank** (seen from the car side): in-position, **setpoint** (middle), position.
    * **Right flank:** fault, **enable** (middle), and the violet **bus** pin.
-   A plain signal cable reaches only the middle pins. Voxel cables can end at any of the three.
+   Cable laid from a kit can end at any of the three: click the pin you want.
 3. **Without a computer:** a signal on the setpoint is a share of the travel (0 V the bottom, 5 V the top), rounded
    to the nearest block. A connected setpoint overrides the bus.
 4. **The car's panel** is the board inside the back wall: 12 slots, 3 across and 4 down. Hold an Addressable Button or

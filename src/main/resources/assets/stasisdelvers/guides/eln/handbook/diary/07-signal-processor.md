@@ -82,7 +82,7 @@ q = batteryCharge(0.8 + 0.4 * A)
 rs(q > 0.6, q < 0.3)
 ```
 
-That uses `q` twice, pays for `batteryCharge` only once, totals 15 operators, and runs on **4 Cheap Chips**. Every single operator price is listed in [the cost table](../reference/signal-processor.md#functions-and-redstone-cost).
+That uses `q` twice, pays for `batteryCharge` only once, totals 15 operators, and runs on **4 Cheap Chips**. Every single operator price is listed in [the cost table](../reference/signal-processor.md#functions-and-chip-cost).
 
 ## The Rules That Bite
 

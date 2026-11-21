@@ -27,103 +27,116 @@ item_ids:
 
 # Boilers, Pressure, Condensers and the Regulator
 
-*Reference notes for [The Real Steam Plant](../diary/09-steam-plant.md).*
+*Reference notes for [The Real Steam Plant](../diary/09-steam-plant.md). Kept short so you can read them while a pipe is already whistling.*
 
 ## The boiling-point table
 
-Temperature and pressure: in a closed boiler containing both liquid water and steam, **pressure and boiling temperature are locked together**. A boiler cannot reach a given pressure unless its water is at least this hot. (The percentages marked "Jade" are Jade's *pressure efficiency*, not thermodynamic efficiency; see [thermodynamic efficiency](steam.md#thermodynamic-efficiency) below.)
+In a closed boiler holding both water and steam, pressure and boiling temperature are locked together. Water cannot reach a pressure until it reaches that boiling point, and if nothing takes steam out, pressure climbs until it matches the fire. Jade percentages below are Jade's *pressure efficiency*, not thermodynamic efficiency; see [thermodynamic efficiency](steam.md#thermodynamic-efficiency).
 
-| Absolute Pressure | Boiling Water Temp (°C) | Key Plant Milestone |
+| Absolute Pressure | Boiling Temp, °C | Plant Milestone |
 | :--- | :--- | :--- |
-| **0.1 bar** | **46 °C** | **Condenser vacuum** (at 20 °C ambient air). |
-| **1 atm (~1 bar)** | **100 °C** | Boiling begins; boiler capability starts offering steam. |
-| **2 bar** | **120 °C** | Minimum safety valve setting; poor turbine efficiency (Jade 29% to air, under 3% thermodynamic). |
-| **5 bar** | **152 °C** | Threshold to clear the *"Under Pressure"* warning (Jade 69% to air / 148% condensing). |
-| **6 bar** | **159 °C** | **48V Submersible Pump shut-off limit!** (Flow drops to 0 mB/s here). |
-| **10 bar** | **180 °C** | **Rated Turbine Inlet** (Jade 100% to air / 176% condensing; ~10% / ~18% thermodynamic); Iron Pipe working rating. |
-| **15 bar** | **198 °C** | **230V Submersible Pump shut-off limit!** (Jade 119% to air). |
-| **20 bar** | **212 °C** | High-pressure running (Jade 132% to air / 206% condensing). |
-| **25 bar** | **224 °C** | **Maximum Small Steam Turbine inlet!** Above 25 bar, the turbine casing **EXPLODES**. |
-| **40 bar** | **250 °C** | **Iron Pipe BURST pressure** (at cool temps; derates above 300 °C). |
-| **100 bar** | **311 °C** | **Alloy Pipe** working rating (bursts at 300 bar; softens above 600 °C). |
+| **0.04 bar** | ~29 °C | Condenser vacuum at part load; near air temperature, ~201% on Jade. |
+| **0.1 bar** | **46 °C** | Condenser vacuum at full rated load. |
+| **1 bar** | **100 °C** | Boiling begins; boiler starts producing steam. |
+| **2 bar** | **120 °C** | Where an unregulated turbine collapses the boiler; Jade 29% to open air. |
+| **5 bar** | **152 °C** | Floor for the *"Under Pressure"* advancement: loaded under 5 bar for 30 s triggers it. |
+| **6 bar** | **159 °C** | **48V Submersible Pump shut-off.** Flow drops linearly to 0 mB/s here. |
+| **10 bar** | **180 °C** | **48V Steam Turbine rated inlet.** Jade 100% to open air. |
+| **15 bar** | **198 °C** | **230V Submersible Pump shut-off** and **condenser pump rating**. Jade 119% to open air. |
+| **18 bar** | ~207 °C | **Condenser return pump shut-off.** |
+| **20 bar** | **212 °C** | **Iron Pipe working limit** and **HP Steam Turbine operating pressure**. |
+| **25 bar** | **224 °C** | **Iron Pipe burst** and **48V Steam Turbine casing burst**. Above 25 bar, the turbine explodes. |
+| **60 bar** | ~276 °C | **HP Steam Turbine casing burst.** |
+| **100 bar** | **311 °C** | **Alloy Pipe working limit.** Bursts at 300 bar. |
+| **350 bar** | — | **Boiler shell burst.** Pipes and turbines fail long before this. |
 
-*Note on Heat Offset:* Because heat must flow through the metal shell, **boiler water runs ~5 °C cooler than the boiler shell per kW** flowing through it. Set your furnace's regulator well above the boiling point you want (I run mine at 250 °C for 10 bar) so the heat moves briskly.
+**The furnace-regulator trap:** With no electrical load, the turbine governor shuts its valve and boiler water climbs straight toward your furnace set point.
+
+* **200 °C** -> 15.5 bar
+* **210 °C** -> 19 bar
+* **224 °C** -> 25 bar, bursting iron pipe and the 48V turbine
+* **250 °C** -> 40 bar
+* **260 °C** -> 47 bar
+
+Capping furnaces at ~200 °C stops the boiler passing ~15.5 bar, but starves output at 10 bar down to ~7% under load. Running hotter at 230–250 °C moves real heat, **provided you fit a Pipe Safety Valve**.
 
 ## Thermodynamic efficiency
 
-True thermodynamic efficiency vs. Jade "pressure efficiency":
+Jade's *pressure efficiency* measures work per gram of steam compared to a 10 bar turbine venting to open air. It is not fuel-to-watts efficiency.
 
-* **Thermodynamic Efficiency** (heat in from fuel → electrical watts out):
-  * **48V Compact Steam Turbine:** **10%** (1 furnace with 4 chambers ≈ 2.7 kW net heat → **~270 W** sustained, 300 W peak).
-  * **Real Steam Plant at 10 bar (venting to air):** **~10%** (requires **3.5 g/s of steam** [= 52 mB/s feedwater] per kW of electrical output).
-  * **Real Steam Plant at 10 bar (with Condenser at 0.1 bar / 46 °C):** **~18%** (nearly **2× the electrical power** from the same fuel, plus closed-loop water recovery).
-* **Jade "Pressure Efficiency"** shows how much work the turbine extracts per gram of steam *relative to its 10 bar open-air rating*:
+* **Venting to open air at 10 bar:** Uses **3.5 g of steam per kW-second**, about **52 mB/s of water per kW**. A venting plant drinks water fast: 6 buckets vanish in about 10 minutes.
+* **With a condenser:** Exhaust drops to **0.1 bar at 46 °C** under full rated load, giving ~19% ideal heat-to-work. At part load the condenser sits nearer air temperature, around **0.04 bar**, reading **~201% on Jade** and ~21% ideal heat-to-work. After furnace losses, real coal-to-watts runs around **14%** — 793 W measured from 5.8 kW of fire.
 
-| Inlet Pressure (bar of steam) | Boiling Temp (°C) | Jade Pressure Eff. (Venting to Air) | Jade Pressure Eff. (With Condenser) | Approx. Thermodynamic Eff. (Heat → Elec) |
-| :--- | :--- | :--- | :--- | :--- |
-| **2 bar** | 120 °C | 29% | 111% | ~2.9% (air) / ~11% (cond.) |
-| **5 bar** | 152 °C | 69% | 148% | ~6.9% (air) / ~15% (cond.) |
-| **10 bar (Rated)** | **180 °C** | **100%** | **176%** | **~10% (air) / ~18% (cond.)** |
-| **15 bar** | 198 °C | 119% | — | ~12% (air) |
-| **20 bar** | 212 °C | 132% | 206% | ~13% (air) / ~21% (cond.) |
-| **25 bar (Max)** | 224 °C | 143% | — | *Above 25 bar, small turbine casing EXPLODES!* |
+| Inlet Pressure | Boiling Temp, °C | Jade Pressure Eff., Open Air | Notes |
+| :--- | :--- | :--- | :--- |
+| **2 bar** | 120 °C | 29% | Unregulated collapse pressure. |
+| **4 bar** | ~144 °C | ~60% | Still below the 5 bar advancement floor. |
+| **10 bar** | 180 °C | 100% | Rated 48V inlet; ~201% on Jade condensing at 0.04 bar. |
+| **15 bar** | 198 °C | 119% | Upper edge before 230V pump shut-off. |
 
 ## The three-part control rule
 
-Why players get stuck:
-
-1. **Sliders Do Nothing Without a Regulator Item:** The **Stone Heat Furnace / Fuel Heat Furnace** (and the Electric Heater) and the **Steam Turbine** all have a slot for a Regulator component (`On/OFF Regulator 1%`, `10%`, or `Analogic Regulator`). If that slot is empty, the furnace ignores its temperature set point and burns according to its manual gain slider (an Electric Heater runs at **100% power**), and the turbine runs on a manual **0–100% throttle**.
-2. **The Furnace Regulator Protects the Boiler (Ceiling):** Put a regulator in the furnace and set it to ~210–280 °C. This stops the fire from cooking the boiler past 10–15 bar when electrical demand is low. **It does NOT force the pressure up if you draw too much steam.**
-3. **The Turbine Regulator Holds the Pressure (Floor):** Put an **Analogic Regulator** in the **48V / 230V Steam Turbine** and set **"Hold the inlet at 10 bar"**. If your machines pull more power than your furnaces can supply, the turbine will automatically throttle back to keep the boiler at 10 bar (180 °C) where expansion is efficient, rather than draining the boiler down to 2 bar. *(Caution: Do not set the turbine's bar target higher than your furnace's temperature can actually boil, or the turbine valve will stay shut forever!)*
+1. **Sliders do nothing without a regulator item.** Both furnaces and turbines have a regulator slot. Without a regulator item in the slot, a furnace ignores its temperature set point and a turbine acts as a plain throttle, letting the boiler collapse to ~2 bar.
+2. **The turbine regulator holds the pressure floor.** Put an **Analogic Regulator** — crafted from 2 redstone, a Cheap Chip, and an iron ingot — in the turbine's regulator slot. Set **"Hold the inlet at: X bar"**, adjustable from **1 to 25 bar in 0.5 bar steps**, default **10 bar**. The valve stays shut until inlet pressure reaches the set point, then passes steam, giving 700–800 W at 10 bar in testing. Do not set the target higher than your furnace temperature can boil, or the valve never opens.
+3. **The safety valve caps the pressure ceiling.** Furnace regulators set to 230–250 °C give strong heat transfer under load, but will burst an unloaded plant without relief. Fit a **Pipe Safety Valve** set to **12–13 bar** on the steam pipe to bleed excess pressure safely whenever load drops.
 
 ## Firing the boiler
 
-Furnaces vs. Electric Heaters:
-
-* **Stone Heat Furnace** (up to 3 kW with 4 Combustion Chambers; ~2.7 kW net; see [the early heat notes](early-heat.md#device-numbers)) or **Fuel Heat Furnace** (burns piped gasoline, diesel, or heavy oil; Small **5 kW**, Medium **10 kW**, or Big **25 kW** Fuel Burner; 25 mB internal tank requires continuous piping; 20 s fire lag, 3 s to light; fails at **800 °C**): Place against the boiler's **back or left/right flanks**, or connect via **Copper Thermal Cable**.
-* **48V (1 kW) / 230V (4 kW) Electric Heaters:** Convert electricity 100% into heat. An Electric Heater runs **~25 °C hotter than the water per kW** flowing through it (to hold 180 °C water at 10 bar under load, set a 1 kW heater's regulator to **~205 °C**, or a 4 kW heater to **~280 °C**). **Never use an Electric Heater to generate electricity in a steam loop** (100% electric → heat → 18% electric loses 82% of your power!). Use them only to spend surplus renewable/grid electricity on process heat (e.g., distilling oil or baking), or as a small control trim.
+* **Stone Heat Furnace:** 1 kW base plus 500 W per Combustion Chamber, up to 4 chambers for **3 kW**. Heat leaves from its **back only**, so place backs flush against the boiler's back or flanks. Fails at **800 °C**; repair with **1 Combustion Chamber**. See [the early heat notes](early-heat.md#device-numbers).
+* **Fuel Burners:** Later-tier liquid-fuel furnaces rated at **2 kW**, **5 kW**, and **10 kW**. Fail at **800 °C**; repair with **1 Combustion Chamber**.
+* **Electric Heaters:** Never run an electric heater to drive a steam turbine — the round trip wastes over 80% of your power. Use them only for surplus power on process heat.
+* **Repairs:** Boiler and turbine water damage take a **Copper Thermal Cable**. Furnaces take a **Combustion Chamber**. None of them ever take a Machine Block.
 
 ## Plumbing and hardware
 
-Rules of thumb for plumbing and ports.
-
-* **High-Quality Plates Required:** Pipe Kits (`Iron Pipe Kit`, `Alloy Pipe Kit`), Pipe Valves, Pipe Adapters, and both Steam Condensers require plates matching `#eln:high_quality_plates/<metal>` (made in EA's **Plate Machine**; the item tooltip explicitly notes that hammered plates will not work).
+* **Connections:** Touching blocks connect directly — furnace backs to boiler flanks or back, boiler bottom onto a turbine below, condenser onto a turbine's right side. Cables and pipes are laid manually.
+* **Laying pipes:** Craft an **Iron Pipe Kit** from 2 EA iron plates per block; plates must come from the Plate Machine, not hammering. Click a port to start, click block faces for waypoints, and click a port or existing pipe to finish. Click the last waypoint again to cap the pipe there. Sneak-click undoes. Do not end a pipe on the port it started from.
+* **Pipe limits:** Iron Pipe works to **20 bar** and bursts at **25 bar**. Alloy Pipe works to **100 bar** and bursts at **300 bar**.
+* **Submersible Pumps:** Stand the pump in a water source block. Pipe connects to the **top**, power to the **flanks**, and speed signal to the **front**. Flow drops linearly to zero at shut-off:
+  * **48V Submersible Pump:** 100 W, 181 mB/s max, shuts off at **6 bar**. Too weak to feed a 10 bar boiler directly, but feeds a near-vacuum condenser makeup port easily.
+  * **230V Submersible Pump:** 400 W, ~725 mB/s max, shuts off at **15 bar**. Later craft needing 4 tungsten Alloy Ingots and an Advanced Electrical Motor made with Magnetizer magnets.
+* **Tested safe 48V build:** Held under 14 bar from 3 to 20 kW in testing. Fill the boiler with 8 buckets by hand. Place the 48V Steam Turbine one block **beside** the boiler with its right side against a Small Steam Condenser. Run an inverted-U iron pipe from the boiler's top port, up, one block across, and down into the turbine's top port. Mount a Pipe Safety Valve on the horizontal middle block, set to **12–13 bar**, outlet aimed at a wall. Put an Analogic Regulator in the turbine set to **10 bar**. Put two 4-chamber Stone Heat Furnaces with their backs on the boiler's back and left flank, regulators at **230–250 °C**. Pipe condensate from the condenser's front to the boiler's right-flank feed, and supply makeup water into the condenser's top from a 48V pump. Setting the valve at 12–13 bar keeps pressure below the 15 bar condenser pump rating and 230V pump shut-off, well clear of iron pipe's 20 bar working limit and 25 bar burst.
 
 ### Boiler
 
-8,000 mB capacity.
+Crafted from 5 iron ingots, a bucket, a cauldron, and a Copper Thermal Cable. Holds **8 buckets**, or 8,000 mB; fill by hand with water buckets on cold start.
 
-* *Heat In:* Back and both side flanks (direct furnace/heater or Copper Thermal Cable).
-* *Feedwater In:* Right flank flange (built-in check valve).
-* *Steam Out:* Bottom dome port (place the boiler **directly on top of** a 48V/230V Steam Turbine) or Top flange port via **EA Pipes**.
-* *Level Control:* The **front pin** outputs the gauge glass level as a signal: **0 V** empty to **5 V** full. A logic input reads it high above half the glass, at 2.5 V. Invert this signal with a NOT chip or an inverted Relay to switch your feedwater pump on when water drops below half!
-* *Overheat:* Boiling completely dry pushes the shell past **420 °C**, burning out the boiler.
+* **Heat in:** Back and both side flanks, touched by furnace backs.
+* **Feedwater in:** Right flank, behind a built-in check valve and a float that shuts at full.
+* **Steam out:** Bottom dome port directly into a turbine below, or top port via EA pipe.
+* **Level signal:** Front pin outputs **0 to 5 V** from empty to full.
+* **Failure and repair:** Boiling dry burns the shell out around **420 °C**. Pressure shell bursts only at **350 bar**. Repair with a **Copper Thermal Cable**.
 
 ### Steam turbines
 
-The 48V (1 kW) and 230V (4 kW) Steam Turbines:
+**48V Steam Turbine:** Crafted from an Electrical Motor, Machine Block, 2 iron ingots, rubber, and Copper Cable. Rated **1,000 W**.
 
-* *Inlet:* **Top port ONLY**, fed directly by a Boiler on top or an **EA Pipe** (ignore the old tooltip; other mods' fluid pipes cannot connect to small turbines!). Requires **52 mB/s of feedwater per kW** at 10 bar.
-* *Water Hammer / Flooding:* If liquid water in the steam inlet exceeds **10% while spinning above 20% speed**, the turbine suffers water damage and burns out (Repair: 1 × **Electrical Motor**; repairing also drains the water). Let the boiler reach 100 °C before piping steam!
-* *Note on the Big Shaft Steam Turbine (16 kW):* The large mechanical shaft turbine is the exact opposite—it takes steam **only** via fluid capability (other mods' pipes, or an EA pipe fitted with a **Pipe Adapter**), and **EXPLODES from overspeed (above 1000 rad/s) if run unloaded!**
+* **Ports:** Steam enters the **top port only** — ignore the tooltip saying any side. Electrical power leaves the **front and back plates**. Control signal connects on the **left**.
+* **Limits and repair:** Casing bursts above **25 bar**, destroying the turbine in an explosion. Repair water damage with a **Copper Thermal Cable**.
+
+**HP Steam Turbine:** Larger tier turbine rated **16 kW at 20 bar**, with a casing burst at **60 bar**. Steam enters through an **EA pipe on its top port**, and exhaust leaves out the **back**. Pairs at higher tiers with an **LP Steam Turbine** and a **Plant Condenser**.
 
 ### Condensers
 
-The Small (4.2 kW) and Standard (16.9 kW) Steam Condensers:
+**Small Steam Condenser:** Crafted from EA iron and copper plates, a Machine Block, and an Electrical Motor. A larger **Plant Condenser** exists for HP/LP installations.
 
-* Place flush against the **right flank** of the 48V/230V Steam Turbine.
-* *Cold Start Rule:* The condenser's return pump (front flange, 15 bar max) is driven by the turbine shaft. When the turbine is stopped, the pump is stopped! **Fill the boiler directly on a cold start.**
-* *Makeup Water & Flooding:* Feed makeup water into the condenser's **top port** (its internal float valve opens below 15% and shuts at 25%). Never force water in past **50% fill**, or it will back up and flood the turbine!
+* **Placement:** Flush against the turbine's **right side**. Use a wrench to rotate the turbine if needed.
+* **Ports:** Condensate leaves the **front** — pipe it back to the boiler's right-flank feed. Makeup water enters the **top**.
+* **Pump and cold start:** The condensate return pump is driven by the turbine shaft and runs **only while the turbine turns**. It is rated for **15 bar** and shuts off at **18 bar**. Fill the boiler by hand on a cold start, and plumb the return loop before running for long — without condensate return, 8 buckets boil dry in about 5 minutes and the boiler burns out.
+* **Makeup and flooding:** The internal makeup float opens at **15%** and shuts at **25%**. Flooding past **50%** damages the turbine. A 48V Submersible Pump feeds the top makeup port easily against condenser vacuum.
 
 ### Pipe safety valve
 
-* **Boilers have NO built-in safety valve.** Always right-click a **Pipe Safety Valve** onto a straight stretch of steam pipe.
-* Empty-hand click cycles the set point (`2, 5, 8, 10, 15, 20, 30, 50, 75, 100, 150 bar`; defaults to 10 bar on iron pipe).
-* **SCALD HAZARD:** When pressure exceeds +5% of the set point (or a pipe bursts), it vents a steam jet up to **4 blocks** long. Deals up to 8 damage every 0.25 s **straight through all armour** (including E-Coal). Aim safety valves toward a solid wall or the ceiling!
+Boilers have no built-in relief. Fit a **Pipe Safety Valve**, crafted from a Pipe Valve — 2 EA iron plates and a lever — plus a gold nugget and an iron nugget.
+
+* **Placement:** Straight stretch of pipe only, with no bend within 2 voxels. Limit one valve per block.
+* **Setting:** Right-click with an empty hand to open a slider from **1.1 to 150 bar**. A fresh valve on iron pipe defaults to **10 bar**.
+* **Relief behaviour:** Starts cracking open at the set point and reaches full open at **+10%** above set point for a steady bleed.
+* **Scald hazard:** A venting safety valve throws a jet of steam up to **1 block**. A **burst pipe** throws steam up to **4 blocks**, straight through armour. Always aim the valve outlet at a wall.
 
 ### Jade fluid readouts
 
-Jade displays steam content in **grams (`g`)** and flow in **grams per second (`g/s`)**, and explicitly labels every pressure reading with its medium (e.g., `10.0 bar of steam`).
+Jade displays steam mass in **grams (`g`)**, flow in **grams per second (`g/s`)**, and pressure labelled by medium, such as `10.0 bar of steam`, alongside pressure efficiency relative to 10 bar open-air operation.
 
 ---
 
