@@ -102,7 +102,7 @@ Jade's *pressure efficiency* measures work per gram of steam compared to a 10 ba
 Crafted from 5 iron ingots, a bucket, a cauldron, and a Copper Thermal Cable. Holds **8 buckets**, or 8,000 mB; fill by hand with water buckets on cold start.
 
 * **Heat in:** Back and both side flanks, touched by furnace backs.
-* **Feedwater in:** Right flank, behind a built-in check valve and a float that shuts at full.
+* **Feedwater in:** Right flank (on your right as you face its front), behind a built-in check valve and a float that shuts at full.
 * **Steam out:** Bottom dome port directly into a turbine below, or top port via EA pipe.
 * **Level signal:** Front pin outputs **0 to 5 V** from empty to full.
 * **Failure and repair:** Boiling dry burns the shell out around **420 °C**. Pressure shell bursts only at **350 bar**. Repair with a **Copper Thermal Cable**.
@@ -120,7 +120,7 @@ Crafted from 5 iron ingots, a bucket, a cauldron, and a Copper Thermal Cable. Ho
 
 **Small Steam Condenser:** Crafted from EA iron and copper plates, a Machine Block, and an Electrical Motor. A larger **Plant Condenser** exists for HP/LP installations.
 
-* **Placement:** Flush against the turbine's **right side**. Use a wrench to rotate the turbine if needed.
+* **Placement:** Flush against the turbine's **right side** (yours, facing its front). Place it from the boiler's side so its front port faces the boiler. Use a wrench to rotate the turbine if needed.
 * **Ports:** Condensate leaves the **front** — pipe it back to the boiler's right-flank feed. Makeup water enters the **top**.
 * **Pump and cold start:** The condensate return pump is driven by the turbine shaft and runs **only while the turbine turns**. It is rated for **15 bar** and shuts off at **18 bar**. Fill the boiler by hand on a cold start, and plumb the return loop before running for long — without condensate return, 8 buckets boil dry in about 5 minutes and the boiler burns out.
 * **Makeup and flooding:** The internal makeup float opens at **15%** and shuts at **25%**. Flooding past **50%** damages the turbine. A 48V Submersible Pump feeds the top makeup port easily against condenser vacuum.
