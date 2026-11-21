@@ -3613,12 +3613,12 @@ public final class StasisGameTests {
             lance(h, c, new BlockPos(12, 1, 6), 0, Direction.WEST, 0);
             var cable = eaSix(h, new BlockPos(12, 1, 4), 4 + (32 << 6));
             var src = eaSix(h, new BlockPos(11, 1, 4), 0 + (3 << 6));
-            var far = eaSix(h, new BlockPos(3, 1, 2), 4 + (32 << 6));            // 8 blocks from the core
+            var far = eaSix(h, new BlockPos(3, 1, 2), 4 + (32 << 6));            // 9 blocks from the core
             return () -> {
                 org.erisia.stasis.NodeFreezer.pass();
                 c.check("next to the core the cable runs", !org.erisia.stasis.NodeFreezer.isFrozen(cable.sixNode));
                 c.check("a source is machinery: stopped", org.erisia.stasis.NodeFreezer.isFrozen(src.sixNode));
-                c.check("8 blocks away a cable is stopped", org.erisia.stasis.NodeFreezer.isFrozen(far.sixNode));
+                c.check("9 blocks away a cable is stopped", org.erisia.stasis.NodeFreezer.isFrozen(far.sixNode));
             };
         }, false, true));
         // a player's report: an energy exporter powering the tower from its signal-input side set the radius by signal (any

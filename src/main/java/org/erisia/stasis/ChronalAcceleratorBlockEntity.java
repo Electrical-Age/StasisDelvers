@@ -171,9 +171,9 @@ public class ChronalAcceleratorBlockEntity extends BlockEntity implements Accele
     /** What a click shows: the room and its draw, or why there's none. */
     public String status() {
         if (shape == null) return why;
-        return String.format("Room of %d blocks (%.0f%% refined walls, max %d): %s, %.0f W at %.1fx", shape.volume(), refined * 100,
+        return String.format("Room of %d blocks (%.0f%% refined walls, max %d): %s, %s at %.1fx", shape.volume(), refined * 100,
             maxVolume(refined), running > 0 ? String.format("running at %.1fx", running)
-                : store.amount() >= drawW(1) / 20 * FE_PER_J ? "starting" : "no power", drawW(want()), want())
+                : store.amount() >= drawW(1) / 20 * FE_PER_J ? "starting" : "no power", mods.eln.api.Meters.watts(drawW(want())), want())
             + String.format(", store %.0f s", store.amount() / Math.max(1e-9, drawW(want()) * FE_PER_J));
     }
 
