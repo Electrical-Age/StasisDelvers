@@ -28,7 +28,7 @@ final class StoppedLand {
         Level l = level(dim);
         if (l == null) return false;
         BlockPos centre = new BlockPos((chunkX << 4) + 8, l.getSeaLevel(), (chunkZ << 4) + 8);
-        return Stasis.rateAtLand(l, centre.getX(), centre.getY(), centre.getZ()) <= 0;
+        return !Stasis.isRunningLand(l, centre);
     }
 
     /** At a block column (at the player's height, else sea level). */
@@ -37,7 +37,7 @@ final class StoppedLand {
         if (l == null) return false;
         var p = Minecraft.getInstance().player;
         int y = p != null ? p.getBlockY() : l.getSeaLevel();
-        return Stasis.rateAtLand(l, x, y, z) <= 0;
+        return !Stasis.isRunningLand(l, x, y, z);
     }
 
     static boolean anyStopped(ResourceKey<Level> dim) {

@@ -247,7 +247,7 @@ public final class FrozenSprites {
         int s = sectionState(level, pos);
         if (s != Stasis.SECTION_MIXED) return s == Stasis.SECTION_STOPPED;
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
-        if (Stasis.rateAtLand(level, x, y, z) <= 0) return true;
+        if (!Stasis.isRunningLand(level, x, y, z)) return true;
         for (Field f : org.erisia.stasis.ClientFields.fields())
             if (org.erisia.stasis.ClientFields.isBound(f.id()) && f.containsBlock(x, y, z) && Stasis.rateAtLandWithout(level, x, y, z, f.id()) <= 0)
                 return true;

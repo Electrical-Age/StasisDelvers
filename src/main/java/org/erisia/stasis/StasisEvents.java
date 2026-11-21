@@ -23,7 +23,7 @@ public final class StasisEvents {
         var b = e.getState().getBlock();
         var target = b instanceof net.minecraft.world.level.block.BambooStalkBlock || b instanceof net.minecraft.world.level.block.SugarCaneBlock
             ? e.getPos().above() : e.getPos();
-        if (Stasis.rateAt(level, target) <= 0) e.setResult(net.neoforged.neoforge.event.level.block.CropGrowEvent.Pre.Result.DO_NOT_GROW);
+        if (!Stasis.isRunning(level, target)) e.setResult(net.neoforged.neoforge.event.level.block.CropGrowEvent.Pre.Result.DO_NOT_GROW);
     }
 
     /**

@@ -386,12 +386,22 @@ public final class Stasis {
         return touched ? SECTION_MIXED : SECTION_STOPPED;
     }
 
+    /** Does time run here without eddies (rateAtSteady above 0)? EA nodes, towers, Freezing's eddy test. */
+    public static boolean isRunningSteady(Level level, int x, int y, int z) {
+        return rateAtSteady(level, x, y, z) > 0.0;
+    }
+
     public static boolean isRunningSteady(Level level, BlockPos pos) {
-        return rateAtSteady(level, pos.getX(), pos.getY(), pos.getZ()) > 0.0;
+        return isRunningSteady(level, pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    /** Does the land itself run here (rateAtLand above 0)? Caches nobody refreshes as weather passes, off-thread callers. */
+    public static boolean isRunningLand(Level level, int x, int y, int z) {
+        return rateAtLand(level, x, y, z) > 0.0;
     }
 
     public static boolean isRunningLand(Level level, BlockPos pos) {
-        return rateAtLand(level, pos.getX(), pos.getY(), pos.getZ()) > 0.0;
+        return isRunningLand(level, pos.getX(), pos.getY(), pos.getZ());
     }
 
     public static double rateAt(Level level, BlockPos pos) {
@@ -425,7 +435,7 @@ public final class Stasis {
 
     /** LevelMixin: does a running random tick try to write into stopped land at pos? Then the write doesn't happen. */
     public static boolean refusesWrite(Level level, BlockPos pos) {
-        return randomTickLevel == level && !pos.equals(randomTickPos) && rateAt(level, pos) <= 0;
+        return randomTickLevel == level && !pos.equals(randomTickPos) && !isRunning(level, pos);
     }
 
     public static boolean ticksNow(Level level, BlockPos pos) {

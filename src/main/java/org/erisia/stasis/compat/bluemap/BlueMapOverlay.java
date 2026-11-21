@@ -178,7 +178,7 @@ public final class BlueMapOverlay {
             boolean[] m = new boolean[mw * mh];
             for (int j = 0; j < mh; j++)
                 for (int i = 0; i < mw; i++)
-                    m[i + j * mw] = Stasis.rateAtLand(level, x0 + i * MASK_CELL + MASK_CELL / 2, y, z0 + j * MASK_CELL + MASK_CELL / 2) <= 0;
+                    m[i + j * mw] = !Stasis.isRunningLand(level, x0 + i * MASK_CELL + MASK_CELL / 2, y, z0 + j * MASK_CELL + MASK_CELL / 2);
             int hash = Arrays.hashCode(m);
             Integer was = landHash.get(key);
             if (was != null && was == hash) return;

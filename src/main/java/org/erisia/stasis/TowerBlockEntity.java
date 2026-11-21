@@ -576,7 +576,7 @@ public class TowerBlockEntity extends BlockEntity {
         switch (state) {
             case OFF -> {
                 if (storedJ() >= 0.5 * storeMaxJ()) start(sl);
-                else if (remnant != null && sl.getGameTime() % 20 == 10 && landRuns(sl)) {
+                else if (remnant != null && sl.getGameTime() % 20 == 10 && Stasis.isRunningLand(sl, worldPosition)) {
                     // (a remnant from before the rule above, or one a lull has drifted over: it thaws)
                     remnant = null;
                     setChanged();
@@ -742,16 +742,13 @@ public class TowerBlockEntity extends BlockEntity {
         Remnant rem = new Remnant(radius(), collapseSeed, c, dropout, side, sl.getGameTime(), java.util.List.copyOf(last), stretch);
         stop(sl);
         // where time runs without the field (the spawn area, land the stillness hasn't reached, a lull), nothing is left
-        // frozen: the bolts strike and are gone (λ-Nero: a tower depowered in a safe area still held its lightning)
-        remnant = landRuns(sl) ? null : rem;
+        // frozen: the bolts strike and are gone (λ-Nero: a tower depowered in a safe area still held its lightning).
+        // Land, not Steady as for the tower's own upkeep: the remnant is kept and drawn for good, so a deep drifting over
+        // running spread land mustn't leave one
+        remnant = Stasis.isRunningLand(sl, worldPosition) ? null : rem;
         setChanged();
         sl.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         StasisDelvers.LOG.info("Stasis tower at {}: the collapse froze at {}", worldPosition.toShortString(), String.format("%.2f", c));
-    }
-
-    /** Does time run at the tower's foot with no field of its own (the one rule, Stasis.rateAtLand)? */
-    public boolean landRuns(ServerLevel sl) {
-        return Stasis.rateAtLand(sl, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()) > 0;
     }
 
     void start(ServerLevel sl) {

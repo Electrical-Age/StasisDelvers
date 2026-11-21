@@ -3026,7 +3026,7 @@ public final class StasisGameTests {
             });
             return () -> {
                 c.check("collapsed: off", t.state() == org.erisia.stasis.TowerBlockEntity.State.OFF, t.state().name());
-                c.check("time runs at its foot", t.landRuns(level));
+                c.check("time runs at its foot", Stasis.isRunningLand(level, t.getBlockPos()));
                 c.check("no frozen remnant", t.remnant() == null, String.valueOf(t.remnant()));
             };
         }, false, true));

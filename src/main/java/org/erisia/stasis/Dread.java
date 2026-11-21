@@ -22,7 +22,7 @@ public final class Dread {
     static final float STORM_MIST = 0.6f, STORM_RIFT = 0.9f;
 
     public static float at(Level level, int x, int y, int z) {
-        if (!Stasis.stops(level) || Stasis.rateAt(level, x, y, z) > 0) return 0;
+        if (!Stasis.stops(level) || Stasis.isRunning(level, x, y, z)) return 0;
         float d = switch (StaticDeeps.zone(level, x, y, z)) {
             case 2 -> RIFT;
             case 1 -> OUTER;
