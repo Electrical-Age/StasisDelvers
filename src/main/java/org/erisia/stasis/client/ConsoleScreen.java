@@ -161,7 +161,7 @@ public final class ConsoleScreen extends Screen {
         if (rateSlider != null) rateSlider.sync();
         if (feedButton != null) {
             boolean feeding = st != null && st.v().size() > 18 && v(18) > 0;
-            feedButton.setMessage(Component.literal(feeding ? String.format("FEEDING: %.1f kJ so far - press to stop", v(19))
+            feedButton.setMessage(Component.literal(feeding ? "FEEDING: " + mods.eln.api.Meters.joules(1000 * v(19)) + " so far - press to stop"
                 : "Feed from your suit"));
         }
     }
@@ -198,9 +198,10 @@ public final class ConsoleScreen extends Screen {
         g.text(font, "15%", x + 37, by - 10, 0xFFB0B0B0);
         g.text(font, "50%", x + 142, by - 10, 0xFF80E080);
         g.text(font, "80%", x + 232, by - 10, 0xFFB0B0B0);
-        g.text(font, String.format("Charge %.0f%%: %.0f of %.0f kJ", 100 * share, v(1) / 1000, v(2) / 1000), x, by + 14, 0xFFE0E0E0);
+        g.text(font, String.format("Charge %.0f%%: %s of %s", 100 * share, mods.eln.api.Meters.joules(v(1)), mods.eln.api.Meters.joules(v(2))), x, by + 14, 0xFFE0E0E0);
         double in = v(3), draw = s == 1 ? v(4) : 0, net = in - draw;
-        String power = String.format("Power in %.0f W, draw %.0f W%s, net %+.0f W", in, draw, v(5) > 1.001 ? String.format(" x%.2f", v(5)) : "", net);
+        String power = "Power in " + mods.eln.api.Meters.watts(in) + ", draw " + mods.eln.api.Meters.watts(draw) + (v(5) > 1.001 ? String.format(" x%.2f", v(5)) : "")
+            + ", net " + (net >= 0 ? "+" : "") + mods.eln.api.Meters.watts(net);
         g.text(font, power, x, by + 26, net < 0 ? 0xFFE0A060 : 0xFFE0E0E0);
         // (after the power line, however long it is: the x1.04 pushed it into "Empty in", AdventurAgent)
         if (net < 0 && s == 1) g.text(font, String.format("Empty in %s", time(v(1) / -net)), x + Math.max(220, font.width(power) + 12), by + 26, 0xFFE0A060);
@@ -251,8 +252,8 @@ public final class ConsoleScreen extends Screen {
         g.fill(x, by, x + 300, by + 10, 0xFF202028);
         g.fill(x, by, x + (int) (300 * Math.max(0, Math.min(1, share))), by + 10, feeding ? 0xFF70C0F0 : share < 0.25 ? 0xFFD05030 : 0xFF5080B0);
         if (keep > 0) g.fill(x + (int) (300 * keep), by - 2, x + (int) (300 * keep) + 1, by + 12, 0xFFFFFFFF);
-        String t = String.format("Your suit %.0f%%: %.1f of %.1f kJ%s", 100 * share, e / 1000, max / 1000,
-            bat >= 1 ? String.format(", batteries %.1f kJ", bat / 1000) : "");
+        String t = String.format("Your suit %.0f%%: %s of %s%s", 100 * share, mods.eln.api.Meters.joules(e), mods.eln.api.Meters.joules(max),
+            bat >= 1 ? ", batteries " + mods.eln.api.Meters.joules(bat) : "");
         g.text(font, t, x + 3, by + 1, 0xFFFFFFFF);
     }
 

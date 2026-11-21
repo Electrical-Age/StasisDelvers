@@ -264,9 +264,9 @@ public class TowerBlockEntity extends BlockEntity {
                 ensureSized();
                 double need = 0.5 * storeMaxJ() - storedJ(), have = Suits.available(p);
                 if (have < need) {
-                    p.sendSystemMessage(net.minecraft.network.chat.Component.literal(String.format(
-                        "This tower needs %.0f kJ more to start, and you carry %.0f kJ. Feeding it would only empty your suit.",
-                        need / 1000, have / 1000)).withStyle(net.minecraft.ChatFormatting.RED));
+                    p.sendSystemMessage(net.minecraft.network.chat.Component.literal("This tower needs " + mods.eln.api.Meters.joules(need)
+                        + " more to start, and you carry " + mods.eln.api.Meters.joules(have) + ". Feeding it would only empty your suit.")
+                        .withStyle(net.minecraft.ChatFormatting.RED));
                     return;
                 }
             }
@@ -287,8 +287,8 @@ public class TowerBlockEntity extends BlockEntity {
         }
         ensureSized();
         if (feedingDead && state != State.OFF) {
-            p.sendSystemMessage(net.minecraft.network.chat.Component.literal(String.format(
-                "The tower is up. You fed it %.1f kJ and kept the rest.", fed / 1000)));
+            p.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                "The tower is up. You fed it " + mods.eln.api.Meters.joules(fed) + " and kept the rest."));
             feeder = null;
             return;
         }
@@ -301,7 +301,7 @@ public class TowerBlockEntity extends BlockEntity {
             setChanged();
         }
         if (got < 1 || room - got < 1) {
-            p.sendSystemMessage(net.minecraft.network.chat.Component.literal(String.format("Fed the tower %.1f kJ%s.", fed / 1000,
+            p.sendSystemMessage(net.minecraft.network.chat.Component.literal(String.format("Fed the tower %s%s.", mods.eln.api.Meters.joules(fed),
                 room - got < 1 ? (feedingDead ? "; it starts now" : "; its store is full")
                     : feedingDead ? "; you have nothing left to give" : "; your suit keeps a quarter to walk home on")));
             feeder = null;
@@ -1016,10 +1016,9 @@ public class TowerBlockEntity extends BlockEntity {
         }
     }
 
-    /** What the tower will draw at its target radius (Baughn: known before it's powered), e.g. "4.3 kW". */
+    /** What the tower will draw at its target radius (Baughn: known before it's powered), e.g. "4.30kW" (EA's Meters). */
     String drawText() {
-        double w = drawW(target());
-        return w >= 1000 ? String.format("%.1f kW", w / 1000) : String.format("%.0f W", w);
+        return mods.eln.api.Meters.watts(drawW(target()));
     }
 
     String structureLine() {
@@ -1045,8 +1044,8 @@ public class TowerBlockEntity extends BlockEntity {
             case RUNNING -> "field up, radius " + (int) r;
             case COLLAPSING -> "COLLAPSING";
         });
-        sb.append(String.format(". Store %.0f%% (%.0f of %.0f kJ), draw %.0f W", 100 * stored / Math.max(1, max), stored / 1000,
-            max / 1000, drawW(r)));
+        sb.append(String.format(". Store %.0f%% (%s of %s), draw %s", 100 * stored / Math.max(1, max), mods.eln.api.Meters.joules(stored),
+            mods.eln.api.Meters.joules(max), mods.eln.api.Meters.watts(drawW(r))));
         // (the draw shows what a deep adds, unexplained: Baughn wants no messages about deeps)
         sb.append(". ").append(structureLine());
         TowerStructure s = structure;

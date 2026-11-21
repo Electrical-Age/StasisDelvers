@@ -361,8 +361,8 @@ public class LanceBlockEntity extends BlockEntity {
             b.append(String.format(java.util.Locale.ROOT, ". Gate: step %d/%d (%d %% of the rift)%s%s.", g.step(), Lance.STEPS,
                 Math.round(100 * g.strength()), g.open() ? ", OPEN" : "", g.grace() > 0 ? ", no power" : ""));
         }
-        b.append(String.format(java.util.Locale.ROOT, " Store %.0f / %.0f kJ%s, draw %.1f kW, in %.1f kW.", storedJ() / 1000, storeMaxJ() / 1000,
-            brownout ? " (refilling)" : "", drawW / 1000, inAvgW / 1000));
+        b.append(" Store ").append(mods.eln.api.Meters.joules(storedJ())).append(" / ").append(mods.eln.api.Meters.joules(storeMaxJ())).append(brownout ? " (refilling)" : "")
+            .append(", draw ").append(mods.eln.api.Meters.watts(drawW)).append(", in ").append(mods.eln.api.Meters.watts(inAvgW)).append('.');
         return Component.literal(b.toString());
     }
 

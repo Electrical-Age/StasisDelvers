@@ -1581,9 +1581,9 @@ public final class StasisGameTests {
                     double used = j[0] - j[1];
                     c.check("the store pays the draw, not more (no rounding up each tick)", Math.abs(used - expect[0]) < 0.005 * expect[0],
                         String.format("%.1f J used, %.1f J drawn", used, expect[0]));
-                    var m = java.util.regex.Pattern.compile("draw (\\d+) W").matcher(status[0]);
-                    long shown = m.find() ? Long.parseLong(m.group(1)) : -1;
-                    c.check("the status line shows that draw, as the console does", shown == Math.round(t.drawW(r[1])) && shown == Math.round(v[0].get(4)),
+                    String shown = mods.eln.api.Meters.watts(t.drawW(r[1]));   // (EA's Meters, as every EA readout)
+                    c.check("the status line shows that draw, as the console does", status[0].contains("draw " + shown)
+                        && shown.equals(mods.eln.api.Meters.watts(v[0].get(4))),
                         status[0] + " / console " + v[0].get(4));
                     c.check("every console value has a name", org.erisia.stasis.TowerBlockEntity.CONSOLE_NAMES.size() == v[0].size(),
                         org.erisia.stasis.TowerBlockEntity.CONSOLE_NAMES.size() + " names, " + v[0].size() + " values");
