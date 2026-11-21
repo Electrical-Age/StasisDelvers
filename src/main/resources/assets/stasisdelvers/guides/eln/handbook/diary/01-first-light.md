@@ -35,13 +35,13 @@ Gather four parts before you touch the wall:
 * **Single-use Battery:** three coal or charcoal across the top, three copper ingots across the middle, and three coal or charcoal across the bottom. It comes off the bench full at **48 V**, rated **500 W**, holding **120 kJ**. Never try to recharge it when it runs dry; pushing current back into it only cooks it until it burns. Inspect its opposite side faces along the bottom edge to find the **+** and **−** plugs.
 * **Ground Cable:** five Copper Cable in an upside-down T — three across the bottom and two up the middle. It mounts on a block face and offers one pin.
 * **Low Voltage Switch:** four Copper Cable and one Rubber. It connects at its front and back edges.
-* **Lamp Socket and bulb:** place a **Simple Lamp Socket** or **Lamp Socket A**, then craft a **Small 48V Carbon** bulb at 15 W if you are short on rubber, or a **48V Carbon** bulb at 25 W using one piece of rubber. Both take glass panes, coal or charcoal, and Copper Cable.
+* **Lamp Socket and bulb:** place a **Simple Lamp Socket** or **Lamp Socket A**, then craft **Small 48V Carbon** bulbs at 15 W (four to a craft) if you are short on rubber, or a **48V Carbon** bulb at 25 W using one piece of rubber. Both take glass panes, coal or charcoal, and Copper Cable.
 
 Set the battery down with both plugged faces reachable, then place the switch, the socket, and the Ground Cable nearby.
 
 Right-click the Lamp Socket before you wire anything. Fresh sockets default to wireless Lamp Supply mode. Click the button reading **Powered by Lamp Supply** so it changes to **Powered by cable**, then put your bulb inside. Try to attach wire beforehand and the kit refuses, telling you to *switch it to Cable in its screen first*.
 
-Blocks never connect merely by sitting next to each other; you always run cable. Hold your **Low Voltage Cable Kit** and right-click the starting face — or the floor right next to a terminal, which snaps to it — to start at the foot of that face. Click floor or wall faces along the path to turn corners; the action bar counts each **Waypoint**. Click the destination device to finish at its nearest edge or pin. Sneak and right-click pulls back a waypoint or cancels the route. A route drops after a minute idle or if you switch items in your hand. If the kit runs short, it tells you how many blocks the route needs; if you try to finish where you started, it tells you so.
+Blocks never connect merely by sitting next to each other; you always run cable. Hold your **Low Voltage Cable Kit** and right-click the starting face — or the floor right next to a terminal, which snaps to it — to start at the foot of that face. Click floor or wall faces along the path to turn corners; the action bar counts each **Waypoint**. Click the destination device itself, not the floor beside it, to finish at its nearest edge or pin; a click on the floor only adds another waypoint. Sneak and right-click pulls back a waypoint or cancels the route. A route drops after a minute idle or if you switch items in your hand. If the kit runs short, it tells you how many blocks the route needs; if you try to finish where you started, it tells you so.
 
 Lay three runs:
 
@@ -51,7 +51,7 @@ Lay three runs:
 
 > **Picture to come:** Single-lamp wall build. A Single-use Battery feeds a brown Low Voltage run from its + plug through a Low Voltage Switch to a Lamp Socket, while a second run ties its − plug down to a Ground Cable on the floor.
 
-Flip the switch. The bulb returns internally to 0 V, so the loop closes only when **−** is tied to ground. Forget the Ground Cable and the bulb stays dark. Starve a lamp of voltage and it stays dark too. Swap + and − and the reversed pressure burns whatever you wired.
+Flip the switch. A fresh battery sits a little over 48 V, so the bulb draws a touch over its rating. The bulb returns internally to 0 V, so the loop closes only when **−** is tied to ground. Forget the Ground Cable and the bulb stays dark. Starve a lamp of voltage and it stays dark too.
 
 ## 1. Pressure and Flow
 
