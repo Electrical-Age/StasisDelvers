@@ -8,92 +8,114 @@ navigation:
 
 # First Light: Bleeding the Trees
 
-*Rubber, copper, and the rules of the pipe.*
+*Rubber, copper, and the first lamp on the wall.*
 
 **Day 2 — Stability at the fencepost: 79%**
 
-Before I build anything that turns or boils, Kid, I need to make sure you don't burn my shed down.
+Before I build anything that turns or boils, Kid, I am putting one honest lamp on the shed wall and writing down why it stays lit instead of turning the rafters to charcoal.
 
-You knew how to solder a board and crimp a lug before you went down into the Bypass, which puts you ahead of ninety percent of the population. Most folks treat electricity as a cross between plumbing and witchcraft. They know it lives in the wall, they know it makes the toaster hot, and they think if they put a bigger fuse in the box, the wires will magically carry more of it without complaining.
+You knew how to solder a board and crimp a lug before you went down into the Bypass, which puts you ahead of most. Everybody else treats electricity as a cross between plumbing and witchcraft. They figure a bigger fuse makes a thin wire braver.
 
-Today I tapped six oak trees along the ridge with wooden **Tree Resin Collectors**—each pot takes about twenty-four minutes to dribble two globules of raw sap down a five-log trunk—cooked the resin into black vulcanised **Rubber** in a stone oven, and rolled my first lengths of insulated **Low Voltage Cable**. Tomorrow I’m going to wire the shed.
+Today I bled the trees along the ridge, cooked rubber, wired a battery to a carbon bulb, and put light back in Substation 4. Here is the build from scratch, followed by the five rules of Direct Current written plainly enough for a cabinet minister.
 
-Tonight, while the resin cooks, I am going to write down the five rules of Direct Current so simply that a cabinet minister could understand them.
+## Bleeding the Trees and Rolling Cable
 
-## 1. Pressure and Flow (Why the Water Analogy Works)
+Craft **Tree Resin Collectors** from five planks apiece and slap them onto any live trunk that has at least four leaves within two blocks. Oak, spruce, birch — any leafy tree drips. Each log of trunk yields about 0.75 resin an hour, or 2.25 on a Rubber Fig. Two pots on the same face of a trunk split the sap between them, so put collectors on different faces or different trees. A five-log oak fills a two-resin pot in roughly thirty-two minutes. Clear the pots as you pass: they cap at two and waste anything after, and they stop dripping whenever you leave the chunk unloaded.
 
-Everything in my workshop runs on **DC—Direct Current**. Unlike the municipal grid I used to run, which sloshed back and forth fifty times a second, DC flows steadily in one direction, like water in a millrace.
+Smelt **Tree Resin** twice in a furnace: first into **Raw Rubber**, then into **Rubber**.
 
-If you cannot see electricity in your head, picture water in a closed loop of garden hose with a rotary pump in the middle:
+For the conductor, lay three copper ingots across a row in the bench to get three bare **Copper Cable**. Nearly every recipe on this workbench asks for it.
 
-* **Voltage (`U`, measured in Volts, V)** is **water pressure**. It is how hard the pump is shoving. Even if you close the nozzle at the end of the hose so nothing is moving, the *pressure* is still sitting there in the hose, pushing against the rubber. My starter workshop runs at a nominal pressure of **48 V**.
-* **Current (`I`, measured in Amperes or Amps, A)** is **flow rate**—how many gallons per second are actually rushing through the hose. If the switch is open, the voltage is 48 V, the current is **0 A**, and nothing happens.
-* **Resistance (`R`, measured in Ohms, Ω)** is a **pinch or a narrow section in the pipe**. Every machine you wire up—a light bulb, a macerator motor, a heater coil—is just a controlled constriction that makes the current do work as it squeezes through. Every block of copper cable also has a tiny bit of friction of its own (about **0.023 Ω per block** for [Low Voltage Cable](../reference/electricity.md#voltage-tiers-and-cables)).
-* **Power (`P`, measured in Watts, W)** is **how fast work is being done right now**. In a water pipe, if you want to spin a waterwheel hard, you either need high pressure, a massive flow of water, or both. In electricity, it is the cleanest formula in the universe:
+You never craft loose lengths of insulated wire; you lay cable from a **Low Voltage Cable Kit**. Put one Rubber over one Copper Cable for a single block of length, or pack three Rubber over three copper ingots over three Rubber for six blocks at once. If you will not wait on sap, **Leather** over Copper Cable makes a one-block kit too. A kit holds up to sixty-four blocks, and half-used kits merge in the crafting grid. Once you have spare iron and leather, a Toolbag crafted from leather, iron, and a chest lets you carry several kits on a radial menu.
 
-  `Power (W) = Voltage (V) × Current (A)`
+## First Light: Battery, Switch, Lamp
 
-  If a **48V Macerator** needs **200 W** of power to crush iron ore, and the line pressure is **48 V**, it will draw about **4.2 A** of current (`48 V × 4.2 A ≈ 200 W`).
+Gather four parts before you touch the wall:
 
-## 2. Where the Water Analogy Lies to You
+* **Single-use Battery:** three coal or charcoal across the top, three copper ingots across the middle, and three coal or charcoal across the bottom. It comes off the bench full at **48 V**, rated **500 W**, holding **120 kJ**. Never try to recharge it when it runs dry; pushing current back into it only cooks it until it burns. Inspect its opposite side faces along the bottom edge to find the **+** and **−** plugs.
+* **Ground Cable:** five Copper Cable in an upside-down T — three across the bottom and two up the middle. It mounts on a block face and offers one pin.
+* **Low Voltage Switch:** four Copper Cable and one Rubber. It connects at its front and back edges.
+* **Lamp Socket and bulb:** place a **Simple Lamp Socket** or **Lamp Socket A**, then craft a **Small 48V Carbon** bulb at 15 W if you are short on rubber, or a **48V Carbon** bulb at 25 W using one piece of rubber. Both take glass panes, coal or charcoal, and Copper Cable.
 
-Every textbook gives you the water pipe, Kid, and then leaves out the three places where the analogy will get you killed—or at least leave you staring at a dead circuit in the dark:
+Set the battery down with both plugged faces reachable, then place the switch, the socket, and the Ground Cable nearby.
 
-1. **A wire does not start "empty."** When you lay a new garden hose, you have to wait for water from the tap to fill the hose before it squirts out the far end. A copper wire is *already packed full* of movable charge from the day it is mined, like a pipe that comes from the factory pre-filled with water from end to end. The instant the generator pushes at one end, the whole column shifts at once.
-2. **Current is NEVER "used up."** If you pump four amps of current *into* a light bulb, **four amps of current come back out the other side**. The bulb does not eat the water! What gets "used up" across the bulb is the **pressure (Voltage)**. The charge goes into the bulb at 48 V, spends its pressure pushing through the hot tungsten filament, and comes out the back side at **0 V**.
-3. **You cannot spill electricity on the floor; it demands a return path.** If you cut a garden hose in half, water pours onto your boots. If you cut an electrical wire, the flow stops dead everywhere in the pipe. Because charge cannot pile up in mid-air, **every circuit must be a complete loop** from the source, through the load, and back to zero.
+Right-click the Lamp Socket before you wire anything. Fresh sockets default to wireless Lamp Supply mode. Click the button reading **Powered by Lamp Supply** so it changes to **Powered by cable**, then put your bulb inside. Try to attach wire beforehand and the kit refuses, telling you to *switch it to Cable in its screen first*.
 
-And how do we give our circuits a "back to zero" return path without laying two parallel copper cables everywhere in the workshop? We use the earth under our feet.
+Blocks never connect merely by sitting next to each other; you always run cable. Hold your **Low Voltage Cable Kit** and right-click the starting face — or the floor right next to a terminal, which snaps to it — to start at the foot of that face. Click floor or wall faces along the path to turn corners; the action bar counts each **Waypoint**. Click the destination device to finish at its nearest edge or pin. Sneak and right-click pulls back a waypoint or cancels the route. A route drops after a minute idle or if you switch items in your hand. If the kit runs short, it tells you how many blocks the route needs; if you try to finish where you started, it tells you so.
 
-> **Picture to come:** Simple single-lamp circuit on a stone wall. A power source connects via a Low Voltage Cable through a Low Voltage Switch to a Lamp Socket. A three-pronged Ground Cable block is planted at the base of the circuit to complete the return path.
+Lay three runs:
 
-Craft a **[Ground Cable](../reference/electricity.md#circuit-protection)** (five bare copper cables in the bench) and connect it to the negative reference side of your line. The Ground Cable stakes your circuit to the planet at an ideal **0 V** (behind a tiny LV resistance), acting as the universal return reservoir so you only have to run one live wire out to your machines. Forget the Ground Cable, and your circuit is a dead-end street—voltages will float wildly and nothing will work right.
+1. Battery **+** face to one edge of the Low Voltage Switch.
+2. The switch's opposite edge to the Lamp Socket.
+3. Battery **−** face to the Ground Cable pin.
 
-## 3. Series vs. Parallel (How to Wire a Room)
+> **Picture to come:** Single-lamp wall build. A Single-use Battery feeds a brown Low Voltage run from its + plug through a Low Voltage Switch to a Lamp Socket, while a second run ties its − plug down to a Ground Cable on the floor.
 
-Suppose you have two 48 V lamps:
+Flip the switch. The bulb returns internally to 0 V, so the loop closes only when **−** is tied to ground. Forget the Ground Cable and the bulb stays dark. Starve a lamp of voltage and it stays dark too. Swap + and − and the reversed pressure burns whatever you wired.
 
-* If you wire them **in Series** (one after another in a single chain, so the current goes through Lamp A and then has to go through Lamp B to get to ground), they have to *share* the 48 V pressure. Each lamp only sees **24 V** across it. Since a resistive machine's power drops with the *square* of the voltage (`P = U² / R`), at half voltage each lamp only gets **one quarter** of its rated wattage! They will barely glow.
-* So we wire almost everything **in Parallel**: run one main 48 V trunk line down the wall, and branch each machine off that trunk so every single machine sees the full **48 V** pressure between the trunk and Ground. In parallel, the voltages stay at 48 V, and the **currents add up** along the trunk line.
+## 1. Pressure and Flow
 
-## 4. Why Cables Burn (I²R) and Why High Voltage Exists
+Everything in this workshop runs on **DC**, Direct Current. Municipal grids slosh back and forth fifty times a second; DC pushes steadily in one direction, like water in a millrace.
 
-Here is the catch with adding up currents on a trunk line.
+Picture water in a closed loop of hose with a rotary pump in the middle:
 
-A **Low Voltage Cable** is rated for **48 V** and about **21 A** of current (`48 V × 20.8 A = 1,000 W`, or **1 kW**).
-Why does a 48 V cable care how many amps are flowing through it? Because of friction. As current (`I`) squeezes through the resistance (`R`) of the copper, it generates waste heat equal to:
+* **Voltage**, `U` in Volts `V`, is **water pressure**. Close the nozzle and nothing moves, yet pressure still pushes against the hose. This starter bench runs at **48 V**.
+* **Current**, `I` in Amperes or Amps `A`, is **flow rate** — gallons per second rushing through the pipe. Open the switch and voltage stays at 48 V while current drops to **0 A**.
+* **Resistance**, `R` in Ohms `Ω`, is a **pinch in the pipe**. Every lamp, motor, and heater is a controlled constriction that makes current do work. Copper cable has friction too: about **0.023 Ω per block** for brown [Low Voltage cable](../reference/electricity.md#voltage-tiers-and-cables).
+* **Power**, `P` in Watts `W`, is **how fast work happens right now**:
 
-`Heat Lost in the Wire = I² × R`
+  `P = U × I`
 
-Notice that little **2** on the current, Kid. It is the tyrant of electrical engineering. **Double the current, and you get FOUR TIMES the heat in the cable.**
+  A **48V Macerator** needs **200 W** to crush iron ore. At **48 V**, it draws about **4.2 A**: `48 V × 4.2 A ≈ 200 W`.
 
-At its nominal **21 A**, an LV cable warms up by about 90 degrees over the room air (sitting around 110 °C in a 20 °C room). Push it just twenty percent harder—to **25 A** (`1.2 × I_nominal`)—and its steady temperature hits **150 °C**. After about half a minute at that load, the rubber insulation bursts into flame, sets any nearby wooden walls on fire, and the cable burns out!
+## 2. Where the Water Analogy Lies
 
-And even before it catches fire, long LV runs suffer from **voltage drop** (`U_drop = I × R`). Run 21 A down a 40-block LV cable (`40 × 0.023 Ω ≈ 0.92 Ω`), and you lose about **19 V** just fighting the wire! Your 48 V macerator at the far end only sees **29 V**, and runs like it's wading through treacle.
+Every textbook hands you the garden hose and leaves out the three places it will fool you:
 
-How do we send more power—or send it across the valley to a distant Safeguard Tower—without melting the copper or losing half our voltage? **We step up the Voltage.**
+1. **A wire never starts empty.** You do not wait for electricity to fill a new cable from the battery to the bulb. Copper comes out of the ground packed full of movable charge, like a pipe delivered pre-filled from end to end. Push at one end and the whole column shifts at once.
+2. **Current is never used up.** Push half an amp into a carbon bulb and half an amp leaves the far side. What drops across the bulb is **pressure**. Charge enters at 48 V, spends its pressure heating the carbon filament, and exits at **0 V**.
+3. **You cannot spill electricity on the floor.** Cut a hose and your boots get soaked. Cut a wire and flow stops dead everywhere, because charge cannot pile up in mid-air. Every circuit must form a closed loop back to zero.
 
-Suppose you want to move **2,000 W (2 kW)** of power:
+That is why you staked the battery's minus side to a **[Ground Cable](../reference/electricity.md#circuit-protection)**. It pins that net to the earth at **0 V** through a tiny resistance, turning the ground beneath us into a shared return so you only need one live wire running out to each load.
 
-* At **48 V** (Low Voltage), 2,000 W requires about **42 A** of current. That will fry an LV cable in seconds.
-* Step the pressure up to **230 V** (Medium Voltage, MV) using a **DC-DC Converter**. Now how much current does 2,000 W take?
+## 3. Series vs. Parallel
 
-  `2,000 W ÷ 230 V ≈ 8.7 A`
-* Step it up to **400 V** (High Voltage, HV), and 2,000 W only takes **5 A**!
-* Step it up to **11,000 V** (Very High Voltage, VHV), and 2,000 W is a mere **0.18 A**—a trickle of current that loses almost nothing over hundreds of paces!
+Suppose you hang two 48 V lamps:
 
-Of course, higher voltage needs thicker rubber insulation so the pressure doesn't punch right through the jacket. Put 230 V onto a 48 V cable (or a 48 V machine) and you violate the **[1.3× Overvoltage Rule](../reference/electricity.md#voltage-tiers-and-cables)**: anything pushed past **130% of its rated voltage** (62.4 V on a 48 V device) suffers electrical breakdown and burns out within seconds.
+* Wire them **in Series**, one after another in a single chain, and they have to split the 48 V pressure down the middle. Each lamp sees **24 V**. Because a resistive load's power falls with the square of voltage, `P = U² / R`, half voltage leaves each bulb with **one quarter** of its rated wattage. They barely glow.
+* Wire them **in Parallel** instead: run one 48 V trunk down the wall and branch each device off it. Every load sees the full **48 V** between the trunk and Ground, and their **currents add up** along the trunk.
 
-## 5. Power vs. Energy (Why Batteries Are Water Towers)
+## 4. Why Cables Burn and Why High Voltage Exists
 
-One last distinction before my lamp oil runs out: don't confuse **Power (Watts)** with **Energy (Joules)**.
+Adding currents on a trunk has a hard ceiling. Low Voltage cable is rated for **48 V** and **20.8 A**, roughly **1 kW**. As current `I` pushes through the cable's resistance `R`, it wastes power as heat:
 
-* **Power (Watts, W)** is how fast you are spending electricity *right now* (like miles per hour, or gallons per minute).
-* **Energy (Joules, J, or kilojoules, kJ)** is the *total amount* of electricity stored in the tank (like total miles travelled, or gallons in a water tower). One **Watt** is simply **one Joule per second** (`1 W = 1 J/s`).
+`Heat = I² × R`
 
-A **Cost Oriented Battery** holds **60 kJ** (60,000 Joules) of energy, and its standard power rating is **250 W** (250 Joules per second). Divide 60,000 J by 250 J/s, and you see why every battery in the catalog has a standard discharge time of **240 seconds (4 minutes)** at its rated load. Run a single 20 W light bulb off that same 60 kJ battery, and it will burn for fifty minutes (`60,000 ÷ 20 = 3,000 s`).
+Mind that squared `I`, Kid. **Double the current and you get four times the heat.**
 
-Tomorrow I’ll craft a **[MultiMeter](../reference/electricity.md#circuit-protection)**—though annoyance of annoyances, the **Electrical Probe Chip** inside a MultiMeter wants a length of bare **Copper Cable**, like nearly everything else on the Ministry's parts list. One spool of wire for every recipe; insulation only goes on what I actually lay. For once, somebody in an office was thinking.
+At **21 A** in a 20 °C room, LV cable warms to about **110 °C**. Push it to **25 A** and it climbs past **150 °C**; leave it there and the rubber bursts into flame, ignites nearby wood, and kills the run — sooner still in a hot desert or cavern. To mend a burnt run, right-click the charred wire with a matching cable kit and it draws that run's full length; look at the wire and your readout reminds you: *Repair with: a matching cable kit*.
+
+Even below fire temperature, long runs lose pressure to **voltage drop**: `U_drop = I × R`. Push a full **21 A** trunk down 40 blocks of LV cable, about **0.92 Ω** of copper, and you drop **19 V** just fighting the wire. A 48V Macerator tapped at the far end sees only **29 V** and crawls.
+
+To move serious power — or feed a Safeguard Tower across the valley — we **step up the voltage** with a **DC-DC Converter**. Take **2,000 W**:
+
+* At **48 V**, Low Voltage, 2,000 W takes **42 A** and melts LV wire in seconds.
+* At **230 V**, Medium Voltage, it takes **8.7 A**.
+* At **400 V**, High Voltage, it takes **5 A**.
+* At **11,000 V**, Very High Voltage, it drops to **0.18 A** — a trickle that crosses a moor barely warm.
+
+Higher pressure demands thicker insulation. Put 230 V onto a 48 V cable or machine and you break the **[1.3× Overvoltage Rule](../reference/electricity.md#voltage-tiers-and-cables)**: past **62.4 V**, 48 V gear punches through its jacket and burns within seconds.
+
+## 5. Power vs. Energy
+
+One last split before I turn in: do not mix up **Power** with **Energy**.
+
+* **Power**, in **Watts**, is how fast you spend electricity right now. One Watt is one Joule per second: `1 W = 1 J/s`.
+* **Energy**, in **Joules** or **kilojoules**, is the total sitting in the tank.
+
+That **Single-use Battery** on the wall holds **120 kJ** and carries a **500 W** rating. Pull all 500 W and it empties in **240 seconds**, four minutes flat: `120,000 J ÷ 500 W = 240 s`. Feed a single **25 W** carbon bulb instead and that same tank lights the shed for **eighty minutes**; on the **15 W** bulb, better than **two hours**.
+
+Tomorrow I will put together a **[MultiMeter](../reference/electricity.md#circuit-protection)** — six Rubber around a glass pane, redstone, and an **Electrical Probe Chip** crafted from four redstone around one Copper Cable. Right-click any cable or machine with it to read volts and amps straight off the line. Until then, look at a block to read its first three lines on screen, and sneak if you want the rest. One standard spool of bare Copper Cable runs through every single Ministry blueprint on this bench. For once, somebody at the Ministry earned their tea.
 
 *My tidied-up notes for this chapter: [Electrical Fundamentals, Cables and Protection](../reference/electricity.md), starting with [the four equations you actually need](../reference/electricity.md#the-four-equations).*
 
