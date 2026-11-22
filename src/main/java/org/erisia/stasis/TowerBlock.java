@@ -41,6 +41,13 @@ public class TowerBlock extends Block implements EntityBlock {
         registerDefaultState(stateDefinition.any().setValue(CELL, LOOSE).setValue(GLOW, DARK));
     }
 
+    /** Light stops at the core as it did before the modelled core (#180): it is noOcclusion (its body is inset behind the
+     *  rungs, so it must not hide neighbours' faces), which alone would let light through with 1 level lost. */
+    @Override
+    protected int getLightDampening(BlockState state) {
+        return 15;
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(CELL, GLOW);

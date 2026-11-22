@@ -25,7 +25,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. For the generator behi
   - Model: `script/gen_tower_core.py` writes the models (`stasis_tower` loose; `stasis_tower_lower` and `_upper`, each
     also `_dark` and `_amber`, picked by `cell` and `glow` in the blockstate), the side pictures and material textures;
     `--preview DIR` renders PNGs of the variants without a client. The block is `noOcclusion` (the body is 2 px in
-    from the cube's faces behind the rungs).
+    from the cube's faces behind the rungs); `getLightDampening` returns 15, so light still stops at it as before.
 - `TowerBlockEntity.java` (≈950 lines): the tower. It holds:
   - the power store, field lifecycle and state machine
   - safety and retreat, the console, feeding, EA signals, bolts, the remnant
@@ -35,8 +35,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. For the generator behi
 - `TowerPoleBlock.java` + `PoleItem.java`: scaffolding-like survey poles. Blockstate `PART`:
   - `SURVEY`: a plain pole
   - `LADDER`: the mast up to the ladder top (the drawn pole's socket, `TowerStructure.ladderTop`); outline = the box
-    ladder model
-    . It is a ladder, not scaffolding (#477): sneaking holds your height, without input you slide down (no deck between
+    ladder model. It is a ladder, not scaffolding (#477): sneaking holds your height, without input you slide down (no deck between
     its poles; the top pole keeps one), and a player wholly inside it is kept in by a cage (`TowerPoleBlock.cage`: thin
     walls for that player only) until the mast's top deck (feet above its top pole), a floor beside the ladder (solid
     top, pole or core beside and below the feet) or the foot on the core's top. The hidden mast poles above the ladder

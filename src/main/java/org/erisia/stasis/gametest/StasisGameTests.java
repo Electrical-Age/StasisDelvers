@@ -1236,6 +1236,8 @@ public final class StasisGameTests {
                     (heldY[0] - ground) + " -> " + (heldY[1] - ground));
                 c.check("without sneak the player slides down slowly, still on the rungs, building no fall", slidY[1] < slidY[0] - 0.2
                     && slidY[1] > slidY[0] - 6 * 0.16 && fall[0] < 0.2f && gripped[1], (slidY[0] - ground) + " -> " + (slidY[1] - ground) + " fall " + fall[0]);
+                c.check("the modelled core still stops light (noOcclusion alone let it through)", h.getBlockState(base).getLightDampening() == 15
+                    && h.getBlockState(base.above()).getLightDampening() == 15, String.valueOf(h.getBlockState(base).getLightDampening()));
                 c.check("a plain 2-high pillar is not climbed", control.getY() < ground + 0.01 && !control.onClimbable(), "y " + (control.getY() - ground));
                 h.setBlock(base.above(), Blocks.AIR);   // the core falls apart: a loose block is left
                 c.check("a loose core block gives no hold", org.erisia.stasis.TowerBlock.handhold(holder) == null
