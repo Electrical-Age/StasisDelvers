@@ -1041,8 +1041,8 @@ public class TowerBlockEntity extends BlockEntity {
             case WAITING, BUILDING -> "Building the tower...";
             // (the draw and the ladder first, the booms' longer text last: the console shows three lines of this, and the
             // draw at the end was cut off behind the booms' text; AdventurAgent's client look 2026-11-22)
-            case OK -> "Tower: " + (s.layout == null ? "" : "mast " + s.layout.H() + " poles, ") + "draw " + drawText() + "."
-                + (s.ladderTop > 0 ? " Ladder to y+" + s.ladderTop + "." : "")
+            case OK -> "Tower: " + (s.layout == null ? "" : "mast " + s.layout.H() + " poles, ") + "draw " + drawText()
+                + (s.ladderTop > 0 ? ", ladder to y+" + s.ladderTop : "") + "."
                 + (s.layout == null ? "" : " " + TowerBooms.text(s.layout, StasisConfig.towerBoomStretch));
             case INVALID -> "Tower layout not allowed: " + s.message;
             case REFUSED -> "Tower refused: " + s.message;
