@@ -53,10 +53,11 @@ Tidied-up bench notes. When a line is already whistling, leave the diary shut an
 ## First power, batteries and early wiring
 
 * **Single-use Battery:** First power source. Craft from 3 coal or charcoal, 3 copper ingots, and 3 coal or charcoal. Delivers **48 V**, rated **500 W**, holds **120 kJ** — 240 s at 500 W. Placed full and cannot be recharged; pushing current back into it heats it until it burns. Its `+` and `−` terminals sit at the bottom edge of opposite side faces. Tie its `−` terminal to a **Ground Cable**.
-* **Rechargeable batteries:** Runtime at rated load is not fixed at 240 s across all types.
-  * **Cost Oriented:** 60 kJ, 250 W — 240 s at rated load. Takes lead, so it comes later.
-  * **Capacity Oriented:** 8× the stored energy.
-  * **Current Oriented:** 1/6 the stored energy, built for heavy short bursts.
+* **Rechargeable batteries:** all are made from a Cost Oriented battery, and runtime at rated load differs by type.
+  * **Cost Oriented:** 48 V, 60 kJ, 250 W — 240 s at rated load. Takes lead, so it comes later.
+  * **Capacity Oriented:** 12 V, 240 kJ, 125 W — 32 min at rated load.
+  * **Current Oriented:** 48 V, 40 kJ, 1000 W — 40 s at rated load, for heavy short bursts.
+  * **Voltage Oriented:** 230 V, 60 kJ, 250 W. **Life Oriented:** as Cost Oriented, but wears 8× slower.
 * **Low Voltage Switch:** 4 Copper Cable + 1 Rubber. Connects at its front and back edges.
 * **Lamp sockets and early bulbs:** Simple Lamp Socket and Lamp Socket A place in wireless `Powered by Lamp Supply` mode. Right-click and switch the button to `Powered by cable` before wiring, or a cable kit tells you `switch it to Cable in its screen first`. Early 48 V bulbs are **Small 48V Carbon** at 15 W with no rubber (four per craft), and **48V Carbon** at 25 W with 1 rubber. Bulbs return internally to 0 V, so the circuit only closes through the battery's grounded minus. A lamp at too low a voltage stays dark.
 * **Rubber and resin:** A **Tree Resin Collector** costs 5 planks and works on any trunk with at least 4 leaves within 2 blocks. Yield is 0.75 resin per hour per trunk log, or 2.25 on Rubber Fig, split among collectors on the same face. On a 5-log oak, the 2-resin pot fills in ~32 min; anything past 2 is lost, and collection stops while the chunk is unloaded. Smelt **Tree Resin → Raw Rubber → Rubber** in a furnace. There is no vulcanised rubber at this stage.
