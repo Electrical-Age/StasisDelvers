@@ -150,7 +150,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
 
 ## Grip Gloves (todo #160, 2026-11-15; first slice)
 
-- `GripGlovesItem`, `Grip`. Worn in the Curios `hands` slot or held in the off hand (`Grip.gloves`). While a player
+- `GripGlovesItem`, `Grip`. Worn in the Curios `hands` slot or held in either hand; `Grip.gloves` takes the first pair with charge (off hand, main hand, Curios), else the first found. While a player
   with a working suit (`Suits.protectsWithoutDraw`) is the first passenger of an entity and the gloves have charge,
   that entity is not frozen: `Stasis.isFrozen` ends with `!Grip.holds(e)`. Only that entity. Its other passengers
   stay frozen and are carried; blocks and water stay stopped. Flying mounts are not refused (Baughn).
@@ -163,6 +163,6 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
 - A pair in the main inventory is not a battery for the suit (`Suits.carried` skips it).
 - Tests: `grip_mount_ticks_in_stopped_land`, `grip_passenger_stays_frozen`, `grip_runs_out`,
   `grip_gloves_top_up_from_the_belt`, `grip_thing_draws_20w`, `grip_draws_nothing_in_a_field`,
-  `grip_needs_a_suit_and_a_rider`, `grip_weather_factor`. The mock player cannot steer, so "ticks" is shown by an unsaddled mount
+  `grip_needs_a_suit_and_a_rider`, `grip_weather_factor`, `grip_first_charged_pair`. The mock player cannot steer, so "ticks" is shown by an unsaddled mount
   falling. Steering, boats on stopped water and the Curios slot are untested: they need a client.
 - Not built yet: config values, the gauge/countdown, glove art (the icon is the bound pendant's), sounds, a final recipe.

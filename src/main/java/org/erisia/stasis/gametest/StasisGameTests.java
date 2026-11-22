@@ -4494,6 +4494,31 @@ public final class StasisGameTests {
                 remove(h, p);
             };
         }, false, true));
+        // the first charged pair counts (AdventurAgent 2026-11-22: an empty pair in the off hand stopped the mount while
+        // full pairs were worn in Curios): an empty off-hand pair and a charged main-hand pair hold the mount, and the
+        // charged pair pays. (No Curios on the test server: its slots take the same rule, after the hands.)
+        CASES.put("grip_first_charged_pair", new Spec(60, (h, c) -> {
+            ServerPlayer p = survivalPlayer(h, new Vec3(4.5, 1.0, 4.5), true);
+            wear(p, true, org.erisia.stasis.StasisRegistry.DELVER_HELMET.get(), org.erisia.stasis.StasisRegistry.DELVER_CHEST.get(),
+                org.erisia.stasis.StasisRegistry.DELVER_LEGS.get(), org.erisia.stasis.StasisRegistry.DELVER_BOOTS.get());
+            var gloves = org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get();
+            ItemStack empty = new ItemStack(gloves), full = new ItemStack(gloves);
+            gloves.setEnergy(full, 2400);
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, empty);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, full);
+            var pig = h.spawn(EntityTypes.PIG, new Vec3(4.5, 4.0, 4.5));
+            p.startRiding(pig, true, false);
+            var fr = org.erisia.stasis.StasisRegistry.FROZEN.get();
+            double y0 = pig.getY();
+            return () -> {
+                c.check("the charged pair in the main hand holds the mount past the empty one in the off hand",
+                    !pig.getData(fr) && y0 - pig.getY() > 1, String.format("frozen %s, fell %.2f", pig.getData(fr), y0 - pig.getY()));
+                c.check("and pays for it", gloves.getEnergy(p.getMainHandItem()) < 2400 && gloves.getEnergy(p.getOffhandItem()) == 0,
+                    String.format("main %.0f J, off %.0f J", gloves.getEnergy(p.getMainHandItem()), gloves.getEnergy(p.getOffhandItem())));
+                pig.discard();
+                remove(h, p);
+            };
+        }, false, true));
         // the battery belt is the real supply: empty gloves fill from a worn belt's battery, and a mount then runs
         CASES.put("grip_gloves_top_up_from_the_belt", new Spec(60, (h, c) -> {
             ServerPlayer p = survivalPlayer(h, new Vec3(4.5, 1.0, 4.5), true);
@@ -4511,7 +4536,7 @@ public final class StasisGameTests {
             // a second, charged pair carried in the inventory must not be drained into the suit or the worn pair
             ItemStack spare = new ItemStack(org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get());
             org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(spare, 1000);
-            p.getInventory().add(spare);
+            p.getInventory().setItem(9, spare);   // (in the bag, not the hand: a held pair is worn, Grip.gloves)
             var pig = h.spawn(EntityTypes.PIG, new Vec3(4.5, 1.0, 4.5));
             p.startRiding(pig, true, false);
             return () -> {

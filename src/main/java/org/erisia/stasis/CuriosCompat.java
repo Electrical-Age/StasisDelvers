@@ -24,10 +24,10 @@ public final class CuriosCompat {
         return Impl.pendant(p);
     }
 
-    /** Grip Gloves worn in a Curios slot (hands), or EMPTY. */
-    static ItemStack gloves(ServerPlayer p) {
+    /** The first Grip Gloves worn in a Curios slot (hands) that pass the test, or EMPTY. */
+    static ItemStack gloves(ServerPlayer p, java.util.function.Predicate<ItemStack> test) {
         if (!LOADED) return ItemStack.EMPTY;
-        return Impl.gloves(p);
+        return Impl.gloves(p, test);
     }
 
     /** A chronal anchor worn in a Curios slot (charm). */
@@ -85,9 +85,9 @@ public final class CuriosCompat {
                 .map(top.theillusivec4.curios.api.SlotResult::stack).orElse(ItemStack.EMPTY);
         }
 
-        static ItemStack gloves(ServerPlayer p) {
+        static ItemStack gloves(ServerPlayer p, java.util.function.Predicate<ItemStack> test) {
             return top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(p)
-                .flatMap(h -> h.findFirstCurio(s -> s.getItem() instanceof GripGlovesItem))
+                .flatMap(h -> h.findFirstCurio(s -> s.getItem() instanceof GripGlovesItem && test.test(s)))
                 .map(top.theillusivec4.curios.api.SlotResult::stack).orElse(ItemStack.EMPTY);
         }
 

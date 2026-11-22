@@ -5,7 +5,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Grip Gloves (todo #160; Baughn 2026-11-15): worn in the Curios hands slot or held in the off hand, they keep the one
+ * Grip Gloves (todo #160; Baughn 2026-11-15): worn in the Curios hands slot or held in either hand, they keep the one
  * thing a suited player rides ticking in stopped land (Grip). Their own store is small ("its own charge, which isn't
  * large"): STORE_J runs a boat, cart or bike 2 min and a living mount 1 min. The real supply is the battery belt:
  * Grip.tick tops the gloves up from carried batteries once a second, after the suit. Made empty.

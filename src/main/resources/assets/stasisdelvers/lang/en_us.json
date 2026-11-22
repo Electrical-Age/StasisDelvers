@@ -129,7 +129,7 @@
   "item.stasisdelvers.rift_pendant": "Rift Pendant",
   "item.stasisdelvers.charged_rift_pendant": "Charged Rift Pendant",
   "item.stasisdelvers.grip_gloves": "Grip Gloves",
-  "item.stasisdelvers.grip_gloves.tooltip": "Worn on the hands or held in the off hand: what you ride keeps moving in stopped land. Needs a working suit.",
+  "item.stasisdelvers.grip_gloves.tooltip": "Worn on the hands or held: what you ride keeps moving in stopped land. Needs a working suit.",
   "item.stasisdelvers.grip_gloves.tooltip2": "A small store of its own, topped up from carried batteries and the battery belt.",
   "item.stasisdelvers.bound_rift_pendant": "Bound Rift Pendant",
   "item.stasisdelvers.bound_rift_pendant.tooltip": "Recharges in an EA battery charger. About 20% less efficient than a Delver suit.",

@@ -13,11 +13,21 @@ import net.minecraft.world.item.ItemStack;
 public final class Grip {
     private Grip() {}
 
-    /** The player's gloves: the off hand, else the Curios hands slot; EMPTY if none. */
+    /**
+     * The player's gloves: the first pair with charge, in the off hand, the main hand or the Curios hands slots; else the
+     * first pair found (to be topped up); EMPTY if none. (AdventurAgent 2026-11-22: an empty pair in the off hand stopped
+     * the mount while full pairs were worn in Curios; the first pair found was the one asked.)
+     */
     static ItemStack gloves(ServerPlayer p) {
-        ItemStack off = p.getOffhandItem();
-        if (off.getItem() instanceof GripGlovesItem) return off;
-        return CuriosCompat.gloves(p);
+        ItemStack first = ItemStack.EMPTY;
+        for (ItemStack s : new ItemStack[]{p.getOffhandItem(), p.getMainHandItem()}) {
+            if (!(s.getItem() instanceof GripGlovesItem g)) continue;
+            if (g.getEnergy(s) > 0) return s;
+            if (first.isEmpty()) first = s;
+        }
+        ItemStack worn = CuriosCompat.gloves(p, s -> ((GripGlovesItem) s.getItem()).getEnergy(s) > 0);
+        if (!worn.isEmpty()) return worn;
+        return first.isEmpty() ? CuriosCompat.gloves(p, s -> true) : first;
     }
 
     /** Is this entity held running by its rider's gloves? (Stasis.isFrozen: asked only once the entity would be frozen.) */
