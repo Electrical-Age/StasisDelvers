@@ -92,6 +92,6 @@ Tonight, for the first time since the lower valley froze, the yard stayed quiet.
 
 ---
 
-Previous: [First Light: Bleeding the Trees](01-first-light.md) · Next: [The Signal Processor: A Handful of Chips](07-signal-processor.md)
+Previous: [First Light: Bleeding the Trees](01-first-light.md) · Next: [Keeping It: The Bank in the Cellar](05-batteries.md)
 
 [Back to the contents](../index.md)

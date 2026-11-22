@@ -53,7 +53,7 @@ Tidied-up bench notes. When a line is already whistling, leave the diary shut an
 ## First power, batteries and early wiring
 
 * **Single-use Battery:** First power source. Craft from 3 coal or charcoal, 3 copper ingots, and 3 coal or charcoal. Delivers **48 V**, rated **500 W**, holds **120 kJ** — 240 s at 500 W. Placed full and cannot be recharged; pushing current back into it heats it until it burns. Its `+` and `−` terminals sit at the bottom edge of opposite side faces. Tie its `−` terminal to a **Ground Cable**.
-* **Rechargeable batteries:** all are made from a Cost Oriented battery, and runtime at rated load differs by type.
+* **Rechargeable batteries:** all are made from a Cost Oriented battery, and runtime at rated load differs by type. Charging, wear and banks: [Batteries](batteries.md).
   * **Cost Oriented:** 48 V, 60 kJ, 250 W — 240 s at rated load. Takes lead, so it comes later.
   * **Capacity Oriented:** 12 V, 240 kJ, 125 W — 32 min at rated load.
   * **Current Oriented:** 48 V, 40 kJ, 1000 W — 40 s at rated load, for heavy short bursts.

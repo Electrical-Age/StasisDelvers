@@ -99,6 +99,6 @@ I copied the full specification into the back of the ledger so neither of us has
 
 ---
 
-Previous: [Fire and the Kettle: A Kettle with a Dynamo](02-fire-and-kettle.md) · Next: [The Real Steam Plant: The Day the Valve Sang](09-steam-plant.md)
+Previous: [Keeping It: The Bank in the Cellar](05-batteries.md) · Next: [The Real Steam Plant: The Day the Valve Sang](09-steam-plant.md)
 
 [Back to the contents](../index.md)

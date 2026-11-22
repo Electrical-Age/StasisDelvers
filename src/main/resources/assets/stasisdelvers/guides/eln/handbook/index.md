@@ -22,13 +22,15 @@ wherever a number or a rule comes up, and every Reference page links back to the
 1. [The Workbench Ledger](diary/00-front-matter.md)
 2. [First Light: Bleeding the Trees](diary/01-first-light.md)
 3. [Fire and the Kettle: A Kettle with a Dynamo](diary/02-fire-and-kettle.md)
-4. [The Signal Processor: A Handful of Chips](diary/07-signal-processor.md)
-5. [The Real Steam Plant: The Day the Valve Sang](diary/09-steam-plant.md)
-6. [Peak Loads: The Desk That Eats a Plant](diary/12-peak-loads.md)
+4. [Keeping It: The Bank in the Cellar](diary/05-batteries.md)
+5. [The Signal Processor: A Handful of Chips](diary/07-signal-processor.md)
+6. [The Real Steam Plant: The Day the Valve Sang](diary/09-steam-plant.md)
+7. [Peak Loads: The Desk That Eats a Plant](diary/12-peak-loads.md)
 
 ## Reference
 
 * [Electrical Fundamentals, Cables and Protection](reference/electricity.md)
+* [Batteries](reference/batteries.md)
 * [Early Heat and the 48V Compact Steam Turbine](reference/early-heat.md)
 * [Boilers, Pressure, Condensers and the Regulator](reference/steam.md)
 * [The Signal Processor: Complete Manual](reference/signal-processor.md)
@@ -40,7 +42,6 @@ wherever a number or a rule comes up, and every Reference page links back to the
 
 * Cables, tiers and why things burn
 * The workshop: 48 V machines and ores
-* Keeping it: batteries and storage
 * Light
 * Sand to thought: silicon, chips, signals and logic (only the Signal Processor is written up so far)
 * Stepping up: 230 V and the DC-DC converter

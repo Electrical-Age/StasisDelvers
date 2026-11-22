@@ -11,6 +11,7 @@ Terse, clean numbers. When the alarm is whooping at two in the morning, don't re
 
 * [Electrical Fundamentals, Cables and Protection](reference/electricity.md): the four equations, cable tiers, fuses and breakers, meters.
 * [The Transformer (DC-DC)](reference/transformer.md): stepping voltages, the cores' volts per turn and window, windings by hand and by machine, worked windings for every step, a first step-up.
+* [Batteries](reference/batteries.md): the battery blocks, voltage by charge, float and absorption charging through a transformer, wear, heat, protection chips, chargers.
 * [Early Heat and the 48V Compact Steam Turbine](reference/early-heat.md): the Stone Heat Furnace, combustion chambers, the compact turbine, wind and water turbines, lamp sockets.
 * [Boilers, Pressure, Condensers and the Regulator](reference/steam.md): the boiling-point table, efficiency, the three-part control rule, pumps, pipes, condensers and safety valves.
 * [The Counterflow Heat Exchanger](reference/heat-exchanger.md): ports and flow directions, stacking, a feed-water heater, a cooler, what to expect and the common mistakes.
