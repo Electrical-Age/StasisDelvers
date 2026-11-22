@@ -17,7 +17,9 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. For the generator behi
     the 1/16 the server's floating check looks around a player, so holding still on the rungs is never "flying".
     A loose core block has no hold. Test: `tower_core_handholds`.
   - Blockstate `GLOW` (#180): what the slit behind the rungs shows. `DARK` 0 (the tower is off; loose blocks), `LIVE` 1
-    (running), `STRAINED` 2 (amber: `failing` over 0.5, down to 0.35 once amber; retreating; collapsing). The master sets
+    (running), `STRAINED` 2 (amber: `failing` over 0.5, down to 0.35 once amber; retreating; collapsing). The strain rises with the drain and as the store falls (0.25 + 0.75·(1 - share) at a full drain, smoothed over
+    2 s), so a tower cut off from power at a full store stays cyan and turns amber only once its store is down to about
+    two thirds: amber means the store is running low, not "no supply" (AdventurAgent's client look 2026-11-22, as designed). The master sets
     both cells once a second (`TowerBlockEntity.showState`, `UPDATE_CLIENTS` only). A core saved before it loads dark
     and is put right on the master's next tick. Test: `tower_core_slit_shows_state`.
   - Model: `script/gen_tower_core.py` writes the models (`stasis_tower` loose; `stasis_tower_lower` and `_upper`, each
@@ -82,7 +84,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. For the generator behi
   from EA's descriptor), whatever the size (Baughn 2026-10-25: it had too much store, and resizing clipped energy). FE = J·`FE_PER_J` (4/3).
 - `weatherFactor()` = 1 + w + 2·staticWeather.
 - `drawW(r)` = `drawAt(r)`·`weatherFactor()` (·`testDrawFactor`, 1 outside tests) is what the store is charged and what
-  every readout shows (the console's `draw_W`, the status line, the structure line's "Draw:" at the target radius). The
+  every readout shows (the console's `draw_W`, the status line, the structure line's "draw" at the target radius, put before the booms' text so the console's three lines keep it). The
   store takes whole FE per tick and carries the rest (`feOwed`, memory only), so it pays the draw exactly. Before
   (review of 2026-11-09) the status line showed `drawFor` without the over-extension penalty or acceleration, and the
   store rounded each tick up, up to 15 W more than any readout said.

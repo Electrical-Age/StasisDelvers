@@ -1039,8 +1039,11 @@ public class TowerBlockEntity extends BlockEntity {
             case NONE -> "No mast yet: stack Stasis Tower Poles on the core's top (each widens the field); poles off the mast "
                 + "make booms. Feed power into any face.";
             case WAITING, BUILDING -> "Building the tower...";
-            case OK -> "Tower: " + (s.layout == null ? "" : "mast " + s.layout.H() + " poles. " + TowerBooms.text(s.layout, StasisConfig.towerBoomStretch))
-                + (s.ladderTop > 0 ? " Ladder to y+" + s.ladderTop + "." : "") + " Draw: " + drawText() + ".";
+            // (the draw and the ladder first, the booms' longer text last: the console shows three lines of this, and the
+            // draw at the end was cut off behind the booms' text; AdventurAgent's client look 2026-11-22)
+            case OK -> "Tower: " + (s.layout == null ? "" : "mast " + s.layout.H() + " poles, ") + "draw " + drawText() + "."
+                + (s.ladderTop > 0 ? " Ladder to y+" + s.ladderTop + "." : "")
+                + (s.layout == null ? "" : " " + TowerBooms.text(s.layout, StasisConfig.towerBoomStretch));
             case INVALID -> "Tower layout not allowed: " + s.message;
             case REFUSED -> "Tower refused: " + s.message;
             case FAILED -> "Tower could not be built (see the server log).";
