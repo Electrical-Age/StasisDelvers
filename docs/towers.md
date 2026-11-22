@@ -72,6 +72,14 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. For the generator behi
     draw times weather is at most 0.9·input), or `minRadius()` as a last ditch when the store is under 15%.
   - The retreat ends when the store is at least 80% full.
   - `override` (the console's OVERRIDE) turns the safety off.
+- Lightning while running (each tick, random; all are visual `Bolt`s):
+  - Starvation (`starveBoltChance(drain, share)`): 0.002·drain² by the averaged drain (0..1; none at 0.1 or under), scaled
+    by how far the store is down: none above 98%, the full chance from 90% (Baughn 2026-11-15: no lightning at ~99.9%; a
+    full store fed in packets reads as a drain between them). About every 25 s at a full drain. These cut the sound (`hush`).
+  - Weather: 0.003·weather (a deep crossing the field), hushed.
+  - Overcharge (`overBoltChance(over)`, over = radius/design - 1): 0.025·over/0.25, none within 1%; about every 2 s at
+    +25%, 8 s at +6%. Outward from the mast top (`boltOut`), and not hushed (Baughn 2026-11-15: only a failing shield
+    cuts the sound). A collapse's outward last bolt is hushed.
 
 ## Formulas
 - `radiusFor(segments)` = 16·√(segments + 1) (Baughn 2026-10-30; 16, 23, 32, 39, 48, 64 at 0, 1, 3, 5, 8, 15 poles; it was 8·(segments + 2)). `designRadius` uses it.
