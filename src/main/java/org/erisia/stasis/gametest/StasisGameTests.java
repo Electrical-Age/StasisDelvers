@@ -1521,14 +1521,15 @@ public final class StasisGameTests {
             });
             return () -> {
                 c.check("running", t.state() == org.erisia.stasis.TowerBlockEntity.State.RUNNING, t.state().name());
-                c.check("it stayed near full", low[0] > 0.98, String.format("lowest %.4f", low[0]));
-                c.check("the packets read as a drain between them (the reported case)", t.testMaxDrain > 0.1, String.format("drain %.3f", t.testMaxDrain));
+                c.check("it stayed near full", low[0] > org.erisia.stasis.TowerBlockEntity.STARVE_BOLT_FULL, String.format("lowest %.4f", low[0]));
+                c.check("the packets read as a drain between them (the reported case)", t.testMaxDrain > org.erisia.stasis.TowerBlockEntity.STARVE_BOLT_MIN_DRAIN, String.format("drain %.3f", t.testMaxDrain));
                 c.check("no chance of a starvation bolt near full", t.testMaxStarveChance == 0, "chance " + t.testMaxStarveChance);
                 c.check("and none thrown", t.testStarveBolts == 0, t.testStarveBolts + " bolts");
-                c.check("chance: none above 98%, some below 90% at a full drain, none at a small drain",
-                    org.erisia.stasis.TowerBlockEntity.starveBoltChance(1, 0.999) == 0 && org.erisia.stasis.TowerBlockEntity.starveBoltChance(1, 0.98) == 0
-                        && org.erisia.stasis.TowerBlockEntity.starveBoltChance(1, 0.5) == 0.002 && org.erisia.stasis.TowerBlockEntity.starveBoltChance(0.05, 0.5) == 0
-                        && org.erisia.stasis.TowerBlockEntity.starveBoltChance(1, 0.94) > 0);
+                double full = org.erisia.stasis.TowerBlockEntity.STARVE_BOLT_FULL, deep = org.erisia.stasis.TowerBlockEntity.STARVE_BOLT_DEEP;
+                c.check("chance: none above the full mark, all of it below the deep mark at a full drain, some between, none at a small drain",
+                    org.erisia.stasis.TowerBlockEntity.starveBoltChance(1, (1 + full) / 2) == 0 && org.erisia.stasis.TowerBlockEntity.starveBoltChance(1, full) == 0
+                        && org.erisia.stasis.TowerBlockEntity.starveBoltChance(1, deep / 2) == org.erisia.stasis.TowerBlockEntity.STARVE_BOLT_MAX && org.erisia.stasis.TowerBlockEntity.starveBoltChance(org.erisia.stasis.TowerBlockEntity.STARVE_BOLT_MIN_DRAIN / 2, deep / 2) == 0
+                        && org.erisia.stasis.TowerBlockEntity.starveBoltChance(1, (full + deep) / 2) > 0);
             };
         }, false, true));
         // ... while an under-powered tower (30% of its draw coming in, its store going down) still sparks
@@ -1550,7 +1551,9 @@ public final class StasisGameTests {
             return () -> {
                 c.check("running", t.state() == org.erisia.stasis.TowerBlockEntity.State.RUNNING, t.state().name());
                 c.check("draining hard", t.testMaxDrain > 0.5, String.format("drain %.3f", t.testMaxDrain));
-                c.check("it may throw lightning (the full chance at 70%)", t.testMaxStarveChance > 0.0005, "chance " + t.testMaxStarveChance);
+                // (at 70% the store is past the deep mark: the chance is the drain's share of the most, by drain squared)
+                c.check("it may throw lightning (the full chance at 70%)", t.testMaxStarveChance >= org.erisia.stasis.TowerBlockEntity.STARVE_BOLT_MAX * t.testMaxDrain * t.testMaxDrain - 1e-12
+                    && t.testMaxStarveChance > 0, "chance " + t.testMaxStarveChance + " drain " + t.testMaxDrain);
             };
         }, false, true));
         // Baughn 2026-11-15 (#494): an overcharged tower (radius set past the preferred range) lashes lightning
@@ -1572,23 +1575,29 @@ public final class StasisGameTests {
                     tx.commit();
                 }
             });
+            int[] from = {0};
             h.runAtTickTime(200, () -> {
                 r0[0] = t.radius();
                 t.testHushBolts = t.testLoudBolts = 0;
                 t.testMaxOverChance = 0;
+                from[0] = t.ticks;
             });
             return () -> {
                 double max = t.maxRadius();
                 c.check("running", t.state() == org.erisia.stasis.TowerBlockEntity.State.RUNNING, t.state().name());
                 c.check("at +25% the whole time", Math.abs(r0[0] - max) < 1e-9 && Math.abs(t.radius() - max) < 1e-9, r0[0] + " / " + t.radius() + " of " + max);
-                c.check("chance about one bolt per 2 s at +25%", Math.abs(t.testMaxOverChance - 0.025) < 1e-9, "chance " + t.testMaxOverChance);
-                // (mean 30 in 1200 ticks; the old rate, 0.1 a tick, gave about 120)
-                c.check("outward bolts at about one per 2 s", t.testLoudBolts >= 12 && t.testLoudBolts <= 60, t.testLoudBolts + " in 60 s");
+                c.check("chance about one bolt per 2 s at +25%", Math.abs(t.testMaxOverChance - org.erisia.stasis.TowerBlockEntity.OVER_BOLT_MAX) < 1e-12, "chance " + t.testMaxOverChance);
+                // the count is random (Poisson, mean ~30 over the ~1220 ticks counted): within 5 sigma of the mean, about one
+                // false failure in 1.7 million runs; the old rate (0.1 a tick, ~120) and no bolts at all are both far outside
+                int n = t.ticks - from[0];
+                double mean = org.erisia.stasis.TowerBlockEntity.OVER_BOLT_MAX * n, band = 5 * Math.sqrt(mean);
+                c.check("outward bolts at about one per 2 s", Math.abs(t.testLoudBolts - mean) <= band,
+                    String.format("%d in %d ticks (mean %.1f +- %.1f)", t.testLoudBolts, n, mean, band));
                 c.check("none of them cuts the sound", t.testHushBolts == 0, t.testHushBolts + " hushed bolts");
                 c.check("no strain (nothing for the anti-sound to dull)", t.failing() < 1e-3, "failing " + t.failing());
-                c.check("chance: none within 1%, about one per 8 s at +6%",
-                    org.erisia.stasis.TowerBlockEntity.overBoltChance(0.005) == 0 && org.erisia.stasis.TowerBlockEntity.overBoltChance(0) == 0
-                        && Math.abs(org.erisia.stasis.TowerBlockEntity.overBoltChance(0.06) - 0.006) < 1e-12);
+                c.check("chance: none within the minimum, in proportion past it (about one per 8 s at +6%)",
+                    org.erisia.stasis.TowerBlockEntity.overBoltChance(org.erisia.stasis.TowerBlockEntity.OVER_BOLT_MIN / 2) == 0 && org.erisia.stasis.TowerBlockEntity.overBoltChance(0) == 0
+                        && Math.abs(org.erisia.stasis.TowerBlockEntity.overBoltChance(0.06) - org.erisia.stasis.TowerBlockEntity.OVER_BOLT_MAX * 0.06 / (org.erisia.stasis.TowerBlockEntity.MAX_EXPAND - 1)) < 1e-12);
             };
         }, false, true));
         // ... while a failing shield's lightning (here a collapse's bolts and its last three) does cut the sound

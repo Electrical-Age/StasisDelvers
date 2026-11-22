@@ -220,7 +220,8 @@ public class TowerBlockEntity extends BlockEntity {
         return designRadius() * MAX_EXPAND;
     }
 
-    static final double MAX_EXPAND = 1.25, STEP = 2;
+    public static final double MAX_EXPAND = 1.25;
+    static final double STEP = 2;
 
     /** The console's (or the signal port's) target; NaN: the preferred range. */
     double targetRadius = Double.NaN;
@@ -695,12 +696,15 @@ public class TowerBlockEntity extends BlockEntity {
      * store has room and is never credited for what it offered while full; the charge level is what says it's failing.
      */
     public static double starveBoltChance(double drain, double share) {
-        if (drain <= 0.1) return 0;
+        if (drain <= STARVE_BOLT_MIN_DRAIN) return 0;
         double depth = Math.max(0, Math.min(1, (STARVE_BOLT_FULL - share) / (STARVE_BOLT_FULL - STARVE_BOLT_DEEP)));
-        return 0.002 * drain * drain * depth;
+        return STARVE_BOLT_MAX * drain * drain * depth;
     }
 
-    static final double STARVE_BOLT_FULL = 0.98, STARVE_BOLT_DEEP = 0.90;
+    /** starveBoltChance's figures (public for the GameTests, which derive their expectations from them): no bolts with
+     *  the store above FULL, the full chance from DEEP down; MAX a tick at a full drain (about every 25 s); none at a
+     *  drain of MIN_DRAIN or less. */
+    public static final double STARVE_BOLT_FULL = 0.98, STARVE_BOLT_DEEP = 0.90, STARVE_BOLT_MAX = 0.002, STARVE_BOLT_MIN_DRAIN = 0.1;
 
     /** Tests (memory only): starvation bolts thrown, and the highest drain and starvation-bolt chance seen. */
     public int testStarveBolts;
@@ -769,8 +773,11 @@ public class TowerBlockEntity extends BlockEntity {
      * gave 0.1 a tick there, 2 a second, and one every 2 s at only +6%), about every 8 s at +6%; none within 1%.
      */
     public static double overBoltChance(double over) {
-        return over > 0.01 ? 0.025 * over / (MAX_EXPAND - 1) : 0;
+        return over > OVER_BOLT_MIN ? OVER_BOLT_MAX * over / (MAX_EXPAND - 1) : 0;
     }
+
+    /** overBoltChance's figures (public for the GameTests): MAX a tick at the full +25% (about every 2 s), none within MIN. */
+    public static final double OVER_BOLT_MAX = 0.025, OVER_BOLT_MIN = 0.01;
 
     /** A bolt from the mast top outwards, through the shield to the land beyond it (an overcharged tower: no hush). */
     void boltOut(ServerLevel sl) {
