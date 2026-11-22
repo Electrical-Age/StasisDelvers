@@ -24,7 +24,8 @@
     "WalkNodeEvaluatorMixin",
     "BoatClampMixin",
     "LevelMixin",
-    "PistonBaseBlockMixin"
+    "PistonBaseBlockMixin",
+    "FrozenVehicleMoveMixin"
   ],
   "injectors": {
     "defaultRequire": 1

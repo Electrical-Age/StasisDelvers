@@ -63,4 +63,13 @@ public final class Grip {
             e -= (v instanceof LivingEntity ? GripGlovesItem.LIVING_W : GripGlovesItem.THING_W) * Math.max(1, factor);
         item.setEnergy(g, e);
     }
+
+    /**
+     * Does the server refuse a rider's client moving this vehicle to `to` (FrozenVehicleMoveMixin)? Only a frozen one
+     * (Stasis.isFrozen: no gloves holding it), and only a real move: a rider's client sends its vehicle's position every
+     * tick, and a frozen one's stays put, so those need no answer.
+     */
+    public static boolean refusesMove(Entity vehicle, net.minecraft.world.phys.Vec3 to) {
+        return vehicle.position().distanceToSqr(to) > 1e-8 && Stasis.isFrozen(vehicle);
+    }
 }

@@ -4580,6 +4580,105 @@ public final class StasisGameTests {
                 remove(h, p);
             };
         }, false, true));
+        // the server refuses a client's move of a frozen vehicle (review of #160): a suited rider without gloves sits in a
+        // boat on stopped water, a gloved one in another; each client asks to move its boat 0.3 blocks. The frozen boat
+        // stays (it used to go: the water isn't solid to a boat, and the server took the client's word), the held one
+        // moves. (The test player's connection never ticks, so its vehicle bookkeeping is set as its tick would.)
+        CASES.put("grip_frozen_boat_refuses_client_moves", new Spec(10, (h, c) -> {
+            for (int x : new int[]{3, 4, 5, 10, 11, 12}) for (int z = 3; z <= 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.WATER);
+            double surface = 8.0 / 9;
+            var bare = h.spawn(EntityTypes.OAK_BOAT, new Vec3(4.5, surface, 4.5));
+            var held = h.spawn(EntityTypes.OAK_BOAT, new Vec3(11.5, surface, 4.5));
+            ServerPlayer a = survivalPlayer(h, new Vec3(4.5, 1.5, 1.5), true), b = survivalPlayer(h, new Vec3(11.5, 1.5, 1.5), true);
+            for (ServerPlayer p : List.of(a, b))
+                wear(p, true, org.erisia.stasis.StasisRegistry.DELVER_HELMET.get(), org.erisia.stasis.StasisRegistry.DELVER_CHEST.get(),
+                    org.erisia.stasis.StasisRegistry.DELVER_LEGS.get(), org.erisia.stasis.StasisRegistry.DELVER_BOOTS.get());
+            ItemStack g = new ItemStack(org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get());
+            org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, 2400);
+            b.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, g);
+            a.startRiding(bare, true, false);
+            b.startRiding(held, true, false);
+            double[] moved = {-1, -1};
+            boolean[] frozen = new boolean[2];
+            h.runAtTickTime(4, () -> {
+                var boats = List.of(bare, held);
+                var riders = List.of(a, b);
+                for (int i = 0; i < 2; i++) {
+                    var boat = boats.get(i);
+                    var conn = riders.get(i).connection;
+                    frozen[i] = org.erisia.stasis.Stasis.isFrozen(boat);
+                    try {
+                        var cls = net.minecraft.server.network.ServerGamePacketListenerImpl.class;
+                        java.util.function.BiConsumer<String, Object> set = (name, v) -> {
+                            try {
+                                var f = cls.getDeclaredField(name);
+                                f.setAccessible(true);
+                                f.set(conn, v);
+                            } catch (ReflectiveOperationException e) {
+                                throw new IllegalStateException(e);
+                            }
+                        };
+                        set.accept("awaitingPositionFromClient", null);
+                        set.accept("lastVehicle", boat);
+                        for (String k : List.of("vehicleFirstGood", "vehicleLastGood")) {
+                            set.accept(k + "X", boat.getX());
+                            set.accept(k + "Y", boat.getY());
+                            set.accept(k + "Z", boat.getZ());
+                        }
+                    } catch (IllegalStateException e) {
+                        c.check("the connection's fields are there", false, String.valueOf(e.getCause()));
+                        return;
+                    }
+                    conn.markClientLoaded();
+                    Vec3 from = boat.position();
+                    conn.handleMoveVehicle(new net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket(
+                        net.minecraft.core.PositionAndRotation.of(from.add(0.3, 0, 0), boat.getYRot(), boat.getXRot()), false));
+                    moved[i] = boat.position().distanceTo(from);
+                }
+            });
+            return () -> {
+                c.check("the bare rider's boat is frozen, the gloved rider's is held", frozen[0] && !frozen[1], frozen[0] + " " + frozen[1]);
+                c.check("the server refuses the frozen boat's move", moved[0] == 0, String.format("moved %.3f", moved[0]));
+                c.check("and takes the held boat's", Math.abs(moved[1] - 0.3) < 1e-6, String.format("moved %.3f", moved[1]));
+                bare.discard();
+                held.discard();
+                remove(h, a);
+                remove(h, b);
+            };
+        }, false, true));
+        // getting out of a boat mid-pool (review of #160): you stand on the boat (vanilla puts a rider over water on its top),
+        // and walking off it you stand on the stopped water, not in it (where you could swim through it)
+        CASES.put("grip_boat_dismount_on_top", new Spec(50, (h, c) -> {
+            for (int x = 3; x <= 5; x++) for (int z = 3; z <= 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.WATER);
+            var boat = h.spawn(EntityTypes.OAK_BOAT, new Vec3(4.5, 8.0 / 9, 4.5));
+            ServerPlayer p = survivalPlayer(h, new Vec3(4.5, 1.5, 1.5), true);
+            wear(p, true, org.erisia.stasis.StasisRegistry.DELVER_HELMET.get(), org.erisia.stasis.StasisRegistry.DELVER_CHEST.get(),
+                org.erisia.stasis.StasisRegistry.DELVER_LEGS.get(), org.erisia.stasis.StasisRegistry.DELVER_BOOTS.get());
+            p.setYRot(0);
+            double top = h.absoluteVec(new Vec3(0, 1, 0)).y;   // the water's top face (stopped: solid to a player)
+            int[] t = {0};
+            double[] off = {0};
+            boolean[] wet = {false};
+            h.onEachTick(() -> {
+                int k = t[0]++;
+                if (k == 2) p.startRiding(boat, true, false);
+                if (k == 8) {
+                    p.stopRiding();
+                    off[0] = p.getY();
+                }
+                if (k > 8) {
+                    p.travel(new Vec3(0, 0, 1));
+                    if (p.isInLiquid() || p.getY() < top - 1e-6) wet[0] = true;
+                }
+            });
+            return () -> {
+                c.check("off the boat you stand on its top", off[0] >= boat.getBoundingBox().maxY - 1e-6, String.format("y %.3f, boat top %.3f", off[0], boat.getBoundingBox().maxY));
+                c.check("walking off it you stand on the stopped water, never in it", !wet[0] && Math.abs(p.getY() - top) < 1e-6,
+                    String.format("y %.3f (top %.3f), in liquid %s", p.getY(), top, wet[0]));
+                boat.discard();
+                remove(h, p);
+            };
+        }, false, true));
         // a ridden thing (a boat) costs 20 W; the server shows it only as "not frozen" (a boat with a rider is the client's to move)
         CASES.put("grip_thing_draws_20w", new Spec(60, (h, c) -> {
             ServerPlayer p = survivalPlayer(h, new Vec3(4.5, 1.0, 4.5), true);

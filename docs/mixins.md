@@ -1,6 +1,6 @@
 # Mixins
 
-There are 36 mixin classes in three configs, plus an access transformer. Mixin sources are in
+There are 37 mixin classes in three configs, plus an access transformer. Mixin sources are in
 `src/main/java/org/erisia/stasis/mixin/`; the configs are in `src/main/resources/`. All three configs are listed
 in `src/main/templates/META-INF/neoforge.mods.toml` (`[[mixins]]`), along with the AT (`[[accessTransformers]]`).
 The background audit (written before the cleanup, with 36 mixins) is
@@ -34,6 +34,7 @@ If one of these can't apply, the game stops at startup, on purpose: without them
 | `LevelChunkMixin` | `LevelChunk.isTicking` (RETURN) | Block entities tick only on running ticks; `Stasis.exemptBlockEntity` is exempt | No block-entity-tick event |
 | `BoundTickingBlockEntityMixin` | `LevelChunk$BoundTickingBlockEntity.tick` (HEAD cancel; `@WrapOperation` on `BlockEntityTicker.tick`) | The time-stop gate again (Lithium's `world_border` mixin replaces `isTicking`, so `LevelChunkMixin` alone let furnaces run in stopped land on Incognito); block entities in an acceleration field tick `ticksThisTurn` times (`Stasis.multiTickExempt`: towers, lances, querns, EA) | No block-entity-tick event |
 | `ServerLevelEntityMixin` | `ServerLevel.tickNonPassenger` (TAIL) | Entities (not players or passengers) in an acceleration field get the extra ticks, through `tickNonPassenger` again under a re-entrancy guard | `EntityTickEvent.Post` can't re-run the whole tick (old position, riders) |
+| `FrozenVehicleMoveMixin` | `ServerGamePacketListenerImpl.handleMoveVehicle` (HEAD cancel, on the server thread) | A rider's client can't move a frozen vehicle (`Grip.refusesMove`): the server sends the vehicle's position back instead (review of #160: a frozen boat could be sailed through stopped water by a client that moved it) | No event for client vehicle moves |
 | `LiquidBlockMixin` | `LiquidBlock.getCollisionShape` (RETURN) | Stopped water and lava are solid (both sides), except water to a boat (`StilledLiquids.sails`: boats sail stopped water, #160) | No collision hook for vanilla blocks |
 | `FluidCellCollisionMixin` | `BlockStateBase.getCollisionShape(getter, pos, context)` (RETURN) | Stopped fluid in a shapeless non-liquid block (EA reservoir surface cells, seagrass, kelp, bubble columns) is solid too (both sides), except water to a boat | Same; a per-block mixin would miss other mods' fluid cells |
 | `BlockMixin` | `Block.stepOn` (HEAD) + merged `getLightEmission(state, getter, pos)` / `hasDynamicLightEmission` | Stopped lava burns like magma; flame light by position (`Flames`) | The light API has no hook for vanilla blocks |
