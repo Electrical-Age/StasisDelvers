@@ -4442,7 +4442,8 @@ public final class StasisGameTests {
                 c.check("without gloves the mount stays frozen", Math.abs(fell[1]) < 0.01 && pigs[1].getData(fr), String.format("fell %.2f, frozen %s", fell[1], pigs[1].getData(fr)));
                 c.check("with empty gloves the mount stays frozen", Math.abs(fell[2]) < 0.01 && pigs[2].getData(fr), String.format("fell %.2f, frozen %s", fell[2], pigs[2].getData(fr)));
                 c.check("an unridden pig nearby stays frozen", Math.abs(fell[3]) < 0.01 && pigs[3].getData(fr), String.format("fell %.2f, frozen %s", fell[3], pigs[3].getData(fr)));
-                c.check("the gloves paid 40 W for the living mount (2 to 4 s in 60 ticks)", used >= 79 && used <= 161, String.format("%.1f J", used));
+                c.check("the gloves paid LIVING_W for the living mount (2 to 4 s in 60 ticks)", used >= 2 * org.erisia.stasis.GripGlovesItem.LIVING_W - 1 && used <= 4 * org.erisia.stasis.GripGlovesItem.LIVING_W + 1,
+                    String.format("%.1f J at %.0f W", used, org.erisia.stasis.GripGlovesItem.LIVING_W));
                 for (var p : pigs) p.discard();
                 remove(h, gloved); remove(h, bare); remove(h, flat);
             };
@@ -4453,7 +4454,7 @@ public final class StasisGameTests {
             wear(p, true, org.erisia.stasis.StasisRegistry.DELVER_HELMET.get(), org.erisia.stasis.StasisRegistry.DELVER_CHEST.get(),
                 org.erisia.stasis.StasisRegistry.DELVER_LEGS.get(), org.erisia.stasis.StasisRegistry.DELVER_BOOTS.get());
             ItemStack g = new ItemStack(org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get());
-            org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, 2400);
+            org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, org.erisia.stasis.GripGlovesItem.STORE_J);
             p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, g);
             var camel = h.spawn(EntityTypes.CAMEL, new Vec3(4.5, 3.5, 4.5));
             var pig = h.spawn(EntityTypes.PIG, new Vec3(4.5, 3.5, 4.5));
@@ -4503,7 +4504,7 @@ public final class StasisGameTests {
                 org.erisia.stasis.StasisRegistry.DELVER_LEGS.get(), org.erisia.stasis.StasisRegistry.DELVER_BOOTS.get());
             var gloves = org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get();
             ItemStack empty = new ItemStack(gloves), full = new ItemStack(gloves);
-            gloves.setEnergy(full, 2400);
+            gloves.setEnergy(full, org.erisia.stasis.GripGlovesItem.STORE_J);
             p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, empty);
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, full);
             var pig = h.spawn(EntityTypes.PIG, new Vec3(4.5, 4.0, 4.5));
@@ -4513,7 +4514,7 @@ public final class StasisGameTests {
             return () -> {
                 c.check("the charged pair in the main hand holds the mount past the empty one in the off hand",
                     !pig.getData(fr) && y0 - pig.getY() > 1, String.format("frozen %s, fell %.2f", pig.getData(fr), y0 - pig.getY()));
-                c.check("and pays for it", gloves.getEnergy(p.getMainHandItem()) < 2400 && gloves.getEnergy(p.getOffhandItem()) == 0,
+                c.check("and pays for it", gloves.getEnergy(p.getMainHandItem()) < org.erisia.stasis.GripGlovesItem.STORE_J && gloves.getEnergy(p.getOffhandItem()) == 0,
                     String.format("main %.0f J, off %.0f J", gloves.getEnergy(p.getMainHandItem()), gloves.getEnergy(p.getOffhandItem())));
                 pig.discard();
                 remove(h, p);
@@ -4594,7 +4595,7 @@ public final class StasisGameTests {
                 wear(p, true, org.erisia.stasis.StasisRegistry.DELVER_HELMET.get(), org.erisia.stasis.StasisRegistry.DELVER_CHEST.get(),
                     org.erisia.stasis.StasisRegistry.DELVER_LEGS.get(), org.erisia.stasis.StasisRegistry.DELVER_BOOTS.get());
             ItemStack g = new ItemStack(org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get());
-            org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, 2400);
+            org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, org.erisia.stasis.GripGlovesItem.STORE_J);
             b.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, g);
             a.startRiding(bare, true, false);
             b.startRiding(held, true, false);
@@ -4685,16 +4686,16 @@ public final class StasisGameTests {
             wear(p, true, org.erisia.stasis.StasisRegistry.DELVER_HELMET.get(), org.erisia.stasis.StasisRegistry.DELVER_CHEST.get(),
                 org.erisia.stasis.StasisRegistry.DELVER_LEGS.get(), org.erisia.stasis.StasisRegistry.DELVER_BOOTS.get());
             ItemStack g = new ItemStack(org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get());
-            org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, 2400);
+            org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, org.erisia.stasis.GripGlovesItem.STORE_J);
             p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, g);
             var boat = h.spawn(EntityTypes.OAK_BOAT, new Vec3(4.5, 1.0, 4.5));
             var other = h.spawn(EntityTypes.OAK_BOAT, new Vec3(10.5, 1.0, 4.5));
             p.startRiding(boat, true, false);
             return () -> {
                 var fr = org.erisia.stasis.StasisRegistry.FROZEN.get();
-                double used = 2400 - org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().getEnergy(p.getOffhandItem());
+                double used = org.erisia.stasis.GripGlovesItem.STORE_J - org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().getEnergy(p.getOffhandItem());
                 c.check("the ridden boat is not frozen, the empty one is", !boat.getData(fr) && other.getData(fr), boat.getData(fr) + " / " + other.getData(fr));
-                c.check("the gloves paid 20 W (2 to 4 s in 60 ticks)", used >= 39 && used <= 81, String.format("%.1f J", used));
+                c.check("the gloves paid THING_W (2 to 4 s in 60 ticks)", used >= 2 * org.erisia.stasis.GripGlovesItem.THING_W - 1 && used <= 4 * org.erisia.stasis.GripGlovesItem.THING_W + 1, String.format("%.1f J at %.0f W", used, org.erisia.stasis.GripGlovesItem.THING_W));
                 boat.discard(); other.discard();
                 remove(h, p);
             };
@@ -4705,12 +4706,12 @@ public final class StasisGameTests {
             wear(p, true, org.erisia.stasis.StasisRegistry.DELVER_HELMET.get(), org.erisia.stasis.StasisRegistry.DELVER_CHEST.get(),
                 org.erisia.stasis.StasisRegistry.DELVER_LEGS.get(), org.erisia.stasis.StasisRegistry.DELVER_BOOTS.get());
             ItemStack g = new ItemStack(org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get());
-            org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, 2400);
+            org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, org.erisia.stasis.GripGlovesItem.STORE_J);
             p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, g);
             var pig = h.spawn(EntityTypes.PIG, new Vec3(4.5, 1.0, 4.5));
             p.startRiding(pig, true, false);
             return () -> {
-                double used = 2400 - org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().getEnergy(p.getOffhandItem());
+                double used = org.erisia.stasis.GripGlovesItem.STORE_J - org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().getEnergy(p.getOffhandItem());
                 boolean running = Stasis.isRunning(h.getLevel(), pig.blockPosition());
                 c.check("the pig is in running land and the gloves paid nothing", running && used == 0, String.format("running %s, %.1f J", running, used));
                 pig.discard();
@@ -4726,7 +4727,7 @@ public final class StasisGameTests {
                 org.erisia.stasis.StasisRegistry.DELVER_LEGS.get(), org.erisia.stasis.StasisRegistry.DELVER_BOOTS.get());
             for (ServerPlayer p : new ServerPlayer[]{flat, off}) {
                 ItemStack g = new ItemStack(org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get());
-                org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, 2400);
+                org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, org.erisia.stasis.GripGlovesItem.STORE_J);
                 p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, g);
             }
             var a = h.spawn(EntityTypes.PIG, new Vec3(3.5, 1.0, 4.5));
@@ -4740,8 +4741,8 @@ public final class StasisGameTests {
                 off.stopRiding();
             });
             return () -> {
-                double usedA = 2400 - org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().getEnergy(flat.getOffhandItem());
-                double usedB = 2400 - org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().getEnergy(off.getOffhandItem());
+                double usedA = org.erisia.stasis.GripGlovesItem.STORE_J - org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().getEnergy(flat.getOffhandItem());
+                double usedB = org.erisia.stasis.GripGlovesItem.STORE_J - org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().getEnergy(off.getOffhandItem());
                 c.check("charged gloves on a rider whose suit is flat: the mount stays frozen, the gloves pay nothing", a.getData(fr) && usedA == 0,
                     String.format("frozen %s, %.1f J", a.getData(fr), usedA));
                 c.check("ridden it ran; after the rider got off it is frozen, and the gloves stopped paying", riding[0] && b.getData(fr) && off.getVehicle() == null && usedB == 0,
@@ -4759,13 +4760,16 @@ public final class StasisGameTests {
             wear(p, true, org.erisia.stasis.StasisRegistry.DELVER_HELMET.get(), org.erisia.stasis.StasisRegistry.DELVER_CHEST.get(),
                 org.erisia.stasis.StasisRegistry.DELVER_LEGS.get(), org.erisia.stasis.StasisRegistry.DELVER_BOOTS.get());
             ItemStack g = new ItemStack(org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get());
-            org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, 2400);
+            org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, org.erisia.stasis.GripGlovesItem.STORE_J);
             p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, g);
             var pig = h.spawn(EntityTypes.PIG, new Vec3(12.5, 1.0, 4.5));
             p.startRiding(pig, true, false);
             return () -> {
-                double used = 2400 - org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().getEnergy(p.getOffhandItem());
-                c.check("in mist the gloves paid 80 W (2 to 4 s in 60 ticks)", used >= 159 && used <= 321 && Math.round(used) % 80 == 0, String.format("%.1f J", used));
+                double used = org.erisia.stasis.GripGlovesItem.STORE_J - org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().getEnergy(p.getOffhandItem());
+                // (mist is the stillness of a deep: the suit's drain factor 2, Freezing.drainFactor)
+                double w = 2 * org.erisia.stasis.GripGlovesItem.LIVING_W;
+                c.check("in mist the gloves paid twice LIVING_W (2 to 4 s in 60 ticks)", used >= 2 * w - 1 && used <= 4 * w + 1 && Math.round(used) % Math.round(w) == 0,
+                    String.format("%.1f J at %.0f W", used, w));
                 pig.discard();
                 remove(h, p);
             };

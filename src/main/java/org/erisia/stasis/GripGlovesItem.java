@@ -12,11 +12,11 @@ import net.minecraft.world.item.ItemStack;
  */
 public class GripGlovesItem extends Item implements IItemEnergyBattery, mods.eln.item.electricalinterface.IItemEnergySelfManaged {
     /** J: 2 min at THING_W, 1 min at LIVING_W. */
-    static final double STORE_J = 2400;
+    public static final double STORE_J = 2400;
     /** W while a ridden thing (boat, minecart, bike) is held in stopped land; a living mount; both x the suit's drain factor. */
-    static final double THING_W = 20, LIVING_W = 40;
+    public static final double THING_W = 20, LIVING_W = 40;
     /** Charges at the Delver suit's 400 W (in an EA charger, and from the belt). */
-    static final double CHARGE_W = 400;
+    public static final double CHARGE_W = 400;
 
     public GripGlovesItem(Properties properties) {
         super(properties);
