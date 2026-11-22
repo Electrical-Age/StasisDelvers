@@ -926,6 +926,7 @@ public class TowerBlockEntity extends BlockEntity {
                 o.putDouble("ty", b.ty());
                 o.putDouble("tz", b.tz());
                 o.putInt("seed", b.seed());
+                o.putBoolean("hush", b.hush());
             }
         }
         structure.save(out);
@@ -969,7 +970,8 @@ public class TowerBlockEntity extends BlockEntity {
         remnant = rr <= 0 ? null : new Remnant(rr, in.getIntOr("remnantSeed", 0), in.getDoubleOr("remnantCollapse", 0.5),
             in.getDoubleOr("remnantDropout", 0), in.getDoubleOr("remnantSide", 0), in.getLongOr("remnantFrozeAt", 0L),
             in.childrenListOrEmpty("remnantBolts").stream().map(o -> new StasisNet.Bolt(o.getDoubleOr("fx", 0), o.getDoubleOr("fy", 0),
-                o.getDoubleOr("fz", 0), o.getDoubleOr("tx", 0), o.getDoubleOr("ty", 0), o.getDoubleOr("tz", 0), o.getIntOr("seed", 0), true)).toList(),
+                o.getDoubleOr("fz", 0), o.getDoubleOr("tx", 0), o.getDoubleOr("ty", 0), o.getDoubleOr("tz", 0), o.getIntOr("seed", 0),
+                o.getBooleanOr("hush", true))).toList(),   // (remnants saved before the flag: their bolts were a failing shield's)
             stretch);   // (the tower's: a ruin isn't rebuilt, so it is the remnant's)
         structure.load(in);
         if (level != null && level.isClientSide()) TowerClientHooks.updated(this);
