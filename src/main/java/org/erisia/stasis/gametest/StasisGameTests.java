@@ -1244,8 +1244,9 @@ public final class StasisGameTests {
             };
         }));
         // #477 (Baughn: the mast's ladder holds on sneak and keeps you in until a deck): in the box ladder sneaking holds
-        // your height, W climbs against the cage instead of walking out, you leave on the top deck, at a floor beside
-        // the ladder, and at the foot; without input you slide down to the core's top
+        // your height, W climbs against the cage instead of walking out, you leave at a floor beside the ladder (also on
+        // its top deck: here the structure's barrier ceiling; mast_ladder_top_keeps_in has none) and at the foot; without
+        // input you slide down to the core's top
         CASES.put("mast_ladder_holds_and_keeps_in", new Spec(90, (h, c) -> {
             BlockPos base = new BlockPos(2, 1, 4);
             org.erisia.stasis.TowerBlock.placeCore(h.getLevel(), h.absolutePos(base));
@@ -1304,13 +1305,71 @@ public final class StasisGameTests {
                 c.check("sneaking holds your height in the ladder", Math.abs(heldY[1] - heldY[0]) < 1e-3 && Math.abs(heldY[0] - ground - 4) < 0.1,
                     (heldY[0] - ground) + " -> " + (heldY[1] - ground));
                 c.check("holding W climbs the ladder to its top deck without leaving it", deckAt[0] >= 0 && !strayed[0], "deck at tick " + deckAt[0] + " strayed " + strayed[0]);
-                c.check("from the top deck W walks you out", leftTop[0], String.valueOf(climber.position()));
+                c.check("from the top deck W walks you out onto a floor beside (the structure's barrier ceiling; with none it keeps you in: mast_ladder_top_keeps_in)",
+                    leftTop[0], String.valueOf(climber.position()));
                 c.check("without input you slide down inside to the core's top, building no fall", footAt[0] >= 10 && slidInside[0]
                     && fall[0] < 0.2f, "tick " + footAt[0] + " fall " + fall[0] + " y " + (slider.getY() - ground));
                 c.check("at the foot W walks you off the core's top", leftFoot[0], String.valueOf(slider.position()));
                 c.check("a floor beside the ladder opens that side: you step out onto it", stepper.blockPosition().getX() > col.getX() && stepper.onGround()
                     && Math.abs(stepY[0] - ground - 3) < 1e-3, stepper.position() + " y " + (stepY[0] - ground));
                 for (ServerPlayer p : List.of(climber, slider, stepper)) p.discard();
+            };
+        }));
+        // #477, the ladder's top (AdventurAgent's client look 2026-11-22: at the top of an 11-pole mast W or a strafe
+        // carried you out of the cage, and letting go dropped you down the outside of the mast, 5-6 hp): with hidden
+        // poles above the ladder (the drawn tower's pole), W and a sneaking strafe climb to the ladder's top deck and stay
+        // in the column; jumping up the hidden poles' decks stays in it up to the mast's top deck, and only there (feet
+        // above the top pole) W walks you out
+        CASES.put("mast_ladder_top_keeps_in", new Spec(120, (h, c) -> {
+            BlockPos base = new BlockPos(2, 1, 4);
+            org.erisia.stasis.TowerBlock.placeCore(h.getLevel(), h.absolutePos(base));
+            var pole = org.erisia.stasis.StasisRegistry.TOWER_SEGMENT.get().defaultBlockState();
+            var PART = org.erisia.stasis.TowerPoleBlock.PART;
+            for (int k = 2; k <= 4; k++) h.setBlock(base.above(k), pole.setValue(PART, org.erisia.stasis.TowerPoleBlock.Part.LADDER));
+            for (int k = 5; k <= 6; k++) h.setBlock(base.above(k), pole.setValue(PART, org.erisia.stasis.TowerPoleBlock.Part.HIDDEN));
+            // (the structure's ceiling is a barrier layer at y 6: no floor round the column's top, as in a real tower)
+            for (int x = 0; x <= 4; x++) for (int z = 2; z <= 6; z++) if (x != 2 || z != 4) h.setBlock(new BlockPos(x, 6, z), Blocks.AIR);
+            double ground = h.absoluteVec(new Vec3(0, 1, 0)).y;
+            BlockPos col = h.absolutePos(base);
+            ServerPlayer climber = survivalPlayer(h, new Vec3(2.5, 4.0, 4.68), false);   // feet in the second ladder pole, against its south wall
+            ServerPlayer strafer = survivalPlayer(h, new Vec3(2.5, 5.0, 4.5), false);    // feet in the top ladder pole
+            ServerPlayer jumper = survivalPlayer(h, new Vec3(2.5, 6.0, 4.5), false);     // on the ladder's top deck
+            for (ServerPlayer p : List.of(climber, strafer, jumper)) p.setYRot(0);
+            int[] tick = {0}, topAt = {-1};
+            double[] highest = {0, 0};
+            boolean[] out = {false, false, false}, outBeforeTop = {false};
+            java.util.function.Predicate<ServerPlayer> inColumn = p -> p.blockPosition().getX() == col.getX() && p.blockPosition().getZ() == col.getZ();
+            h.onEachTick(() -> {
+                int t = tick[0]++;
+                // the climber holds W; the strafer sneaks and holds D (east), as in the client look
+                climber.travel(new Vec3(0, 0, 1));
+                strafer.setShiftKeyDown(true);
+                strafer.travel(new Vec3(-1, 0, 0));
+                highest[0] = Math.max(highest[0], climber.getY() - ground);
+                highest[1] = Math.max(highest[1], strafer.getY() - ground);
+                if (!inColumn.test(climber)) out[0] = true;
+                if (!inColumn.test(strafer)) out[1] = true;
+                // the jumper: jumps (into the hidden poles' decks, as the jump key does) until it stands on the mast's top
+                // deck, pressing W all the while; there W walks it out
+                if (topAt[0] < 0) {
+                    if (jumper.onGround()) jumper.jumpFromGround();
+                    jumper.travel(new Vec3(0, 0, 1));
+                    // (in the air above the top pole you are out of the cage: holding W there carries you past the top deck)
+                    if (!inColumn.test(jumper) && jumper.getY() < ground + 7 - 1e-6) outBeforeTop[0] = true;
+                    if (jumper.getY() >= ground + 7 - 1e-6) topAt[0] = t;
+                } else {
+                    jumper.travel(new Vec3(0, 0, 1));
+                    if (!inColumn.test(jumper)) out[2] = true;
+                }
+            });
+            return () -> {
+                c.check("holding W climbs to the ladder's top deck and stays in the column", highest[0] >= 5 - 1e-6 && !out[0],
+                    "highest " + highest[0] + ", out " + out[0] + " " + climber.position());
+                c.check("a sneaking strafe at the ladder top stays in the column", highest[1] >= 4 && !out[1],
+                    "highest " + highest[1] + ", out " + out[1] + " " + strafer.position());
+                c.check("jumping up the hidden poles keeps you in the column up to the top", topAt[0] >= 0 && !outBeforeTop[0], "top at tick " + topAt[0] + ", y " + (jumper.getY() - ground));
+                c.check("on the mast's top deck W walks you out", out[2], String.valueOf(jumper.position()));
+                for (ServerPlayer p : List.of(climber, strafer, jumper)) p.discard();
             };
         }));
         // #180: the slit on the core shows the tower's state: dark while off, live while it runs, amber once the shield

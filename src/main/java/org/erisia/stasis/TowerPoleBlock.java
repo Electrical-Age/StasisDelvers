@@ -105,13 +105,18 @@ public class TowerPoleBlock extends Block {
         boolean ladder = ladder(state);
         // inside the ladder there is no deck between poles (you slide down, as on a ladder); its top pole keeps one
         if (ctx.isAbove(Shapes.block(), pos, true) && !ctx.isDescending() && !(ladder && ladder(level.getBlockState(pos.above())))) return DECK;
-        if (ladder && ctx instanceof net.minecraft.world.phys.shapes.EntityCollisionContext ec && ec.getEntity() != null) return cage(level, pos, ec.getEntity());
+        if (well(state) && ctx instanceof net.minecraft.world.phys.shapes.EntityCollisionContext ec && ec.getEntity() != null) return cage(level, pos, ec.getEntity());
         return Shapes.empty();
     }
 
     /** A pole of the box ladder (the mast of a raised tower, up to the ladder top). */
     static boolean ladder(BlockState s) {
         return isMast(s) && s.getValue(PART) == Part.LADDER;
+    }
+
+    /** A mast pole of a raised tower: the box ladder, or the hidden poles above it inside the drawn tower. */
+    static boolean well(BlockState s) {
+        return isMast(s) && s.getValue(PART) != Part.SURVEY;
     }
 
     /** The cage's wall thickness (blocks), at the cell's edge: the opening is as wide as it can be. */
@@ -133,11 +138,15 @@ public class TowerPoleBlock extends Block {
 
     /**
      * The box ladder keeps a climber in until a deck (Baughn, #477): for a player whose box is wholly inside this
-     * column's cage and whose feet are in a ladder pole above the ladder's foot, the pole has thin walls at its edges.
-     * A side is open where there is a floor to step out onto (the cell beside and below the feet: a solid top, a pole
-     * or the core). No walls at the foot (feet in the lowest ladder pole: you walk off the core's top) nor above the
-     * top pole (you stand on its deck). Walking into a wall is what climbs, as on a ladder. Only for someone already
-     * inside, so the ladder can be entered from anywhere and nobody outside bumps into it. Not for a flying player.
+     * column's cage, whose feet are in a mast pole above the ladder's foot, and with a ladder pole below in this column,
+     * every mast pole of the column the player's box reaches has thin walls at its edges. A side is open where there is a
+     * floor to step out onto (the cell beside and below the feet: a solid top, a pole or the core). No walls at the foot
+     * (feet in the lowest ladder pole: you walk off the core's top) nor once the feet are above the mast's top pole (you
+     * stand on its deck, the top deck). The hidden poles above the ladder top, inside the drawn tower, are caged too:
+     * walls only in the ladder poles let a climber at the ladder top walk off its deck (or past the walls' last few
+     * pixels below the head) and fall down the outside of the mast (AdventurAgent, client look 2026-11-22). Walking into
+     * a wall is what climbs, as on a ladder. Only for someone already inside, so the ladder can be entered from anywhere
+     * and nobody outside bumps into it. Not for a flying player.
      */
     static VoxelShape cage(BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity e) {
         if (!(e instanceof net.minecraft.world.entity.player.Player p) || p.isSpectator() || p.getAbilities().flying) return Shapes.empty();
@@ -146,7 +155,7 @@ public class TowerPoleBlock extends Block {
         if (b.minX < pos.getX() + WALL - eps || b.maxX > pos.getX() + 1 - WALL + eps
             || b.minZ < pos.getZ() + WALL - eps || b.maxZ > pos.getZ() + 1 - WALL + eps) return Shapes.empty();
         BlockPos feet = new BlockPos(pos.getX(), net.minecraft.util.Mth.floor(e.getY()), pos.getZ());
-        if (!ladder(level.getBlockState(feet)) || !ladder(level.getBlockState(feet.below()))) return Shapes.empty();
+        if (!well(level.getBlockState(feet)) || !caged(level, feet.below())) return Shapes.empty();
         int mask = 0;
         for (Direction d : Direction.Plane.HORIZONTAL) {
             BlockPos f = feet.relative(d).below();
@@ -155,6 +164,16 @@ public class TowerPoleBlock extends Block {
             if (!floor) mask |= 1 << d.get2DDataValue();
         }
         return CAGES[mask];
+    }
+
+    /** Below caged feet: a mast pole with a ladder pole at or under it (the climb from the core's top up the well). */
+    static boolean caged(BlockGetter level, BlockPos below) {
+        for (int i = 0; i < 64; i++, below = below.below()) {
+            BlockState s = level.getBlockState(below);
+            if (ladder(s)) return true;
+            if (!well(s)) return false;
+        }
+        return false;
     }
 
     static boolean climbable(BlockState state) {
