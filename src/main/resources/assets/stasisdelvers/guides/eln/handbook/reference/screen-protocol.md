@@ -56,6 +56,8 @@ over the cells it is given.
 |---|---|
 | `(screen w h)`, `(reset w h)` | the screen's size (20 to 200 by 8 to 100; the Janet ROM uses 80 by 25 and 120 by 40), windows kept and made smaller if they must be; `reset` instead closes every window and forgets the title and pictures |
 | `(title "text")` | the screen bar's title |
+| `(pens "Amber")` | the pen set for the desk, the bar, window titles, buttons and requesters: `"Grid Blue"` (the start), `"Amber"` or `"Paper"`; window contents keep their colours |
+| `(clock 12)`, `(clock 24)` | the menu bar's clock in 12 or 24 hours (24 at the start) |
 | `(window w x y cw ch "title" [flags])` | opens a window. Sent again for an open window, it changes only the title and flags |
 | `(place w x y cw ch)` | moves or sizes a window on purpose (it wins over a drag in progress) |
 | `(unwindow w)`, `(front w)`, `(back w)`, `(activate w)` | closes, raises, lowers, or gives it the keyboard |
@@ -75,7 +77,7 @@ over the cells it is given.
 | `(list w id x y cw ch ["row" ...] chosen)` | rows of text the player can scroll and click; `chosen` (optional) shows a row inverted |
 | `(line w id x y cw "prompt")` | a line the player types in, on their own client |
 | `(busy w id seq true)`, `(busy w id seq false)` | a line's submission `seq` is taken and running, or done |
-| `(editor w id x y cw ch :janet path rev "text")` | a text editor (`:plain` for no colours) holding a file at revision `rev` (any string) |
+| `(editor w id x y cw ch :janet path rev "text")` | a text editor (`:plain` for no colours) holding a file at revision `rev` (any string). In its window, the menu items named `Save`, `Run` and `Close` save first on the display that picks them, `Save As...` sends a `stash` first, and `Find...`, `Find next` and `Go to line...` open the editor's bar there; the `pick` is sent after |
 | `(saved w id seq rev)`, `(conflict w id seq rev "text")` | the answer to a save: the new revision, or a refusal with the file as it is now |
 | `(raw w id x y cw ch)` | an area that takes the keyboard once clicked (or when its window has no line) |
 | `(dict w ["name" ...])` | names Tab may complete in window `w` (0: every window) |
@@ -94,6 +96,7 @@ over the cells it is given.
 | `(submit w id seq "text")` | Enter on a line. `seq` counts up; the line shows the text grey until a `busy` for it comes |
 | `(press w id)`, `(select w id row)` | a button clicked, a list's row clicked (from 0) |
 | `(save w id seq rev [[start deleted ["line" ...]] ...])` | Ctrl+S in an editor: at line `start` (from 0) of revision `rev`, `deleted` lines replaced by the new ones. Answer with `saved` or `conflict` |
+| `(stash w id seq rev [[start deleted ["line" ...]] ...])` | as `save`, but nothing is written: the editor's text for the program to keep (Ed's Save As), sent before the `pick` |
 | `(key w id "key" mods)`, `(click w id x y)` | in a raw area: a character or a key's name, and Shift 1 + Ctrl 2 + Alt 4; a click in cells from its corner |
 | `(break w)` | Ctrl+C in window `w`. The Break interrupt is raised as well |
 

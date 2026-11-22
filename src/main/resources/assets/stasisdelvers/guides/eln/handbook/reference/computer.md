@@ -51,13 +51,21 @@ With the Janet ROM:
 
 * **Shell:** type a Janet form and press Enter. Your line shows grey until the computer takes it. Up and down recall
   earlier lines, Tab completes a name (press it again to see the choices), and the mouse wheel scrolls back.
-  Ctrl+A and Ctrl+E jump to the start and end of the line, and Ctrl+Shift+C copies it.
+  Ctrl+A and Ctrl+E jump to the start and end of the line, and Ctrl+Shift+C copies it. A line that starts with one of
+  the Shell's **commands** runs it instead: `dir [path]`, `cd path` (`cd ..` goes up, `cd B:` changes drive), `type file`,
+  `copy from to`, `delete file`, `rename from to`, `makedir name`, `ed file`, `run file`, `format drive [label]` (it asks
+  first) and `help`. Paths start from the Shell's current directory, `A:/` at first; put a name with spaces in double
+  quotes. A line starting with `(` is always Janet. `(shell/new)`, or the desk's Shell icon while the Shell is up, opens
+  another Shell with its own definitions and current directory.
 * **Kernel:** what the machine itself prints (start-up, crashes). It opens as an icon on the desk the first time
   there is something to show: double-click it to read. It has no close box.
 * **A window per program** (a process): what it prints. Its close box ends it.
-* **Editors:** `(edit "a:/main.janet")` opens a file with Janet's colours. Ctrl+S saves it, and if the file changed
-  on the disk since you opened it, the save is refused once: press Ctrl+S again to overwrite. **Run** runs the
-  saved file as a process, and **Close** closes the editor. Files over 32 KB can't be opened in it. `(files)` lists a floppy's files: click one to edit it.
+* **Ed, the editor:** `(edit "a:/main.janet")` (or `ed file` in the Shell) opens a file, with Janet's colours for a
+  `.janet` file. Ctrl+S saves it, and if the file changed on the disk since you opened it, the save is refused once:
+  press Ctrl+S again to overwrite. Ctrl+F opens a find bar under the text (Enter finds the next, Esc closes the bar) and
+  Ctrl+G goes to a line. Its menus: **Project** (New, Open, Save, Save As, Run, Close: Run and Close save first, and
+  Save As writes your text under the new name and leaves the old file as it was) and **Edit** (Find, Find next with
+  Alt+G, Go to line). Files over 32 KB can't be opened in it. `(files)` lists a floppy's files: click one to edit it.
 * **Inspector:** `(inspect)` lists the processes and their tasks. Click down into a task's stack, a frame's local
   values and what is inside them. **Back** goes up, and **REPL here** opens a Shell inside that program, to look
   around and change it while it runs.
@@ -86,8 +94,20 @@ one to another floppy and it shows up there too. The desk looks at the drives ev
 comes back instead), and a drive to open it in the **Filer**: click a name to choose it, again within two seconds to open it, and use
 its menus to copy files to A:, B: or RAM:, rename, delete, make drawers (directories) and format.
 
-Click the desk itself for its menus: **Desk** opens the Shell (Alt-S), looks at the drives again (Alt-R) or opens a
-drive's Filer, and **Screen** switches between 80 by 25 and 120 by 40 (a star marks the one in use).
+Click the desk itself for its menus: **Desk** opens the Shell (Alt-S) or a new one (Alt-N), looks at the drives again
+(Alt-R) or opens a drive's Filer, and **Screen** switches between 80 by 25 and 120 by 40 (a star marks the one in use;
+the choice is kept as Prefs keeps it).
+
+* **Ed:** the editor (above), on a new file on RAM:.
+* **Guide:** the disk's manual, `System/Dynamo.guide`, as hypertext: click a link to follow it, **Retrace** to go back
+  the way you came, **<** and **>** to page through the nodes, **Up** and **Dn** to scroll. Its Project menu opens
+  another guide. A guide is plain text: `@node NAME "Title"` ... `@endnode` around each page, links written
+  `@{"label" link NAME}` in the text, lines indented by two spaces kept as they are. `(guide)` in the Shell opens it.
+* **Prefs:** the text mode, the **pen set** (the colours of the desk, the bar, window titles and buttons: Grid Blue,
+  Amber or Paper), the clock's 12 or 24 hours, and the **station name** the computer gives on the bus (BBS signs posts
+  with it). A choice shows at once; **Save** keeps it on the disk in `System/prefs.jdn` and the desk puts it back at
+  every start, **Use** keeps it until power-off, **Cancel** puts back what was there. From Janet: `(ui/pens "Amber")`,
+  `(ui/clock 12)`, `(bus/name)`, `(prefs/load)`, `(prefs/apply p)`, `(prefs/save p)`.
 
 * **Calculator:** click its keys, or type digits, `+ - * / %`, Enter and Backspace (C clears). The tape on the right
   keeps your sums.
