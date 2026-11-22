@@ -1,6 +1,5 @@
 package org.erisia.stasis;
 
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,9 +41,7 @@ public final class Grip {
         double want = Math.min(GripGlovesItem.STORE_J - e, GripGlovesItem.CHARGE_W);
         if (want > 1e-6) {
             var carried = Suits.carried(p);
-            double supply = 0;
-            for (Suits.Cell c : carried) supply += Math.max(0, Math.min(c.discharge(), c.energy()));
-            double take = Math.min(want, supply);
+            double take = Math.min(want, Suits.supply(carried));
             if (take > 1e-6) {
                 Suits.takeCarried(carried, take);
                 e += take;
@@ -52,15 +49,8 @@ public final class Grip {
         }
         Entity v = p.getVehicle();
         if (v != null && !(v instanceof net.minecraft.world.entity.player.Player) && v.getFirstPassenger() == p
-            && v.level() instanceof ServerLevel level && wouldFreeze(level, v) && e > 0 && Suits.protectsWithoutDraw(p))
+            && Stasis.frozenUnheld(v) && e > 0 && Suits.protectsWithoutDraw(p))
             e -= (v instanceof LivingEntity ? GripGlovesItem.LIVING_W : GripGlovesItem.THING_W) * Math.max(1, factor);
         item.setEnergy(g, e);
-    }
-
-    /** Stasis.isFrozen without the gloves' own exception: would this mount stand still without them? */
-    static boolean wouldFreeze(ServerLevel level, Entity v) {
-        if (!Stasis.stops(level) || v.typeHolder().is(Stasis.UNBOUND) || Possession.running(v) || PossessedStatue.running(v)) return false;
-        if (Stasis.isRunning(level, v.blockPosition()) || Launches.easing(v, level.getGameTime())) return false;
-        return !QuernVehicles.carried(level, v);
     }
 }

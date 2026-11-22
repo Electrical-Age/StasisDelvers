@@ -553,10 +553,15 @@ public final class Stasis {
     /** Is this entity frozen? Players never are here (they freeze into statues: T2); unbound types never are; a possessed
      *  mob only between its bursts. */
     public static boolean isFrozen(Entity e) {
+        return frozenUnheld(e) && !Grip.holds(e);   // (Grip Gloves: the one thing a suited, gloved player rides)
+    }
+
+    /** isFrozen without the Grip Gloves' exception: would this entity stand still if no gloved rider held it? (Grip
+     *  pays for a mount only then.) */
+    static boolean frozenUnheld(Entity e) {
         if (!(e.level() instanceof ServerLevel level) || e instanceof net.minecraft.world.entity.player.Player) return false;
         if (!stops(level) || e.typeHolder().is(UNBOUND) || Possession.running(e) || PossessedStatue.running(e)) return false;   // (a Puppeteer's host: its bursts)
         if (isRunning(level, e.blockPosition()) || Launches.easing(e, level.getGameTime())) return false;   // (thrown: eases to a halt)
-        if (QuernVehicles.carried(level, e)) return false;
-        return !Grip.holds(e);   // (Grip Gloves: the one thing a suited, gloved player rides)
+        return !QuernVehicles.carried(level, e);
     }
 }

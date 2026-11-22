@@ -157,9 +157,9 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
 - The client needs no rule of its own: it follows the synced FROZEN flag (`client/FrozenEntities`).
 - Energy: own store `STORE_J` = 2.4 kJ, in the suit's `stasisdelvers_energy` custom data. Once a second
   (`Freezing.tick` -> `Grip.tick`, after `Suits.tick`) the gloves top up from `Suits.carried` (inventory batteries,
-  then the worn battery belt's pockets) at up to 400 W, then pay `THING_W` 20 W (boat, minecart, bike) or `LIVING_W`
+  then the worn battery belt's pockets; `Suits.supply`) at up to 400 W, then pay `THING_W` 20 W (boat, minecart, bike) or `LIVING_W`
   40 W (a `LivingEntity`) times the suit's drain factor (`Freezing.State.drain`), only while the mount would be
-  frozen without them (`Grip.wouldFreeze`). At zero the mount freezes where it is; the suit is a separate store.
+  frozen without them (`Stasis.frozenUnheld`, the rule `isFrozen` is made of). At zero the mount freezes where it is; the suit is a separate store.
 - A pair in the main inventory is not a battery for the suit (`Suits.carried` skips it).
 - Tests: `grip_mount_ticks_in_stopped_land`, `grip_passenger_stays_frozen`, `grip_runs_out`,
   `grip_gloves_top_up_from_the_belt`, `grip_thing_draws_20w`, `grip_draws_nothing_in_a_field`,

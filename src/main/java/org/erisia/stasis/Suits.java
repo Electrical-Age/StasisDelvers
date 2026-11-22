@@ -116,8 +116,7 @@ final class Suits {
             pieces.add(s);
         }
         java.util.List<Cell> carried = carried(p);
-        double supply = 0;
-        for (Cell c : carried) supply += Math.max(0, Math.min(c.discharge(), c.energy()));
+        double supply = supply(carried);
         // share it evenly (water-filling), so every piece gets charge at once: a suit protects only when all have some
         double[] give = new double[pieces.size()];
         double left = supply;
@@ -290,6 +289,13 @@ final class Suits {
             }
         }
         return maxJ - left;
+    }
+
+    /** What carried batteries can give this second (each at most its discharge power): takeCarried takes up to this. */
+    static double supply(java.util.List<Cell> carried) {
+        double sum = 0;
+        for (Cell c : carried) sum += Math.max(0, Math.min(c.discharge(), c.energy()));
+        return sum;
     }
 
     /** Take up to maxJ from carried batteries in order, each at most its discharge power. Returns what is left of maxJ. */
