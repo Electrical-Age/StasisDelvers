@@ -29,6 +29,17 @@ public final class StilledLiquids {
     private StilledLiquids() {
     }
 
+    /**
+     * Does this entity sail through stopped water as through running water? Boats do (Baughn, #160: boats sail stopped
+     * water): stopped water stays solid to everyone else, but a boat must be placeable on it (BoatItem's free-space test
+     * met a solid block: nothing happened, AdventurAgent 2026-11-22) and float in it. An unheld boat in stopped land is
+     * frozen anyway; one held by a gloved rider (Grip) sails. Lava stays solid to boats. Both sides (LiquidBlockMixin,
+     * FluidCellCollisionMixin), so the client's prediction agrees.
+     */
+    public static boolean sails(net.minecraft.world.entity.Entity e, BlockState s) {
+        return e instanceof net.minecraft.world.entity.vehicle.boat.AbstractBoat && s.getFluidState().is(net.minecraft.tags.FluidTags.WATER);
+    }
+
     /** A stilled liquid block: solid while time is stopped here; it thaws back into its liquid where time runs. */
     public static final class StilledBlock extends Block {
         final boolean lava;

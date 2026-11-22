@@ -24,8 +24,9 @@ public abstract class LiquidBlockMixin {
     private void stasis$solidWhenStopped(BlockState state, BlockGetter getter, BlockPos pos, CollisionContext context,
                                          CallbackInfoReturnable<VoxelShape> cir) {
         // an entity already in a fluid (a swimmer when the field collapsed) may still move through it, or it would be
-        // walled in for good (softlock audit 5); from outside, stopped fluid stays solid
+        // walled in for good (softlock audit 5); from outside, stopped fluid stays solid, except water to a boat
         if (context instanceof EntityCollisionContext ec && ec.getEntity() != null && !ec.getEntity().isInLiquid()
+            && !org.erisia.stasis.StilledLiquids.sails(ec.getEntity(), state)
             && !Stasis.isRunning(ec.getEntity().level(), pos)) cir.setReturnValue(Shapes.block());
     }
 }

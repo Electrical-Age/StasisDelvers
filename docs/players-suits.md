@@ -163,6 +163,9 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
 - A pair in the main inventory is not a battery for the suit (`Suits.carried` skips it).
 - Tests: `grip_mount_ticks_in_stopped_land`, `grip_passenger_stays_frozen`, `grip_runs_out`,
   `grip_gloves_top_up_from_the_belt`, `grip_thing_draws_20w`, `grip_draws_nothing_in_a_field`,
-  `grip_needs_a_suit_and_a_rider`, `grip_weather_factor`, `grip_first_charged_pair`. The mock player cannot steer, so "ticks" is shown by an unsaddled mount
-  falling. Steering, boats on stopped water and the Curios slot are untested: they need a client.
+  `grip_needs_a_suit_and_a_rider`, `grip_weather_factor`, `grip_first_charged_pair`, `grip_boat_placed_on_stopped_water`. The mock player cannot steer, so "ticks" is shown by an unsaddled mount
+  falling. Steering and the Curios slot are untested: they need a client.
+- Boats sail stopped water (Baughn): stopped water is not solid to a boat (`StilledLiquids.sails`, in `LiquidBlockMixin`
+  and `FluidCellCollisionMixin`), so a boat item places one on it and a held boat floats in it; it stays solid to everyone
+  else, and lava stays solid to boats. An unheld boat there is frozen like any entity.
 - Not built yet: config values, the gauge/countdown, glove art (the icon is the bound pendant's), sounds, a final recipe.

@@ -4553,6 +4553,33 @@ public final class StasisGameTests {
                 remove(h, p);
             };
         }, false, true));
+        // boats sail stopped water (Baughn, #160): a boat item used on a stopped pool places a boat (AdventurAgent
+        // 2026-11-22: nothing happened; the stopped water was solid to the boat's free-space test), while the water stays
+        // solid to a player and never to a boat
+        CASES.put("grip_boat_placed_on_stopped_water", new Spec(10, (h, c) -> {
+            for (int x = 3; x <= 5; x++) for (int z = 3; z <= 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.WATER);
+            ServerPlayer p = survivalPlayer(h, new Vec3(4.5, 1.0, 1.5), true);
+            p.setYRot(0);   // facing south, over the pool
+            p.setXRot(31.4f);   // looking down at its middle, about 3.4 blocks away
+            ItemStack boat = new ItemStack(Items.OAK_BOAT);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, boat);
+            BlockPos mid = h.absolutePos(new BlockPos(4, 0, 4));
+            var level = h.getLevel();
+            boolean stopped = !org.erisia.stasis.Stasis.isRunning(level, mid);
+            var result = boat.use(level, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            var boats = level.getEntitiesOfClass(net.minecraft.world.entity.vehicle.boat.AbstractBoat.class, new AABB(mid).inflate(2));
+            return () -> {
+                c.check("the pool is stopped water", stopped && level.getBlockState(mid).is(Blocks.WATER));
+                c.check("the boat item placed a boat on it", result.consumesAction() && boats.size() == 1 && p.getMainHandItem().isEmpty(),
+                    result + ", " + boats.size() + " boats");
+                c.check("the water stays solid to a player", !level.getBlockState(mid).getCollisionShape(level, mid,
+                    net.minecraft.world.phys.shapes.CollisionContext.of(p)).isEmpty());
+                c.check("and is not solid to the boat", boats.isEmpty() || level.getBlockState(mid).getCollisionShape(level, mid,
+                    net.minecraft.world.phys.shapes.CollisionContext.of(boats.get(0))).isEmpty());
+                boats.forEach(Entity::discard);
+                remove(h, p);
+            };
+        }, false, true));
         // a ridden thing (a boat) costs 20 W; the server shows it only as "not frozen" (a boat with a rider is the client's to move)
         CASES.put("grip_thing_draws_20w", new Spec(60, (h, c) -> {
             ServerPlayer p = survivalPlayer(h, new Vec3(4.5, 1.0, 4.5), true);

@@ -27,6 +27,7 @@ public abstract class FluidCellCollisionMixin {
         if (((BlockState) (Object) this).getFluidState().isEmpty() || !cir.getReturnValue().isEmpty()) return;
         // (as LiquidBlockMixin: whoever is already in it may move through it)
         if (context instanceof EntityCollisionContext ec && ec.getEntity() != null && !ec.getEntity().isInLiquid()
+            && !org.erisia.stasis.StilledLiquids.sails(ec.getEntity(), (BlockState) (Object) this)
             && !Stasis.isRunning(ec.getEntity().level(), pos)) cir.setReturnValue(Shapes.block());
     }
 }
