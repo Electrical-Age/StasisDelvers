@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "stasisdelvers:item/bound_rift_pendant"
+    "layer0": "stasisdelvers:item/grip_gloves"
   }
 }
