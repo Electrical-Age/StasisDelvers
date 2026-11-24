@@ -15,6 +15,8 @@ item_ids:
 *Reference notes for distilling crude oil into fuels, one batch at a time: the pot, the coil, the breathers, a sensible
 batch and the ways a still punishes you.*
 
+![A finished pot still: the pot on its furnace, the coil with two active dissipators, a receiver with its breather](pot-still.png)
+
 ## The idea
 
 Crude is a mix. Heat it slowly and the light parts boil first: gasoline, then diesel, then the heavy cut, until only
