@@ -66,12 +66,13 @@ the same `id` to change it), and colours are dye names such as `:lime`.
 | `(ui/button t id x y w label f)` | a button: a click runs `(f)` as a task |
 | `(ui/list t id x y w h items f &opt chosen)` | rows of text: a click runs `(f index)`; row `chosen` shows inverted |
 | `(ui/line t id x y w prompt f)` | a line the player types in: Enter runs `(f text seq)` |
-| `(ui/raw t id x y w h on-key &opt on-click)` | an area that takes the keyboard once clicked: `(on-key key mods)` for each key, `(on-click x y)` |
+| `(ui/raw t id x y w h on-key &opt on-click on-keyup)` | an area that takes the keyboard once clicked: `(on-key key mods)` for each key, `(on-click x y)`, `(on-keyup key mods)` when a named key or letter is let go |
 | `(ui/remove t id)`, `(ui/clear t)` | removes one element, or all of the window's |
 | `(ui/window t x y cw ch title &opt flags)` | opens window `t` (1 to 255); flags default to `ui/standard`, `[:close :iconify :depth :size :drag]`; also `:borderless`, `:backdrop`, `:full` (see [Wire](screen-protocol.md)) |
 | `(ui/place t x y cw ch)`, `(ui/size t)` | moves or sizes it on purpose; its content size now |
 | `(ui/focus t)`, `(ui/front t)`, `(ui/back t)`, `(ui/unwindow t)` | gives it the keyboard, raises, lowers, closes it |
-| `(ui/menus t menus f)`, `(ui/enable t menu item on)` | its menus on the screen bar: `(f menu item)` for a pick |
+| `(ui/menus t menus f)`, `(ui/enable t menu item on)` | its menus on the screen bar: `(f menu item)` for a pick; an item's third word is an action for an editor (Wire's `:save`, `:find`, ...) |
+| `(ui/wire)`, `(ui/operator)` | the screen's hello (its modes, pens, limits, key names); the name of the player operating the computer, or nil |
 | `(ui/ask t id title body buttons f)` | a requester: `(f i)` with the button's index |
 | `(ui/on-close t f)`, `(ui/on-move t f)` | `(f)` for its close box (else it ends its process); `(f cw ch)` when a player moves or sizes it |
 | `(ui/title s)` | the screen's title on the menu bar |
@@ -199,7 +200,7 @@ mode, with the timer, external and software (Break) interrupts.
 | 0x10003000 | bus: packet registers; `+0x14` send, `+0x24` take the next received; channel levels from `+0x80` |
 | 0x10004000 | floppies: drive, sector, RAM address, count, command (1 read, 2 write), status, interrupt, error |
 | 0x10005000 | power: `+0` write 1 to halt, 2 to reset; `+4` Break pending |
-| 0x10007000 | the screen's channel ([Wire](screen-protocol.md)): registers as the console's |
+| 0x10007000 | the screen's channel ([Wire](screen-protocol.md)): the console's registers, and block transfers |
 
 All device registers are 32-bit words.
 

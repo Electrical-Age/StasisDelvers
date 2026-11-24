@@ -45,7 +45,7 @@ beside that minimises it to an icon on the desk (double-click the icon to bring 
 window you last clicked. Click a menu's name to open it, then click an item (or press on the name, drag to the item
 and let go). An item marked Alt-K is also picked by Alt and that letter, without opening the menu. Escape closes an
 open menu. The first menu, **Dynamo**, lists every window, minimised
-ones in brackets: pick one to bring it back. Its **About Dynamo** names the system. Several players at one computer share its desk.
+ones in brackets: pick one to bring it back. Its **About Dynamo** names the system. One player at a time operates a computer: the first to open its screen. Anyone else who opens it, and everyone near the monitor, watches.
 
 With the Janet ROM:
 
