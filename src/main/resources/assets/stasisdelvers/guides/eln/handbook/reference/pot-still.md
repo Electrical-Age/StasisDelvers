@@ -112,7 +112,7 @@ per 100 °C the switch points are about 1.8 V, 2.8 V and 3.7 V.
 
 | Engine | Clean fuel | Dirty fuel |
 |---|---|---|
-| Gas turbine | burns anything, straight heavy oil included | fouls on dirty fuel, chokes only past coking 0.18 |
+| Gas turbine | full power on gasoline to heavy oil (about 330-720 K); 2 % less power per 1 % of its fuel outside that | fouls on dirty fuel, chokes only past coking 0.18 |
 | Fuel Generator | full power on fuel boiling at 330-400 K; 2 % less power per 1 % of its fuel boiling outside that | chokes past coking 0.05: piston engines can't run heavy oil |
 
 Pipes and tanks show a liquid's viscosity in Jade: thick oil explains itself.
