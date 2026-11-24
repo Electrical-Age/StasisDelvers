@@ -72,7 +72,7 @@ the same `id` to change it), and colours are dye names such as `:lime`.
 | `(ui/place t x y cw ch)`, `(ui/size t)` | moves or sizes it on purpose; its content size now |
 | `(ui/focus t)`, `(ui/front t)`, `(ui/back t)`, `(ui/unwindow t)` | gives it the keyboard, raises, lowers, closes it |
 | `(ui/menus t menus f)`, `(ui/enable t menu item on)` | its menus on the screen bar: `(f menu item)` for a pick; an item's third word is an action for an editor (Wire's `:save`, `:find`, ...) |
-| `(ui/wire)`, `(ui/operator)` | the screen's hello (its modes, pens, limits, key names); the name of the player operating the computer, or nil |
+| `(ui/wire)`, `(ui/operator)`, `(ui/errors)` | the screen's hello (its modes, pens, limits, key names); the name of the player operating the computer, or nil; the screen's last refusals |
 | `(ui/ask t id title body buttons f)` | a requester: `(f i)` with the button's index |
 | `(ui/on-close t f)`, `(ui/on-move t f)` | `(f)` for its close box (else it ends its process); `(f cw ch)` when a player moves or sizes it |
 | `(ui/title s)` | the screen's title on the menu bar |

@@ -42,7 +42,8 @@ Strings use Janet's escapes. Colours are dye names (`:white`,
 
 **After every reset** the first message waiting is the screen's hello: `(wire 2 :modes [[80 25] [120 40]] :pens [...]
 :max-message 65536 :max-event 256 :max-submit 8192 :max-save 40960 :max-windows 32 :max-elements 256 :max-pixmaps 256
-:pixmap [256 128] :keys [...])`. A message the screen refuses is answered `(error verb w id "why")`.
+:pixmap [256 128] :keys [...])`. A message the screen refuses is answered `(error verb w id "why")` (`id` is −1 for a message without one); taking
+away what isn't there is no error.
 
 ## The screen and its windows
 
