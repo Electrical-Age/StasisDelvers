@@ -6503,12 +6503,20 @@ public final class StasisGameTests {
                 c.check("the room is shattered: no frames, no portal", count(level, box, Blocks.END_PORTAL_FRAME) == 0 && count(level, box, Blocks.END_PORTAL) == 0);
                 c.check("its shards hang there", !level.getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, AABB.of(box).inflate(4),
                     e -> e.entityTags().contains(org.erisia.stasis.GateRoom.DEBRIS)).isEmpty());
-                for (BlockPos q : BlockPos.betweenClosed(centre.offset(-6, -6, -6), centre.offset(6, 6, 6)))
-                    if (org.erisia.stasis.StaticDeeps.shape(deep, q.getX() + 0.5f, q.getY() + 0.5f, q.getZ() + 0.5f) < 0.30f) {
+                // (what is left in the hollow, for the failure message: 1 run in 3 leaves a block or more, queue #36, #48)
+                List<String> leftover = new ArrayList<>();
+                for (BlockPos q : BlockPos.betweenClosed(centre.offset(-6, -6, -6), centre.offset(6, 6, 6))) {
+                    float s = org.erisia.stasis.StaticDeeps.shape(deep, q.getX() + 0.5f, q.getY() + 0.5f, q.getZ() + 0.5f);
+                    if (s < 0.30f) {
                         hollowAir[1]++;
-                        if (level.getBlockState(q).isAir()) hollowAir[0]++;
+                        var st = level.getBlockState(q);
+                        if (st.isAir()) hollowAir[0]++;
+                        else leftover.add(q.subtract(centre).toShortString() + " " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(st.getBlock())
+                            + String.format(" s %.2f", s));
                     }
-                c.check("the rift's core is carved hollow", hollowAir[1] > 30 && hollowAir[0] >= hollowAir[1] * 0.95, hollowAir[0] + " of " + hollowAir[1]);
+                }
+                c.check("the rift's core is carved hollow", hollowAir[1] > 30 && hollowAir[0] >= hollowAir[1] * 0.95,
+                    hollowAir[0] + " of " + hollowAir[1] + (leftover.isEmpty() ? "" : "; left (from the centre): " + leftover));
                 c.check("the EA node went with its block", mods.eln.node.NodeManager.instance.getNodeFromCoordonate(eaAt) == null
                     && !level.getBlockState(ea).is(mods.eln.Eln.sixNodeBlock), level.getBlockState(ea).toString());
                 c.check("the chest went, its items not dropped", !level.getBlockState(chest).is(Blocks.CHEST)
