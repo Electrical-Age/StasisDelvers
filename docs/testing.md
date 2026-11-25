@@ -88,6 +88,8 @@ enderman ticks at 1x: ticks 0"). A monster over 128 blocks from the nearest play
 players of other tests in the batch (or left over from earlier ones) are often that far: a test's own monsters must be
 `setPersistenceRequired` (`h.spawn` does it). `survivalPlayer`'s players are now removed when their test passes or fails,
 so they no longer pile up and pull e.g. `possessed_mob_stutters_and_lets_go`'s pig; a closing `remove(h, p)` is optional.
+Fixed 2026-11-25: `eddies_stop_mobs` (about 1 run in 100 the random field seed left no eddy pocket in its search box;
+it now tries seeds 1, 2, ... until the box has a pocket and running land).
 These have failed intermittently before. Each was hardened, so a single failure is worth a rerun before
 debugging:
 - `furnace_cart_pushes_frozen_cart` (9164234: client position sync)

@@ -3350,20 +3350,29 @@ public final class StasisGameTests {
             Field f = field(h, c, new Vec3(8.5, 3.5, 4.5), 12, 1.0);
             FieldData.get(level).update(level, f.id(), x -> x.withFailing(0.95));
             BlockPos inPocket = null, inField = null;
-            // (any height in the field: at some moments the drifting pockets miss the floor row)
-            for (int y = 1; y <= 6 && (inPocket == null || inField == null); y++)
-            for (int x = 1; x < 16 && (inPocket == null || inField == null); x++)
-                for (int z = 1; z < 8; z++) {
-                    BlockPos p = h.absolutePos(new BlockPos(x, y, z));
-                    if (inPocket != null && inField != null) break;
-                    if (!h.getLevel().getBlockState(p).isAir()) continue;
-                    if (!f.containsBlock(p.getX(), p.getY(), p.getZ())) continue;
-                    boolean run = Stasis.isRunning(level, p), steady = Stasis.isRunningSteady(level, p);
-                    if (!run && steady && inPocket == null) inPocket = p;
-                    if (run && inField == null) inField = p;
+            // (the field's seed is random and the pockets drift with game time: about 1 time in 100 the box holds no pocket
+            // at all (queue #65, #73). Then try seeds 1, 2, ... in turn, so the test never rests on the level's RNG)
+            for (int tries = 0; tries < 16 && (inPocket == null || inField == null); tries++) {
+                if (tries > 0) {
+                    int seed = tries;
+                    FieldData.get(level).update(level, f.id(), x -> x.withSeed(seed));
+                    inPocket = inField = null;
                 }
+                // (any height in the field: at some moments the drifting pockets miss the floor row)
+                for (int y = 1; y <= 6 && (inPocket == null || inField == null); y++)
+                for (int x = 1; x < 16 && (inPocket == null || inField == null); x++)
+                    for (int z = 1; z < 8; z++) {
+                        BlockPos p = h.absolutePos(new BlockPos(x, y, z));
+                        if (inPocket != null && inField != null) break;
+                        if (!h.getLevel().getBlockState(p).isAir()) continue;
+                        if (!f.containsBlock(p.getX(), p.getY(), p.getZ())) continue;
+                        boolean run = Stasis.isRunning(level, p), steady = Stasis.isRunningSteady(level, p);
+                        if (!run && steady && inPocket == null) inPocket = p;
+                        if (run && inField == null) inField = p;
+                    }
+            }
             if (inPocket == null || inField == null) {
-                c.check("found a pocket and running land at floor level", false, inPocket + " / " + inField);
+                c.check("found a pocket and running land at floor level (16 field seeds)", false, inPocket + " / " + inField);
                 return () -> { };
             }
             var held = (net.minecraft.world.entity.Mob) EntityTypes.PIG.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
