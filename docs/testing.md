@@ -92,6 +92,8 @@ Fixed 2026-11-25: `eddies_stop_mobs` (about 1 run in 100 the random field seed l
 it now tries seeds 1, 2, ... until the box has a pocket and running land).
 `grip_weather_factor` (once paid x1 for one second: most likely its ridden pig strolled the rider out of the mist box;
 the pig has no AI now, and a failure says where the rider was).
+`spread_deep_stops_running_land` (a seed-777 lull drifted over the chosen deep, which holds it off by design: deeps
+under a lull are skipped).
 These have failed intermittently before. Each was hardened, so a single failure is worth a rerun before
 debugging:
 - `furnace_cart_pushes_frozen_cart` (9164234: client position sync)

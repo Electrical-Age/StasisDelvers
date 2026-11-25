@@ -5638,9 +5638,12 @@ public final class StasisGameTests {
             org.erisia.stasis.Deeps.calmOff = true;
             c.cleanup.add(() -> org.erisia.stasis.Deeps.calmOff = false);
             var near = org.erisia.stasis.Deeps.near(0, 0, org.erisia.stasis.Deeps.time(level), 777);
-            var d = near.stream().filter(x -> x.strength() > 0.9f && x.radius() > 20 && !x.puff()).findFirst();
+            // (a lull holds a drifting deep off by design (Stasis.heldOff), and seed 777's lulls drift too: skip a deep whose
+            // centre one covers now. Queue #31 ran at game tick ~20580, inside such a window)
+            var d = near.stream().filter(x -> x.strength() > 0.9f && x.radius() > 20 && !x.puff()
+                && org.erisia.stasis.Lulls.rateAt(level, (int) Math.floor(x.x()), (int) Math.floor(x.z())) <= 0).findFirst();
             if (d.isEmpty()) {
-                c.check("found a strong deep", false, near.toString());
+                c.check("found a strong deep outside a lull", false, near.toString());
                 return;
             }
             int bx = (int) Math.floor(d.get().x()), bz = (int) Math.floor(d.get().z());
