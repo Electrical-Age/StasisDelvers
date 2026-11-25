@@ -124,7 +124,7 @@ debugging:
   passed on rerun; not looked into. Once on 2026-10-30, another way: "the rift's core is carved hollow: 52 of 56").
   Fixed 2026-11-25: the leftovers were pointed dripstone that `DeepFeature.speleothem` grew from just outside the
   hollow into it (7 of 30 local runs had 1-2 such blocks); a column now stops at the hollow's edge. A failure lists the
-  blocks left in the hollow
+  blocks left in the hollow.
 - Lance tests, fixed 2026-10-20 (they had flaked since the remains work; the bisect pointed at chance, not remains):
   `lance_breach_hold_relax` picked a probe whose shape could lie past the breached quarter (now 0.095..0.24, six
   directions; one failure in ~30 runs since, with diagnostics in the message); `lance_multiblock_binds`' west boom could

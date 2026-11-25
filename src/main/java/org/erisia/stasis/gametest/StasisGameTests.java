@@ -6504,12 +6504,14 @@ public final class StasisGameTests {
                 c.check("its shards hang there", !level.getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, AABB.of(box).inflate(4),
                     e -> e.entityTags().contains(org.erisia.stasis.GateRoom.DEBRIS)).isEmpty());
                 // (what is left in the hollow, for the failure message: queue #36 and #48 failed on 1-4 blocks of pointed
-                // dripstone grown into it, which DeepFeature.speleothem no longer does; that has a check of its own)
+                // dripstone grown into it, which DeepFeature.speleothem no longer does; that has a check of its own. Any
+                // dripstone here is the mod's: the test server's world is superflat without decoration, and the rock is
+                // filled in by the test, so vanilla's dripstone caves never reach it)
                 List<String> leftover = new ArrayList<>();
                 int dripstone = 0;
                 for (BlockPos q : BlockPos.betweenClosed(centre.offset(-6, -6, -6), centre.offset(6, 6, 6))) {
                     float s = org.erisia.stasis.StaticDeeps.shape(deep, q.getX() + 0.5f, q.getY() + 0.5f, q.getZ() + 0.5f);
-                    if (s < 0.30f) {
+                    if (s < org.erisia.stasis.StaticDeeps.HOLLOW) {
                         hollowAir[1]++;
                         var st = level.getBlockState(q);
                         if (st.isAir()) hollowAir[0]++;
@@ -6520,7 +6522,7 @@ public final class StasisGameTests {
                 }
                 c.check("the rift's core is carved hollow", hollowAir[1] > 30 && hollowAir[0] >= hollowAir[1] * 0.95,
                     hollowAir[0] + " of " + hollowAir[1] + (leftover.isEmpty() ? "" : "; left (from the centre): " + leftover));
-                c.check("no dripstone grew into the hollow (it stops at the edge, shape 0.30)", dripstone == 0, leftover.toString());
+                c.check("no dripstone grew into the hollow (it stops at the edge, StaticDeeps.HOLLOW)", dripstone == 0, leftover.toString());
                 c.check("the EA node went with its block", mods.eln.node.NodeManager.instance.getNodeFromCoordonate(eaAt) == null
                     && !level.getBlockState(ea).is(mods.eln.Eln.sixNodeBlock), level.getBlockState(ea).toString());
                 c.check("the chest went, its items not dropped", !level.getBlockState(chest).is(Blocks.CHEST)

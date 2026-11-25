@@ -164,7 +164,7 @@ public record DeepFeature() implements Feature {
                     if (s > 1.15f) continue;
                     p.set(x, y, z);
                     BlockState st = level.getBlockState(p);
-                    if (s < 0.30f) {                       // the hollow rift
+                    if (s < StaticDeeps.HOLLOW) {           // the hollow rift
                         if (!st.isAir()) {
                             w.set(p, air);
                             changed = true;
@@ -586,15 +586,16 @@ public record DeepFeature() implements Feature {
 
     /**
      * A pointed dripstone column of up to len blocks growing in dir (base, middle, frustum, tip), stopping at a block or
-     * at the hollow's edge (shape under 0.30, as in carve). Without that edge a column begun just outside the hollow grew
-     * into it: about 1 gate room in 4 had pointed dripstone inside the rift's open core, and worldgen rifts the same
-     * (spread_hard_mode_gate_rooms caught 1-4 such blocks and failed on 5 %).
+     * at the hollow's edge (StaticDeeps.HOLLOW, as in carve). Without that edge a column begun just outside the hollow
+     * grew into it: about 1 gate room in 4 had pointed dripstone inside the rift's open core, and worldgen rifts the same
+     * (spread_hard_mode_gate_rooms caught 1-4 such blocks and failed on 5 %). Still open (rare, older than this): where two
+     * static deeps overlap, only d's hollow is checked, so a column from one can still reach into the other's hollow.
      */
     private static boolean speleothem(WorldGenLevel level, Writer w, StaticDeeps.Deep d, BlockPos start, Direction dir, int len) {
         int n = 0;
         while (n < len) {
             BlockPos q = start.relative(dir, n);
-            if (!level.getBlockState(q).isAir() || StaticDeeps.shape(d, q.getX() + 0.5f, q.getY() + 0.5f, q.getZ() + 0.5f) < 0.30f) break;
+            if (!level.getBlockState(q).isAir() || StaticDeeps.shape(d, q.getX() + 0.5f, q.getY() + 0.5f, q.getZ() + 0.5f) < StaticDeeps.HOLLOW) break;
             n++;
         }
         if (n == 0) return false;

@@ -19,6 +19,12 @@ public final class StaticDeeps {
 
     static final int CX = 512, CY = 192, CZ = 512;
     static final float OCCUPANCY = 0.25f, RIFT = 0.35f;
+    /**
+     * The carved hollow: DeepFeature.carve sets every block under this shape to air, and its dripstone stops here. Not
+     * RIFT (0.35), which is where time stops and no field holds (inRift): the hollow lies inside it, so a rift's edge
+     * between the two is solid shell that is still stopped.
+     */
+    public static final float HOLLOW = 0.30f;
 
     public record Deep(float x, float y, float z, float radius, int id) {
     }
