@@ -24,6 +24,7 @@ For the runtime side of deeps (weather, rifts, storms), see rifts-storms.md.
   - It runs once per new chunk and writes only that chunk's columns. For each static deep within reach,
     `place` calls, in order:
     1. `carve`: the hollow rift, its shattered shell, crevasses, sinkholes, dripstone, dislocations and sky islands
+       (dripstone grows only in the outer zone: a column stops at the hollow's edge, shape 0.30, since 2026-11-25)
     2. `strata`: riftstone, cavities, vents, roots and budding crystals (`budding`)
     3. `TimeScars.place` (config `timeScars`)
     4. `Ruins.place` (config `ruins`)

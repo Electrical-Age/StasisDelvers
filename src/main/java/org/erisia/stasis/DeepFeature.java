@@ -233,7 +233,7 @@ public record DeepFeature() implements Feature {
                     if (!floor && !ceil) continue;
                     Direction dir = floor ? Direction.UP : Direction.DOWN;
                     int len = 1 + (int) (Noise.hash32(x, y, z, id ^ 0x57B) * 4);
-                    changed |= speleothem(level, w, p.immutable(), dir, len);
+                    changed |= speleothem(level, w, d, p.immutable(), dir, len);
                 }
             }
         return changed;
@@ -584,10 +584,19 @@ public record DeepFeature() implements Feature {
         }
     }
 
-    /** A pointed dripstone column of up to len blocks growing in dir (base, middle, frustum, tip), stopping at a block. */
-    private static boolean speleothem(WorldGenLevel level, Writer w, BlockPos start, Direction dir, int len) {
+    /**
+     * A pointed dripstone column of up to len blocks growing in dir (base, middle, frustum, tip), stopping at a block or
+     * at the hollow's edge (shape under 0.30, as in carve). Without that edge a column begun just outside the hollow grew
+     * into it: about 1 gate room in 4 had pointed dripstone inside the rift's open core, and worldgen rifts the same
+     * (spread_hard_mode_gate_rooms caught 1-4 such blocks and failed on 5 %).
+     */
+    private static boolean speleothem(WorldGenLevel level, Writer w, StaticDeeps.Deep d, BlockPos start, Direction dir, int len) {
         int n = 0;
-        while (n < len && level.getBlockState(start.relative(dir, n)).isAir()) n++;
+        while (n < len) {
+            BlockPos q = start.relative(dir, n);
+            if (!level.getBlockState(q).isAir() || StaticDeeps.shape(d, q.getX() + 0.5f, q.getY() + 0.5f, q.getZ() + 0.5f) < 0.30f) break;
+            n++;
+        }
         if (n == 0) return false;
         for (int i = 0; i < n; i++) {
             SpeleothemThickness t = i == n - 1 ? SpeleothemThickness.TIP : i == n - 2 ? SpeleothemThickness.FRUSTUM

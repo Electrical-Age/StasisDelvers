@@ -121,7 +121,10 @@ debugging:
 - `time_resumes` (new_chunk_grace's chunk grace reached its sand when the grid put both in one chunk;
   new_chunk_grace is isolated now)
 - `spread_hard_mode_gate_rooms` (2026-10-20: about 1 run in 3; waits up to 1200 ticks now, 1 in 20; was: 29 of 30 chunks shattered, the last "loaded, no entities ticking";
-  passed on rerun; not looked into. Once on 2026-10-30, another way: "the rift's core is carved hollow: 52 of 56")
+  passed on rerun; not looked into. Once on 2026-10-30, another way: "the rift's core is carved hollow: 52 of 56").
+  Fixed 2026-11-25: the leftovers were pointed dripstone that `DeepFeature.speleothem` grew from just outside the
+  hollow into it (7 of 30 local runs had 1-2 such blocks); a column now stops at the hollow's edge. A failure lists the
+  blocks left in the hollow
 - Lance tests, fixed 2026-10-20 (they had flaked since the remains work; the bisect pointed at chance, not remains):
   `lance_breach_hold_relax` picked a probe whose shape could lie past the breached quarter (now 0.095..0.24, six
   directions; one failure in ~30 runs since, with diagnostics in the message); `lance_multiblock_binds`' west boom could
