@@ -212,7 +212,7 @@ public class QuernRenderer implements BlockEntityRenderer<QuernBlockEntity, Quer
             q.add(new Vector3f(s1).mul((i & 1) == 0 ? -1 : 1)).add(new Vector3f(s2).mul((i & 2) == 0 ? -1 : 1));
             c[i] = q;
         }
-        int[][] faces = {{0, 1, 3, 2}, {4, 6, 7, 5}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 5, 7, 3}};
+        int[][] faces = {{0, 2, 3, 1}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 6, 7, 3}, {0, 4, 6, 2}, {1, 3, 7, 5}};   // (counter-clockwise seen from outside: the front faces; it was inside out, so back-face culling showed the far faces)
         for (int[] f : faces) {
             Vector3f n = new Vector3f(c[f[1]]).sub(c[f[0]]).cross(new Vector3f(c[f[2]]).sub(c[f[0]])).normalize();
             float[][] uv = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
