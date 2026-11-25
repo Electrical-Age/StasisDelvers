@@ -90,6 +90,8 @@ players of other tests in the batch (or left over from earlier ones) are often t
 so they no longer pile up and pull e.g. `possessed_mob_stutters_and_lets_go`'s pig; a closing `remove(h, p)` is optional.
 Fixed 2026-11-25: `eddies_stop_mobs` (about 1 run in 100 the random field seed left no eddy pocket in its search box;
 it now tries seeds 1, 2, ... until the box has a pocket and running land).
+`grip_weather_factor` (once paid x1 for one second: most likely its ridden pig strolled the rider out of the mist box;
+the pig has no AI now, and a failure says where the rider was).
 These have failed intermittently before. Each was hardened, so a single failure is worth a rerun before
 debugging:
 - `furnace_cart_pushes_frozen_cart` (9164234: client position sync)

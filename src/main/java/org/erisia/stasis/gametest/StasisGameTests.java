@@ -4772,13 +4772,16 @@ public final class StasisGameTests {
             org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().setEnergy(g, org.erisia.stasis.GripGlovesItem.STORE_J);
             p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, g);
             var pig = h.spawn(EntityTypes.PIG, new Vec3(12.5, 1.0, 4.5));
+            // (the test is about the price, not the walk: a pig with its AI strolls about with the rider, up to the mist box's
+            // edge blocks, and most likely once carried it out for a second, which paid x1, queue #69)
+            pig.setNoAi(true);
             p.startRiding(pig, true, false);
             return () -> {
                 double used = org.erisia.stasis.GripGlovesItem.STORE_J - org.erisia.stasis.StasisRegistry.GRIP_GLOVES.get().getEnergy(p.getOffhandItem());
                 // (mist is the stillness of a deep: the suit's drain factor 2, Freezing.drainFactor)
                 double w = 2 * org.erisia.stasis.GripGlovesItem.LIVING_W;
                 c.check("in mist the gloves paid twice LIVING_W (2 to 4 s in 60 ticks)", used >= 2 * w - 1 && used <= 4 * w + 1 && Math.round(used) % Math.round(w) == 0,
-                    String.format("%.1f J at %.0f W", used, w));
+                    String.format("%.1f J at %.0f W; the rider at local %s", used, w, h.relativePos(p.blockPosition()).toShortString()));
                 pig.discard();
                 remove(h, p);
             };
