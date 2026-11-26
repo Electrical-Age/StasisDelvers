@@ -60,7 +60,7 @@ one address are flagged as **DUPLICATE**.
 
 | register | drive |
 |---|---|
-| 0 | target height, blocks above its foot (write) |
+| 0 | target: blocks from the start, up the mast or along the run (write) |
 | 1 | position (read) |
 | 2 | speed limit, m/s, 0 for none (write) |
 | 3 | state: 0 idle, 1 in position, 2 moving, 3 fault |
@@ -91,3 +91,11 @@ A program on the bus does the rest. It listens for `press`, lights the buttons w
 the drive's target. It reads register 3 until the car is in position, then serves the next call. A
 [Computer](computer.md) with the **Elevator floppy** is that program, ready made: set the addresses and floor heights
 at the top of its `a:/main.janet`.
+
+## Level runs
+
+The rail on the drive's top can also lie flat along one of its flanks. Look along that flank, not steeply down, as you
+place it, then keep laying rail that way. The car runs sideways beside the rail, as far as it goes past the one on the
+drive: 2 to 32 blocks. Registers 0 and 1 count blocks along the run. On the level the motor needs only its idle draw.
+Riders standing on the floor go with the car; anything jumping clear as it moves is left behind. Turn the top rail
+another way and the drive follows it, putting the car back at the start.
