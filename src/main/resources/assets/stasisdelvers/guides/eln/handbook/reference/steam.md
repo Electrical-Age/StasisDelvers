@@ -44,9 +44,9 @@ In a closed boiler holding both water and steam, pressure and boiling temperatur
 | **10 bar** | **180 °C** | **48V Steam Turbine rated inlet.** Jade 100% to open air. |
 | **15 bar** | **198 °C** | **230V Submersible Pump shut-off** and **condenser pump rating**. Jade 119% to open air. |
 | **18 bar** | ~207 °C | **Condenser return pump shut-off.** |
-| **20 bar** | **212 °C** | **Iron Pipe working limit** and **400V Steam Turbine operating pressure**. |
+| **20 bar** | **212 °C** | **Iron Pipe working limit** and **400V HP Steam Turbine operating pressure**. |
 | **25 bar** | **224 °C** | **Iron Pipe burst** and **48V Steam Turbine casing burst**. Above 25 bar, the turbine explodes. |
-| **60 bar** | ~276 °C | **400V Steam Turbine casing burst.** |
+| **60 bar** | ~276 °C | **400V HP Steam Turbine casing burst.** |
 | **100 bar** | **311 °C** | **Alloy Pipe working limit.** Bursts at 300 bar. |
 | **350 bar** | — | **Boiler shell burst.** Pipes and turbines fail long before this. |
 
@@ -114,7 +114,7 @@ Crafted from 5 iron ingots, a bucket, a cauldron, and a Copper Thermal Cable. Ho
 * **Ports:** Steam enters the **top port only** — ignore the tooltip saying any side. Electrical power leaves the **front and back plates**. Control signal connects on the **left**.
 * **Limits and repair:** Casing bursts above **25 bar**, destroying the turbine in an explosion. Repair water damage with a **Copper Thermal Cable**.
 
-**400V Steam Turbine:** The high-pressure turbine, rated **16 kW at 20 bar**, with a casing burst at **60 bar**. Steam enters through an **EA pipe on its top port**, and exhaust leaves out the **back**. Pairs at higher tiers with an **LP Steam Turbine** and a **Plant Condenser**.
+**400V HP Steam Turbine:** Rated **16 kW at 20 bar**, with a casing burst at **60 bar**. Steam enters through an **EA pipe on its top port**, and exhaust leaves out the **back**. Pairs at higher tiers with an **LP Steam Turbine** and a **Plant Condenser**.
 
 ### Condensers
 
