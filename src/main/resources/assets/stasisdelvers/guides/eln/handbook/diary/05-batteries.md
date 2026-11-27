@@ -16,7 +16,7 @@ The compact steam turbine from Day 5 does honest work while the grate is hot —
 
 What I needed was a proper store in the cellar.
 
-I started at the bench with lead ingots and **Copper Cable**, turning out a **Cost Oriented Battery** — 48 V, 250 W rated, 60 kJ. Four minutes at full pull. Fine for a test rig, useless for a night's lighting. So I packed eight lead ingots around each one to build four **Capacity Oriented Battery** blocks instead. They hold 240 kJ apiece, four times the energy, and trickle out 125 W for over half an hour.
+I started at the bench with a **Cost Oriented Battery** — 48 V, 250 W rated, 60 kJ. Four minutes at full pull. Fine for a test rig, useless for a night's lighting. So I built four **Capacity Oriented Battery** blocks instead. They hold 240 kJ apiece, four times the energy, and trickle out 125 W for over half an hour.
 
 That is where I got cocky.
 
@@ -38,9 +38,9 @@ Lead-acid chemistry has a flat belly. A 48 V bank is twenty-four two-volt cells 
 
 In the old stations we held a 48 V bank at **float**: 54 V, or 2.25 V per cell. Sit a bank on 54 V and it settles around 97 %, draws nothing, and stays healthy forever. Push to **absorption** at 57.6 V — 2.40 V a cell — and it tops off to 100 % with the current tapering to zero. Go past 57.6 V, though, and a full battery starts gassing. The current has nowhere useful to go, so it turns into heat and wear. At 60 V a 48 V block nibbles roughly 8 W and warms up; much past 65 V it cooks itself to a cinder; at 67 V it dies outright.
 
-I did not need 100 %. I needed 54 V float, and I already had the parts for the trick: a **Transformer (DC-DC)** between the 48 V bus and the bank, wound in a 9:8 ratio. I took a **Cheap Ferromagnetic Core**, wound 16 turns of 2.5 mm² wire on the primary on the left and 18 turns of the same wire on the secondary on the right. That runs at 3 V per turn against the core's 4 V limit and uses 85 of its 150 window. Straight maths: 48 V in makes 54 V out. When the lamps are off and the turbine idles at 50.4 V, the bank sees 56.7 V — still shy of the 57.6 V gassing ceiling, so it fills nearly to the brim without boiling its plates.
+I did not need 100 %. I needed 54 V float, and I already had the parts for the trick: a **Transformer (DC-DC)** between the 48 V bus and the bank, wound so that 48 V in makes 54 V out. When the lamps are off and the turbine idles at 50.4 V, the bank sees a shade over float — still shy of the 57.6 V gassing ceiling, so it fills nearly to the brim without boiling its plates.
 
-There is a catch, because there is always a catch. A transformer works both ways. Once the furnace dies and the bank carries the house, power flows back through those same windings at eight-ninths of the bank's voltage. A resting full bank around 51 V puts roughly 45 V onto the workshop line. The lamps stay lit, just a shade dimmer and warmer. I can live with warm light. I cannot live with a cellar full of half-empty lead.
+There is a catch, because there is always a catch. A transformer works both ways. Once the furnace dies and the bank carries the house, power flows back through those same windings, stepped down by the same ratio. A resting full bank around 51 V puts roughly 45 V onto the workshop line. The lamps stay lit, just a shade dimmer and warmer. I can live with warm light. I cannot live with a cellar full of half-empty lead.
 
 Keeping a bank full is only half the battle; keeping it alive is the other half. Battery wear shows up as Life, and once it is gone it never comes back, dragging capacity down with it until you hit a 10 % floor. Wear climbs with the square of current — pull twice the rated load and you chew through the plates four times faster, and charging counts just as hard as discharging. Running a bank nearly empty makes it four times worse again, and heat doubles wear every ten degrees past 30 °C. At rated current a block settles near 60 °C; at 80 °C it catches fire and lights whatever is beside it. Good thing the cellar stays cool.
 

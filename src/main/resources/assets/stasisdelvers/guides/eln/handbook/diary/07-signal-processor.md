@@ -75,14 +75,7 @@ Every operator and function in your code has a cost, and each Cheap Chip buys **
 
 If the slot holds enough silicon, the status line turns **green** and tells you `N Cheap Chip(s) required`. Short by even a single chip, the line turns **red** and the output drops dead to **0 V**.
 
-Naming intermediate lines saves chips as well as headaches. You pay for a line's operators once, no matter how many times you reuse that name below. Here is the load-shedder for my 48 V battery bank, with the bank sensor fed into A:
-
-```
-q = batteryCharge(0.8 + 0.4 * A)
-rs(q > 0.6, q < 0.3)
-```
-
-That uses `q` twice, pays for `batteryCharge` only once, totals 15 operators, and runs on **4 Cheap Chips**. Every single operator price is listed in [the cost table](../reference/signal-processor.md#functions-and-chip-cost).
+Naming intermediate lines saves chips as well as headaches. You pay for a line's operators once, no matter how many times you reuse that name below. My load-shedder for the 48 V battery bank came down to two of those functions: `batteryCharge` to turn the bank's voltage into a state of charge, and `rs` to latch the tools off at one threshold and back on at the other. Give the charge a name on its own line and both halves of the latch can read it while you pay for `batteryCharge` only once. Every single operator price is listed in [the cost table](../reference/signal-processor.md#functions-and-chip-cost).
 
 ## The Rules That Bite
 

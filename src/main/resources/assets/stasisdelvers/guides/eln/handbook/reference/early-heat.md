@@ -32,7 +32,7 @@ Use this setup for your first ~62–220 W of 48 V power, before you have the rol
 1. **Place the 48V Compact Steam Turbine.** Its generator end faces you; the copper heat pad sits on your left as you face it.
 2. **Couple the furnace.** The Stone Heat Furnace gives heat only from its back. Place it directly against the copper heat pad so its back touches the pad. These devices connect by touching, block to block; no thermal cable is needed.
 3. **Add water.** Right-click the turbine with Water Buckets. The tank holds 4 buckets (4000 mB) and takes a bucket whenever 1000 mB is free. The top flange also takes an EA water pipe, whose float valve refills to 3000 mB, or another mod's water pipe.
-4. **Upgrade and regulate the furnace.** Insert up to 4 **Combustion Chambers** into the chamber slot. Fit an **On/Off Regulator** into the regulator slot and set it to 300–400 °C, so the fire throttles back if the water ever runs out. A new furnace starts on **Taking fuel**; feed it coal or charcoal.
+4. **Upgrade and regulate the furnace.** Insert up to 4 **Combustion Chambers** into the chamber slot. Fit an **On/Off Regulator** into the regulator slot and set its limit above the coupled furnace's running temperature and well below burnout, so the fire throttles back if the water ever runs out. A new furnace starts on **Taking fuel**; feed it coal or charcoal.
 5. **Wire the output.** Lay a **Low Voltage Cable Kit** from the turbine's front or back terminal plate to your loads, and switch any **Lamp Socket** to **Cable** mode in its screen. **Never put a Ground Cable on a turbine line.** Unlike a battery, the turbine has no minus terminal; its output is grounded internally, so a Ground Cable shorts the rail dead.
 
 ## Device numbers

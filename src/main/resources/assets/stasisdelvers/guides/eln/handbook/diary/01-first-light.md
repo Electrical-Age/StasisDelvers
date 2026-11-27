@@ -20,22 +20,22 @@ Today I bled the trees along the ridge, cooked rubber, wired a battery to a carb
 
 ## Bleeding the Trees and Rolling Cable
 
-Craft **Tree Resin Collectors** from five planks apiece and slap them onto any live trunk that has at least four leaves within two blocks. Oak, spruce, birch — any leafy tree drips. Each log of trunk yields about 0.75 resin an hour, or 2.25 on a Rubber Fig. Two pots on the same face of a trunk split the sap between them, so put collectors on different faces or different trees. A five-log oak fills a two-resin pot in roughly thirty-two minutes. Clear the pots as you pass: they cap at two and waste anything after, and they stop dripping whenever you leave the chunk unloaded.
+Slap **Tree Resin Collectors** onto any live trunk that has at least four leaves within two blocks. Oak, spruce, birch — any leafy tree drips. Each log of trunk yields about 0.75 resin an hour, or 2.25 on a Rubber Fig. Two pots on the same face of a trunk split the sap between them, so put collectors on different faces or different trees. A five-log oak fills a two-resin pot in roughly thirty-two minutes. Clear the pots as you pass: they cap at two and waste anything after, and they stop dripping whenever you leave the chunk unloaded.
 
-Smelt **Tree Resin** twice in a furnace: first into **Raw Rubber**, then into plain **Rubber**. Proper vulcanising, with sulfur and soul dust, will have to wait until I have an electrical furnace to hold the heat.
+Smelt **Tree Resin** twice in an ordinary furnace: first into **Raw Rubber**, then into plain **Rubber**. Proper vulcanising will have to wait until I have an electrical furnace to hold the heat.
 
-For the conductor, lay three copper ingots across a row in the bench to get three bare **Copper Cable**. Nearly every recipe on this workbench asks for it.
+For the conductor, bare **Copper Cable** comes straight from copper ingots. Nearly every recipe on this workbench asks for it.
 
-You never make loose lengths of insulated wire; you lay cable from a **Low Voltage Cable Kit**, insulated with Rubber, or with **Leather** if you will not wait on sap. A kit holds up to sixty-four blocks, and half-used kits merge in the crafting grid. Once you have spare iron and leather, a Toolbag lets you carry several kits on a radial menu.
+You never make loose lengths of insulated wire; you lay cable from a **Low Voltage Cable Kit**, insulated with Rubber, or with **Leather** if you will not wait on sap. A kit holds up to sixty-four blocks, and half-used kits merge in the crafting grid. Later on, a Toolbag lets you carry several kits on a radial menu.
 
 ## First Light: Battery, Switch, Lamp
 
 Gather four parts before you touch the wall:
 
-* **Single-use Battery:** three coal or charcoal across the top, three copper ingots across the middle, and three coal or charcoal across the bottom. It comes off the bench full at **48 V**, rated **500 W**, holding **120 kJ**. Never try to recharge it when it runs dry; pushing current back into it only cooks it until it burns. Inspect its opposite side faces along the bottom edge to find the **+** and **−** plugs.
-* **Ground Cable:** five Copper Cable in an upside-down T — three across the bottom and two up the middle. It mounts on a block face and offers one pin.
-* **Low Voltage Switch:** four Copper Cable and one Rubber. It connects at its front and back edges.
-* **Lamp Socket and bulb:** place a **Simple Lamp Socket** or **Lamp Socket A**, then craft **Small 48V Carbon** bulbs at 15 W (four to a craft) if you are short on rubber, or a **48V Carbon** bulb at 25 W using one piece of rubber. Both take glass panes, coal or charcoal, and Copper Cable.
+* **Single-use Battery:** it comes off the bench full at **48 V**, rated **500 W**, holding **120 kJ**. Never try to recharge it when it runs dry; pushing current back into it only cooks it until it burns. Inspect its opposite side faces along the bottom edge to find the **+** and **−** plugs.
+* **Ground Cable:** it mounts on a block face and offers one pin.
+* **Low Voltage Switch:** it connects at its front and back edges.
+* **Lamp Socket and bulb:** a **Simple Lamp Socket** or **Lamp Socket A**, and either a **Small 48V Carbon** bulb at 15 W or a **48V Carbon** bulb at 25 W.
 
 Set the battery down with both plugged faces reachable, then place the switch, the socket, and the Ground Cable nearby.
 
@@ -115,7 +115,7 @@ One last split before I turn in: do not mix up **Power** with **Energy**.
 
 That **Single-use Battery** on the wall holds **120 kJ** and carries a **500 W** rating. Pull all 500 W and it empties in **240 seconds**, four minutes flat: `120,000 J ÷ 500 W = 240 s`. Feed a single **25 W** carbon bulb instead and that same tank lights the shed for **eighty minutes**; on the **15 W** bulb, better than **two hours**.
 
-Tomorrow I will build a **[Multimeter](../reference/electricity.md#circuit-protection)**; even its **Electrical Probe Chip** takes bare Copper Cable. Right-click any cable or machine with it to read volts and amps straight off the line. Until then, look at a block to read its first three lines on screen, and sneak if you want the rest. One spool of bare Copper Cable runs through nearly every Ministry blueprint on this bench; insulation only goes on what I actually lay. For once, somebody at the Ministry earned their tea.
+Tomorrow I will build a **[Multimeter](../reference/electricity.md#circuit-protection)**. Right-click any cable or machine with it to read volts and amps straight off the line. Until then, look at a block to read its first three lines on screen, and sneak if you want the rest. One spool of bare Copper Cable runs through nearly every Ministry blueprint on this bench; insulation only goes on what I actually lay. For once, somebody at the Ministry earned their tea.
 
 *My tidied-up notes for this chapter: [Electrical Fundamentals, Cables and Protection](../reference/electricity.md), starting with [the four equations you actually need](../reference/electricity.md#the-four-equations).*
 
