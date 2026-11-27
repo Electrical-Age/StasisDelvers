@@ -803,7 +803,7 @@ public final class StasisGameTests {
         }));
         // a full charged suit frozen in a rift (nothing protects there): Saw the end of the universe, not It's Damp, which
         // is for a partial suit (lashtear 2026-11-27, frozen in a storm with four charged pieces, got It's Damp)
-        CASES.put("full_suit_rift_death_not_damp", new Spec(90, (h, c) -> {
+        CASES.put("full_suit_holds_out_in_a_rift", new Spec(200, (h, c) -> {
             var box = new AABB(h.absolutePos(new BlockPos(0, 0, 0))).expandTowards(16, 6, 9);
             org.erisia.stasis.Pockets.TEST.put(box, new org.erisia.stasis.Pockets.Weather(org.erisia.stasis.Pockets.State.RIFT, 1f, 1000));
             c.cleanup.add(() -> org.erisia.stasis.Pockets.TEST.remove(box));
@@ -816,9 +816,12 @@ public final class StasisGameTests {
                 var adv = level.getServer().getAdvancements().get(net.minecraft.resources.Identifier.fromNamespaceAndPath("stasisdelvers", "deaths/" + k));
                 return adv != null && p.getAdvancements().getOrStartProgress(adv).isDone();
             };
+            h.runAtTickTime(40, () -> c.check("a full charged suit holds out in a rift: alive after 2 s, freezing", p.isAlive()
+                && Freezing.ticks(p) > 10 && Freezing.ticks(p) < org.erisia.stasis.StasisConfig.freezeTicks(), "alive " + p.isAlive() + ", ticks " + Freezing.ticks(p)));
             return () -> {
-                c.check("a rift freezes a full charged suit", !p.isAlive());
+                c.check("... then a rift freezes it (8 s)", !p.isAlive());
                 c.check("frozen: Saw the end of the universe", has.apply("end_of_universe"));
+                c.check("and Overwhelmed: the whole suit was working", has.apply("overwhelmed"));
                 c.check("not It's Damp: all four pieces were worn and charged", !has.apply("its_damp"));
                 level.getEntitiesOfClass(Statue.class, box.inflate(4)).forEach(Entity::discard);
             };
@@ -826,7 +829,7 @@ public final class StasisGameTests {
         // ... and three charged pieces frozen there: It's Damp, judged on what was worn at the freeze (it was judged after
         // the statue had taken the armour: none counted as worn, or a charged rift pendant stood in for the chest, so a
         // full suit got It's Damp: lashtear 2026-11-27)
-        CASES.put("partial_suit_rift_death_damp", new Spec(90, (h, c) -> {
+        CASES.put("partial_suit_rift_death_damp", new Spec(160, (h, c) -> {
             var box = new AABB(h.absolutePos(new BlockPos(0, 0, 0))).expandTowards(16, 6, 9);
             org.erisia.stasis.Pockets.TEST.put(box, new org.erisia.stasis.Pockets.Weather(org.erisia.stasis.Pockets.State.RIFT, 1f, 1000));
             c.cleanup.add(() -> org.erisia.stasis.Pockets.TEST.remove(box));
@@ -957,7 +960,7 @@ public final class StasisGameTests {
             var adv = h.getLevel().getServer().getAdvancements();
             java.util.List<String> missing = new java.util.ArrayList<>();
             for (String id : List.of("guide/root", "guide/the_cure", "guide/sealed_suit", "guide/fortified_suit", "guide/shards_of_time",
-                "guide/safe_harbour", "guide/the_last_chance", "guide/breach", "deaths/its_damp", "deaths/lights_out", "deaths/were_then", "breaking_it"))
+                "guide/safe_harbour", "guide/the_last_chance", "guide/breach", "deaths/its_damp", "deaths/overwhelmed", "deaths/lights_out", "deaths/were_then", "breaking_it"))
                 if (adv.get(net.minecraft.resources.Identifier.fromNamespaceAndPath("stasisdelvers", id)) == null) missing.add(id);
             c.check("all the guide and new death advancements load", missing.isEmpty(), missing.toString());
         }, false));
@@ -2547,7 +2550,7 @@ public final class StasisGameTests {
         }, false));
         // a rift pocket (forced) freezes even a stasis-armoured player outside a field; a field holds it; mist drains
         // a Delver suit at x2
-        CASES.put("strata_rift_pocket", new Spec(100, (h, c) -> {
+        CASES.put("strata_rift_pocket", new Spec(200, (h, c) -> {
             var box = new AABB(h.absolutePos(new BlockPos(0, 0, 0))).expandTowards(16, 6, 9);
             org.erisia.stasis.Pockets.TEST.put(box, new org.erisia.stasis.Pockets.Weather(org.erisia.stasis.Pockets.State.RIFT, 1, 100));
             ServerPlayer out = survivalPlayer(h, new Vec3(12.5, 1.0, 4.5), true), in = survivalPlayer(h, new Vec3(3.5, 1.0, 4.5), true);
@@ -2556,7 +2559,7 @@ public final class StasisGameTests {
                     org.erisia.stasis.StasisRegistry.STASIS_LEGS.get(), org.erisia.stasis.StasisRegistry.STASIS_BOOTS.get());
             return () -> {
                 org.erisia.stasis.Pockets.TEST.remove(box);
-                c.check("a rift pocket: stasis armour doesn't help", !out.isAlive());
+                c.check("a rift pocket: stasis armour holds out 8 s, then freezes", !out.isAlive());
                 c.check("inside a field the rift pocket is held", in.isAlive() && Freezing.ticks(in) == 0, "ticks " + Freezing.ticks(in));
                 remove(h, out);
                 remove(h, in);
@@ -2946,7 +2949,7 @@ public final class StasisGameTests {
             c.check("no storm, no cover", org.erisia.stasis.Storms.kind(seed, 0, 5, 5, 1) == 0);
         }, false));
         // in a storm a tower draws x2 in mist and x3 in rift (Baughn), and a field holds a storm rift
-        CASES.put("storm_draw_and_rules", new Spec(100, (h, c) -> {
+        CASES.put("storm_draw_and_rules", new Spec(200, (h, c) -> {
             var t = tower(h, new BlockPos(3, 1, 4), 0);
             double fm = t.testStorm(1f, 0f), fr = t.testStorm(0f, 1f), fh = t.testStorm(0.5f, 0.5f);
             c.check("storm mist: x2", Math.abs(fm - 2) < 1e-9, String.valueOf(fm));
@@ -2960,7 +2963,7 @@ public final class StasisGameTests {
                     org.erisia.stasis.StasisRegistry.STASIS_LEGS.get(), org.erisia.stasis.StasisRegistry.STASIS_BOOTS.get());
             return () -> {
                 org.erisia.stasis.Storms.TEST.remove(box);
-                c.check("storm rift: suits don't help", !out.isAlive());
+                c.check("storm rift: a suit holds out 8 s, then freezes", !out.isAlive());
                 c.check("a field holds a storm rift", in.isAlive() && Freezing.ticks(in) == 0, "ticks " + Freezing.ticks(in));
                 remove(h, out);
                 remove(h, in);

@@ -12,7 +12,9 @@ import org.erisia.stasis.TimeSuit;
  * The suit's charge on the HUD (λ-Nero's "Stasis HUD elements"): a small gauge above the hotbar's right end while you
  * wear a time suit in a stopping dimension, showing its emptiest piece. EA draws the worn battery belt's bar under it
  * (the two slimmer when both show). Near a rift core it flickers purple, more
- * the nearer (the strain on reality, StasisPost slot 1596).
+ * the nearer (the strain on reality, StasisPost slot 1596). Where a rift is about to take the player (a strata pocket's
+ * violet warning) its frame pulses amber; in a rift, where the suit is being overwhelmed (Freezing.holdRift), it flashes
+ * red (nero 1575819813941420035: the suit should be seen to struggle).
  */
 public final class SuitGauge {
     private SuitGauge() {
@@ -53,8 +55,33 @@ public final class SuitGauge {
         int x = w / 2 + 96, bw = 40, bh = both ? 3 : 5, y = both ? h - 26 : h - 22;
         float strain = StasisPost.lastStrain;
         boolean flick = strain > 0.05f && Math.random() < strain * 0.6;
-        bar(g, x, y, bw, bh, share, flick, flick ? 0xFFB060FF : colour(share));
+        int rift = riftHere(mc);
+        double now = System.nanoTime() / 1e9;
+        if (rift == 2) {   // overwhelmed: a hard red flash, 4 a second
+            boolean on = (now * 4) % 1 < 0.5;
+            g.fill(x - 2, y - 2, x + bw + 2, y + bh + 2, on ? 0xFFFF2020 : 0xFF600000);
+            bar(g, x, y, bw, bh, share, false, on ? 0xFFFF5050 : colour(share));
+        } else if (rift == 1) {   // a rift forming: the frame pulses amber, once a second
+            int a = (int) (128 + 127 * Math.sin(now * Math.PI * 2));
+            g.fill(x - 2, y - 2, x + bw + 2, y + bh + 2, a << 24 | 0xFFA020);
+            bar(g, x, y, bw, bh, share, flick, flick ? 0xFFB060FF : colour(share));
+        } else bar(g, x, y, bw, bh, share, flick, flick ? 0xFFB060FF : colour(share));
         if (pieces < 4) g.text(mc.font, "!", x + bw + 3, y - 2, 0xFFFF5050);   // an incomplete suit doesn't protect
+    }
+
+    /** 2 in a rift where the player stands (a static rift's zone 2, a strata pocket in a rift spell), 1 in a pocket's
+     *  violet warning, else 0: the same rules as the server's (Pockets, StaticDeeps), from the synced seed. */
+    static int riftHere(Minecraft mc) {
+        int seed = org.erisia.stasis.ClientFields.deepSeed();
+        if (seed == 0 || mc.level == null) return 0;
+        var p = mc.player.blockPosition();
+        if (org.erisia.stasis.StaticDeeps.zone(seed, p.getX() + 0.5f, p.getY() + 0.5f, p.getZ() + 0.5f) == 2) return 2;
+        int id = org.erisia.stasis.Pockets.strataId(mc.level, p.getX(), p.getY(), p.getZ());   // (the server's mask, Pockets.at)
+        if (id < 0) return 0;
+        double t = Double.isNaN(StasisPost.smoothClock) ? org.erisia.stasis.Deeps.realTime(mc.level) : StasisPost.smoothClock;
+        var w = org.erisia.stasis.Pockets.weather(id, Math.floorDiv(p.getX(), org.erisia.stasis.Pockets.POCKET),
+            Math.floorDiv(p.getY(), org.erisia.stasis.Pockets.POCKET), Math.floorDiv(p.getZ(), org.erisia.stasis.Pockets.POCKET), t);
+        return w.state() == org.erisia.stasis.Pockets.State.RIFT ? 2 : w.state() == org.erisia.stasis.Pockets.State.VIOLET ? 1 : 0;
     }
 
     static int colour(double share) {

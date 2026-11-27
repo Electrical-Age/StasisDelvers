@@ -110,7 +110,9 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   `empty_suit_freezes`, `empty_piece_counts_as_not_worn`, `delver_suit_protects`, `stasis_armor_protects`.
 - `Suits.available` never counts batteries that can't discharge (rift capacitors).
   Tests: `SuitsTest.bugB_aCapacitorIsNotPower`, `drainingTakesWhatAvailablePromised`, `drainRespectsLimits`.
-- Rifts are never protected (Baughn's rule). Capacitors don't help there. The exceptions are doors, not protection:
+- In a rift (static zone 2, a rift pocket, a storm rift) a working suit holds out `Freezing.RIFT_HOLD_S` (8 s, a quarter
+  less per missing piece, half for a Delver suit) at `RIFT_DRAIN` (x8) draw, a capacitor taking the surcharge; then the
+  statue. Without one, ~2.5 s. Touching the eye is instant (nero 2026-11-27). Tests: `full_suit_holds_out_in_a_rift`. The exceptions are doors, not protection:
   an open lance gate's disc and the part of its rift outside the 25 % it is held to, and a return rift's body
   (`Lance.spares`: the outer zone's rules there; lance.md). `Lance.step` runs first in `Freezing.tick`, so stepping into
   a disc is a trip, not the eye's statue.
@@ -123,8 +125,9 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
 
 ## Gotchas
 - `Freezing.tick` runs `Suits.tick` itself, which charges on its own once-a-second cadence.
-- No messages about deeps, rifts or eddies, on purpose (fear of the unknown). The `debugMessages` config
-  turns on diagnostics.
+- Messages: "Rift: suit overwhelmed. Get out! N s" while a suit holds out in a rift; "Suit: <weak pieces>. Freezing:
+  statue in m:ss" while a weak suit lets the freeze creep in; a chat line when a worn piece runs flat (nero
+  2026-11-27; the old "no messages in rifts" line wasn't a rule of Baughn's). `debugMessages` turns on diagnostics.
 - `Freezing.onBreakSpeed`: the EA mining drill ignores Mining Fatigue in stopped land.
 
 ## Advancements (`GuideAdvancements`, `DeathAdvancements`)

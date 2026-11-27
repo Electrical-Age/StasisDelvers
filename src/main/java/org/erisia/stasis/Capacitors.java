@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
  * Rift capacitors (λ-Nero 2026-10-17, notes/rifts/CAPACITOR-SPEC.md): crystal stores that take a stopped world's harm
  * meant for whoever carries them, up to their limit, and are vented with EA power. They take the mist surcharge on suit
  * drain and the freezing a Delver suit suffers in a deep. A capacitor in the inventory takes it all; failing that, a raw
- * rift shard takes half and crumbles after SHARD_SECONDS. (Rifts themselves stay unprotected: Baughn's rule.)
+ * rift shard takes half and crumbles after SHARD_SECONDS. In a rift a capacitor takes the surcharge while a working suit holds out (Freezing.holdRift).
  */
 public final class Capacitors {
     private Capacitors() {

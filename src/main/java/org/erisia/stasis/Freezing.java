@@ -54,6 +54,10 @@ public final class Freezing {
         int drain = 1;
         /** Freeze ticks gained per tick while a weak suit lets it creep in (0: no creep this tick), for the warning. */
         double creepRate;
+        /** A working suit held out against a rift this tick (holdRift), and the seconds it had left: the warning and the
+         *  death's advancement. */
+        boolean overwhelmed;
+        double holdLeft;
         /** The worn suit pieces out of charge last tick (bits head to feet), for the word when one runs flat. */
         int flat;
     }
@@ -174,6 +178,7 @@ public final class Freezing {
         int statics = stopped && !p.isCreative() && !p.isSpectator() ? RiftStatic.feeding(level, p) : 0;
         s.drain = stopped ? drainFactor(zone, deep, missing, statics) : 1;
         s.creepRate = 0;
+        s.overwhelmed = false;
         // a worn piece running flat out in stopped land: said once in chat (ErisiAgent 1575808839553388637: helmet, legs
         // or boots ran flat with no word, and in a storm the rest of the suit no longer kept the freeze out)
         int flat = Suits.flat(p, s.drain);
@@ -184,9 +189,9 @@ public final class Freezing {
         s.flat = flat;
         if (s.counted % 20 == 0) Grip.tick(p, s.drain);   // (Grip Gloves: top up after the suit, pay for a held mount)
         if (zone == 2 && !grace && !p.isCreative() && !p.isSpectator()) {
-            // a rift: nothing protects, a statue in about 3 s (Baughn). No messages for deeps, rifts or eddies: fear of
-            // the unknown is part of the theme (Baughn)
-            s.ticks += 2;
+            // a rift: a working suit holds out for a few seconds, burning charge (nero 1575819813941420035: a rift spell
+            // froze a full suit in 2.5 s with no idea why); without one, a statue in about 2.5 s
+            if (!holdRift(p, s, missing)) s.ticks += 2;
             // touching the eye at the rift's heart (λ-Nero): a statue at once
             if (touchesCore(level, p)) s.ticks = StasisConfig.freezeTicks;
             if (StasisConfig.debugMessages && s.counted % 20 == 0) p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("(debug) rift"));
@@ -230,7 +235,11 @@ public final class Freezing {
                 p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MINING_FATIGUE, 40, 0, true, true));
         }
         if (stopped && !grace && !p.isCreative() && !p.isSpectator() && s.counted % 20 == 0 && !(held && s.quietHold)) {
-            if (suited && s.creepRate > 0) {
+            if (s.overwhelmed) {
+                int t = (int) Math.ceil(s.holdLeft);
+                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Rift: suit overwhelmed. Get out! " + t + " s")
+                    .withStyle(net.minecraft.ChatFormatting.RED));
+            } else if (suited && s.creepRate > 0) {
                 // a weak suit lets the freeze creep in (nero 1575808065721340005: a partial suit in a storm froze with
                 // nothing on screen but the tint): why, and when it ends
                 // (or sooner: the suit drains faster with pieces missing, and once it is empty the freeze takes freezeTicks)
@@ -279,6 +288,29 @@ public final class Freezing {
         return String.format("%s. Freezing: %s in %d:%02d", why, statue ? "statue" : "frozen stiff", t / 60, t % 60);
     }
 
+    /** How long a full working suit holds out in a rift (s); each missing piece takes a quarter, a Delver suit half. */
+    static final double RIFT_HOLD_S = 8;
+    /** A suit's draw in a rift, times its base draw (a rift capacitor takes the surcharge, as in a deep: Capacitors). */
+    static final double RIFT_DRAIN = 8;
+
+    /**
+     * A working suit in a rift: the freeze comes on over RIFT_HOLD_S (scaled by the pieces worn), the suit paying
+     * RIFT_DRAIN times its draw for it. False (nothing taken) if no working suit can pay.
+     */
+    static boolean holdRift(ServerPlayer p, State s, int missing) {
+        if (!Suits.protectsWithoutDraw(p) || !isProtected(p, RIFT_DRAIN, true)) return false;
+        double hold = RIFT_HOLD_S * (4 - missing) / 4.0 * (Suits.delverOnly(p) ? 0.5 : 1);
+        double rate = StasisConfig.freezeTicks / Math.max(1, hold * 20);
+        s.creep += rate;
+        while (s.creep >= 1) {
+            s.creep -= 1;
+            s.ticks++;
+        }
+        s.overwhelmed = true;
+        s.holdLeft = Math.max(0, StasisConfig.freezeTicks - s.ticks) / rate / 20;
+        return true;
+    }
+
     /** Suits.weakPieces and Suits.flat, for GameTests (Suits is package-private). */
     public static java.util.List<String> weakPieces(ServerPlayer p, double factor) {
         return Suits.weakPieces(p, factor);
@@ -318,6 +350,7 @@ public final class Freezing {
         // (judged on the gear worn at the freeze: after the statue took the armour, a charged rift pendant stood in for
         // the chest, so a full suit got It's Damp, lashtear 2026-11-27; without one, a partial suit never did)
         DeathAdvancements.freezing(level, p);   // (before the Static near it go)
+        if (s.overwhelmed && Suits.missing(p) == 0) DeathAdvancements.award(p, "overwhelmed");   // (a whole working suit, outmatched)
         Statue statue = Statue.of(level, p);
         level.addFreshEntity(statue);
         s.ticks = 0;
