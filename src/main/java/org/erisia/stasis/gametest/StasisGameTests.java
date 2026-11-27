@@ -777,6 +777,47 @@ public final class StasisGameTests {
                 remove(h, p);
             };
         }));
+        // all four pieces worn, the boots run flat (nero 1575808065721340005: lashtear froze in a storm "with the whole
+        // suit", no word on screen): the freeze creeps in, and the warning names the empty piece
+        CASES.put("flat_boots_in_mist_warn", new Spec(60, (h, c) -> {
+            var box = new AABB(h.absolutePos(new BlockPos(0, 0, 0))).expandTowards(16, 6, 9);
+            org.erisia.stasis.Pockets.TEST.put(box, new org.erisia.stasis.Pockets.Weather(org.erisia.stasis.Pockets.State.MIST, 0.6f, 1000));
+            c.cleanup.add(() -> org.erisia.stasis.Pockets.TEST.remove(box));
+            ServerPlayer p = survivalPlayer(h, new Vec3(12.5, 1.0, 4.5), true);
+            c.cleanup.add(() -> remove(h, p));
+            wear(p, true, org.erisia.stasis.StasisRegistry.STASIS_HELMET.get(), org.erisia.stasis.StasisRegistry.STASIS_CHEST.get(),
+                org.erisia.stasis.StasisRegistry.STASIS_LEGS.get(), null);
+            wear(p, false, null, null, null, org.erisia.stasis.StasisRegistry.STASIS_BOOTS.get());
+            return () -> {
+                c.check("worn but empty boots let the freeze creep in, in mist", p.isAlive() && Freezing.ticks(p) > 5, "ticks " + Freezing.ticks(p));
+                c.check("the warning names them", Freezing.weakPieces(p).equals(java.util.List.of("boots empty")), String.valueOf(Freezing.weakPieces(p)));
+                c.check("and they count as flat (the chat line's bit)", Freezing.flatPieces(p) == 8, "bits " + Freezing.flatPieces(p));
+                String w = Freezing.creepWarning(false, Freezing.weakPieces(p), true, 75.2);
+                c.check("warning: why, what it ends in, when", w.equals("Suit: boots empty. Freezing: statue in 1:16"), w);
+            };
+        }));
+        // a full charged suit frozen in a rift (nothing protects there): Saw the end of the universe, not It's Damp, which
+        // is for a partial suit (lashtear 2026-11-27, frozen in a storm with four charged pieces, got It's Damp)
+        CASES.put("full_suit_rift_death_not_damp", new Spec(90, (h, c) -> {
+            var box = new AABB(h.absolutePos(new BlockPos(0, 0, 0))).expandTowards(16, 6, 9);
+            org.erisia.stasis.Pockets.TEST.put(box, new org.erisia.stasis.Pockets.Weather(org.erisia.stasis.Pockets.State.RIFT, 1f, 1000));
+            c.cleanup.add(() -> org.erisia.stasis.Pockets.TEST.remove(box));
+            ServerPlayer p = survivalPlayer(h, new Vec3(12.5, 1.0, 4.5), true);
+            c.cleanup.add(() -> remove(h, p));
+            wear(p, true, org.erisia.stasis.StasisRegistry.STASIS_HELMET.get(), org.erisia.stasis.StasisRegistry.STASIS_CHEST.get(),
+                org.erisia.stasis.StasisRegistry.STASIS_LEGS.get(), org.erisia.stasis.StasisRegistry.STASIS_BOOTS.get());
+            var level = h.getLevel();
+            java.util.function.Function<String, Boolean> has = k -> {
+                var adv = level.getServer().getAdvancements().get(net.minecraft.resources.Identifier.fromNamespaceAndPath("stasisdelvers", "deaths/" + k));
+                return adv != null && p.getAdvancements().getOrStartProgress(adv).isDone();
+            };
+            return () -> {
+                c.check("a rift freezes a full charged suit", !p.isAlive());
+                c.check("frozen: Saw the end of the universe", has.apply("end_of_universe"));
+                c.check("not It's Damp: all four pieces were worn and charged", !has.apply("its_damp"));
+                level.getEntitiesOfClass(Statue.class, box.inflate(4)).forEach(Entity::discard);
+            };
+        }));
         // the suit's countdown counts what drains it (review of 2026-11-09: it divided by the base draw, so in mist, x2, it
         // said twice the time left): the seconds it shows match the charge over the drain measured
         CASES.put("suit_countdown_counts_the_drain", new Spec(60, (h, c) -> {
