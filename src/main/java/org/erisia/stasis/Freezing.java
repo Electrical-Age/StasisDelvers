@@ -329,6 +329,9 @@ public final class Freezing {
     static void freeze(ServerLevel level, ServerPlayer p, State s) {
         var source = level.damageSources().source(StasisRegistry.FROZEN_IN_TIME);
         if (p.isInvulnerableTo(level, source)) return;      // e.g. still loading in: don't take the inventory
+        // (judged on the gear worn at the freeze: after the statue took the armour, a charged rift pendant stood in for
+        // the chest, so a full suit got It's Damp, lashtear 2026-11-27; without one, a partial suit never did)
+        DeathAdvancements.freezing(level, p);   // (before the Static near it go)
         Statue statue = Statue.of(level, p);
         level.addFreshEntity(statue);
         s.ticks = 0;
@@ -337,7 +340,6 @@ public final class Freezing {
         if (speed != null) speed.removeModifier(SLOW);
         StasisDelvers.LOG.info("{} froze in time at {} ({} stacks, {} xp in the statue)", p.getName().getString(),
             p.blockPosition().toShortString(), statue.items().size(), statue.xp());
-        DeathAdvancements.freezing(level, p);   // (before the Static near it go)
         FaunaSpawner.froze(level, p);   // (the fauna near a fresh statue go: no camping it)
         Remains.FREEZING.put(p.getUUID(), statue);   // (what the death still drops, accessory slots, joins this statue)
         try {

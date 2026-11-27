@@ -818,6 +818,28 @@ public final class StasisGameTests {
                 level.getEntitiesOfClass(Statue.class, box.inflate(4)).forEach(Entity::discard);
             };
         }));
+        // ... and three charged pieces frozen there: It's Damp, judged on what was worn at the freeze (it was judged after
+        // the statue had taken the armour: none counted as worn, or a charged rift pendant stood in for the chest, so a
+        // full suit got It's Damp: lashtear 2026-11-27)
+        CASES.put("partial_suit_rift_death_damp", new Spec(90, (h, c) -> {
+            var box = new AABB(h.absolutePos(new BlockPos(0, 0, 0))).expandTowards(16, 6, 9);
+            org.erisia.stasis.Pockets.TEST.put(box, new org.erisia.stasis.Pockets.Weather(org.erisia.stasis.Pockets.State.RIFT, 1f, 1000));
+            c.cleanup.add(() -> org.erisia.stasis.Pockets.TEST.remove(box));
+            ServerPlayer p = survivalPlayer(h, new Vec3(12.5, 1.0, 4.5), true);
+            c.cleanup.add(() -> remove(h, p));
+            wear(p, true, null, org.erisia.stasis.StasisRegistry.STASIS_CHEST.get(),
+                org.erisia.stasis.StasisRegistry.STASIS_LEGS.get(), org.erisia.stasis.StasisRegistry.STASIS_BOOTS.get());
+            var level = h.getLevel();
+            java.util.function.Function<String, Boolean> has = k -> {
+                var adv = level.getServer().getAdvancements().get(net.minecraft.resources.Identifier.fromNamespaceAndPath("stasisdelvers", "deaths/" + k));
+                return adv != null && p.getAdvancements().getOrStartProgress(adv).isDone();
+            };
+            return () -> {
+                c.check("a rift freezes three charged pieces", !p.isAlive());
+                c.check("It's Damp: a piece was missing", has.apply("its_damp"));
+                level.getEntitiesOfClass(Statue.class, box.inflate(4)).forEach(Entity::discard);
+            };
+        }));
         // the suit's countdown counts what drains it (review of 2026-11-09: it divided by the base draw, so in mist, x2, it
         // said twice the time left): the seconds it shows match the charge over the drain measured
         CASES.put("suit_countdown_counts_the_drain", new Spec(60, (h, c) -> {
