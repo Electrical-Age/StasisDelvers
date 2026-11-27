@@ -86,6 +86,19 @@ A [Computer](computer.md#the-elevator-floppy) with the **Elevator floppy** provi
 
 The rail on the drive's top can also lie flat along one of its flanks. Look along that flank, not steeply down, as you place it, then keep laying rail that way. The car runs sideways beside the rail, as far as it goes past the one on the drive: 2 to 32 blocks. Registers `0` and `1` count blocks along the run. On the level the motor needs only its idle draw. Riders standing on the floor go with the car; anything jumping clear as it moves is left behind. Turn the top rail another way and the drive follows it, putting the car back at the start.
 
+### Laid track
+
+For a car that turns corners, lay track with a **Track Kit** instead of rail blocks. One Servo Rail makes one block of track; click more rails onto the kit to fill it, up to 64 blocks.
+
+* Start at a drive with no rail on its top: right-click the drive.
+* Right-click a block's face for each **corner**. The corner goes at the floor of the block in front of the face. Between corners the track may run at any heading.
+* Sneak-right-click for a **stop**. The track runs straight through a stop, so the next leg carries on in line with the last.
+* Right-click the last point again to finish. Sneak-right-click the last point to take it back.
+
+Corners round off as wide as the legs either side allow, never tighter than 3 blocks; a stop keeps a block and a half of straight track either side. The car stops only at the two ends and at stops, and it slows to take a tight corner. Registers `0` and `1` count metres along the track; a target between stops goes to the nearest one.
+
+On anything but one straight run, the car carries a **round cabin**. Its door, on the side away from the rail, opens only while the car stands at a stop. Laying a new track replaces the old one and puts the car back at the start. Track Kits don't go in the Toolbag.
+
 ## Ground Radar
 
 The **Ground Radar** exposes an RS485 bus port on its **back** (address `17` to `255`, set in its screen). `READ` replies with the register's value; `WRITE` updates writable registers or triggers commands.
