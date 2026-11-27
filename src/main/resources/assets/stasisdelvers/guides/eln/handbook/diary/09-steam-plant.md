@@ -42,9 +42,9 @@ I spent three hours on my first firing standing in front of that boiler like a f
 
 Three things have to work together in a steam plant, and it is easy to get them backwards: **Furnace Temperature**, **Boiler Pressure**, and the **Turbine Regulator**. The short version is in [regulators and control](../reference/steam.md#regulators-and-control).
 
-A steam turbine works by expansion. It wants dense, high-pressure steam pushing hard on the inlet blades and expanding into low pressure at the tail. Check [the boiling-point table](../reference/steam.md#pressure-boiling-point-and-efficiency): water boils at **120 °C** under **2 bar**, **180 °C** at **10 bar**, and **198 °C** at **15 bar**.
+A steam turbine works by expansion. It wants dense, high-pressure steam pushing hard on the inlet blades and expanding into low pressure at the tail. Check [the boiling-point table](../reference/steam.md#pressure,-boiling-point-and-efficiency): water boils at **120 °C** under **2 bar**, **180 °C** at **10 bar**, and **198 °C** at **15 bar**.
 
-The gauge reports a **pressure efficiency** relative to the turbine's 10 bar open-air rating. Do not mistake it for true **[thermodynamic efficiency](../reference/steam.md#pressure-boiling-point-and-efficiency)**, which is electrical watts out divided by fuel heat in. Venting to open air:
+The gauge reports a **pressure efficiency** relative to the turbine's 10 bar open-air rating. Do not mistake it for true **[thermodynamic efficiency](../reference/steam.md#pressure,-boiling-point-and-efficiency)**, which is electrical watts out divided by fuel heat in. Venting to open air:
 
 * At **2 bar**, it reads **29%**—thin, gutless vapour.
 * At **4 bar**, roughly **60%**.
