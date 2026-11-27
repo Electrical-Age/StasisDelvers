@@ -8,8 +8,8 @@ import java.util.List;
 /**
  * Static deeps (Baughn, design v3): rarer than the drifting kind, everywhere including underground, and they never
  * move. Each one is organic (a domain-warped blob with a noisy radius) and bottoms out in a rift: a core where the
- * stasis is so strong that no light gets through and nothing protects (any player freezes into a statue in about
- * 3 s), and that no field can hold. Worldgen (DeepFeature) breaks the ground around them in new chunks. Placement: a
+ * stasis is so strong that no light gets through and no suit holds for long (a statue in about 2.5 s, 8 s in a working
+ * suit: Freezing.holdRift), and that no field can hold. Worldgen (DeepFeature) breaks the ground around them in new chunks. Placement: a
  * jittered 3D grid of 512 x 192 x 512 blocks, about 25% of cells holding one, radius 24-64; the rift is the inner 35%.
  * Both sides compute the same deeps from the level's deep seed; the shader gets the nearby ones.
  */

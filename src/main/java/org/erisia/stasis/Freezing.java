@@ -56,7 +56,7 @@ public final class Freezing {
         double creepRate;
         /** A working suit held out against a rift this tick (holdRift), and the seconds it had left: the warning and the
          *  death's advancement. */
-        boolean overwhelmed;
+        boolean overwhelmed, wasOverwhelmed;
         double holdLeft;
         /** The worn suit pieces out of charge last tick (bits head to feet), for the word when one runs flat. */
         int flat;
@@ -181,7 +181,7 @@ public final class Freezing {
         s.overwhelmed = false;
         // a worn piece running flat out in stopped land: said once in chat (ErisiAgent 1575808839553388637: helmet, legs
         // or boots ran flat with no word, and in a storm the rest of the suit no longer kept the freeze out)
-        int flat = Suits.flat(p, s.drain);
+        int flat = Suits.flat(p);
         if (stopped && !p.isCreative() && !p.isSpectator() && (flat & ~s.flat) != 0)
             for (int i = 0; i < 4; i++)
                 if ((flat & ~s.flat & 1 << i) != 0) p.sendSystemMessage(net.minecraft.network.chat.Component.literal(
@@ -193,7 +193,10 @@ public final class Freezing {
             // froze a full suit in 2.5 s with no idea why); without one, a statue in about 2.5 s
             if (!holdRift(p, s, missing)) s.ticks += 2;
             // touching the eye at the rift's heart (λ-Nero): a statue at once
-            if (touchesCore(level, p)) s.ticks = StasisConfig.freezeTicks;
+            if (touchesCore(level, p)) {
+                s.ticks = StasisConfig.freezeTicks;
+                s.overwhelmed = false;   // (no hold, no Overwhelmed: the eye takes anyone)
+            }
             if (StasisConfig.debugMessages && s.counted % 20 == 0) p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("(debug) rift"));
         } else if (held) {
             s.ticks = StasisConfig.freezeTicks - 1;
@@ -234,7 +237,10 @@ public final class Freezing {
             if (fatigue == null || fatigue.getDuration() < 20)
                 p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MINING_FATIGUE, 40, 0, true, true));
         }
-        if (stopped && !grace && !p.isCreative() && !p.isSpectator() && s.counted % 20 == 0 && !(held && s.quietHold)) {
+        // (the rift's warning at once, not at the next whole second: the bar showed whatever was there before)
+        boolean riftNow = s.overwhelmed && !s.wasOverwhelmed;
+        s.wasOverwhelmed = s.overwhelmed;
+        if (stopped && !grace && !p.isCreative() && !p.isSpectator() && (s.counted % 20 == 0 || riftNow) && !(held && s.quietHold)) {
             if (s.overwhelmed) {
                 int t = (int) Math.ceil(s.holdLeft);
                 p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Rift: suit overwhelmed. Get out! " + t + " s")
@@ -245,7 +251,7 @@ public final class Freezing {
                 // (or sooner: the suit drains faster with pieces missing, and once it is empty the freeze takes freezeTicks)
                 double secs = Math.min(Math.max(0, StasisConfig.freezeTicks - s.ticks) / s.creepRate / 20,
                     suitSecondsLeft(p) + StasisConfig.freezeTicks / 20.0);
-                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(creepWarning(Suits.delverOnly(p), Suits.weakPieces(p, s.drain), zone == 1 || strataMist, secs))
+                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(creepWarning(Suits.delverOnly(p), Suits.weakPieces(p), zone == 1 || strataMist, secs))
                     .withStyle(net.minecraft.ChatFormatting.RED));
             } else if (suited) {
                 double left = suitSecondsLeft(p);
@@ -288,19 +294,21 @@ public final class Freezing {
         return String.format("%s. Freezing: %s in %d:%02d", why, statue ? "statue" : "frozen stiff", t / 60, t % 60);
     }
 
-    /** How long a full working suit holds out in a rift (s); each missing piece takes a quarter, a Delver suit half. */
-    static final double RIFT_HOLD_S = 8;
+    /** How long a full working suit holds out in a rift, in freezeTicks (8 s at 100); each missing piece takes a quarter,
+     *  a Delver suit half; never shorter than no suit at all (freezeTicks / 2: 2 a tick). */
+    static final double RIFT_HOLD = 1.6;
     /** A suit's draw in a rift, times its base draw (a rift capacitor takes the surcharge, as in a deep: Capacitors). */
     static final double RIFT_DRAIN = 8;
 
     /**
-     * A working suit in a rift: the freeze comes on over RIFT_HOLD_S (scaled by the pieces worn), the suit paying
+     * A working suit in a rift: the freeze comes on over RIFT_HOLD freeze times (scaled by the pieces worn), the suit paying
      * RIFT_DRAIN times its draw for it. False (nothing taken) if no working suit can pay.
      */
     static boolean holdRift(ServerPlayer p, State s, int missing) {
-        if (!Suits.protectsWithoutDraw(p) || !isProtected(p, RIFT_DRAIN, true)) return false;
-        double hold = RIFT_HOLD_S * (4 - missing) / 4.0 * (Suits.delverOnly(p) ? 0.5 : 1);
-        double rate = StasisConfig.freezeTicks / Math.max(1, hold * 20);
+        double holdTicks = StasisConfig.freezeTicks * RIFT_HOLD * (4 - missing) / 4.0 * (Suits.delverOnly(p) ? 0.5 : 1);
+        if (holdTicks <= StasisConfig.freezeTicks / 2.0) return false;   // (no better than none: then it costs nothing either)
+        if (!isProtected(p, RIFT_DRAIN, true)) return false;
+        double rate = StasisConfig.freezeTicks / holdTicks;
         s.creep += rate;
         while (s.creep >= 1) {
             s.creep -= 1;
@@ -312,12 +320,12 @@ public final class Freezing {
     }
 
     /** Suits.weakPieces and Suits.flat, for GameTests (Suits is package-private). */
-    public static java.util.List<String> weakPieces(ServerPlayer p, double factor) {
-        return Suits.weakPieces(p, factor);
+    public static java.util.List<String> weakPieces(ServerPlayer p) {
+        return Suits.weakPieces(p);
     }
 
-    public static int flatPieces(ServerPlayer p, double factor) {
-        return Suits.flat(p, factor);
+    public static int flatPieces(ServerPlayer p) {
+        return Suits.flat(p);
     }
 
     /** The EA mining drill digs at full speed in stopped land: undo Mining Fatigue I's x0.3 there. */

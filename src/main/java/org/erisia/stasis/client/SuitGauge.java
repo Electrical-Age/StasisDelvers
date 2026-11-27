@@ -70,11 +70,13 @@ public final class SuitGauge {
     }
 
     /** 2 in a rift where the player stands (a static rift's zone 2, a strata pocket in a rift spell), 1 in a pocket's
-     *  violet warning, else 0: the same rules as the server's (Pockets, StaticDeeps), from the synced seed. */
+     *  violet warning, else 0: the server's masks (Pockets, StaticDeeps) from the synced seed, in stopped land only
+     *  (not a lance gate's door, nor a storm rift: no storms before hard mode). */
     static int riftHere(Minecraft mc) {
         int seed = org.erisia.stasis.ClientFields.deepSeed();
-        if (seed == 0 || mc.level == null) return 0;
+        if (seed == 0 || mc.level == null || mc.player.isCreative() || mc.player.isSpectator()) return 0;
         var p = mc.player.blockPosition();
+        if (Stasis.isRunning(mc.level, p)) return 0;   // (a field holds it)
         if (org.erisia.stasis.StaticDeeps.zone(seed, p.getX() + 0.5f, p.getY() + 0.5f, p.getZ() + 0.5f) == 2) return 2;
         int id = org.erisia.stasis.Pockets.strataId(mc.level, p.getX(), p.getY(), p.getZ());   // (the server's mask, Pockets.at)
         if (id < 0) return 0;

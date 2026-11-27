@@ -8,8 +8,8 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   1. Works out `stopped` (`Stasis.isRunning` at the feet), `eddy` (stopped, but `rateAtSteady` > 0), the
      static-deep `zone` (0 / 1 outer / 2 rift), and the strata pocket weather (`Pockets.at`). It also reads
      storms (`Storms.at`) and drifting deeps (`Deeps.at`).
-  2. In a rift (zone 2): +2 freeze ticks per tick. Touching the eye (`touchesCore`) makes a statue at once.
-     Nothing protects.
+  2. In a rift (zone 2): a working suit holds out (`holdRift`, below), else +2 freeze ticks per tick. Touching the eye
+     (`touchesCore`) makes a statue at once.
   3. A hold (`heldUntil`, at most `HOLD_TICKS` = 2400) keeps a Delver-suited player at freezeTicks-1 while passing
      weather (drifting deep, storm mist) is over them. No statue. In spreading mode a drifting deep over running
      land stops it (`Stasis.rateAt`); while Baughn hasn't decided, `SPREAD_DEEP_HOLDS` (true) gives an unsuited
@@ -24,7 +24,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
      piece; `Capacitors.absorb` can take it.
   6. Out of danger, the freeze recovers 3 per tick.
   7. Side effects: the movement slow (`SLOW` modifier), Mining Fatigue for partial suits, action-bar messages
-     (none for deeps and rifts, by design), `StasisNet.sendFreeze`.
+     (see Gotchas), `StasisNet.sendFreeze`.
   8. At `freezeTicks` (default 100) it calls `freeze`, which makes a `Statue`.
 - Grace: `grace(PlayerEvent)` (login, respawn, dimension change; `graceTicks`, default 200; login grace in
   stopped land at most once per 30 min, `LOGIN_GRACE_EVERY`), `graceIfStopped`
@@ -110,7 +110,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   `empty_suit_freezes`, `empty_piece_counts_as_not_worn`, `delver_suit_protects`, `stasis_armor_protects`.
 - `Suits.available` never counts batteries that can't discharge (rift capacitors).
   Tests: `SuitsTest.bugB_aCapacitorIsNotPower`, `drainingTakesWhatAvailablePromised`, `drainRespectsLimits`.
-- In a rift (static zone 2, a rift pocket, a storm rift) a working suit holds out `Freezing.RIFT_HOLD_S` (8 s, a quarter
+- In a rift (static zone 2, a rift pocket, a storm rift) a working suit holds out `Freezing.RIFT_HOLD` x freezeTicks (8 s, a quarter
   less per missing piece, half for a Delver suit) at `RIFT_DRAIN` (x8) draw, a capacitor taking the surcharge; then the
   statue. Without one, ~2.5 s. Touching the eye is instant (nero 2026-11-27). Tests: `full_suit_holds_out_in_a_rift`. The exceptions are doors, not protection:
   an open lance gate's disc and the part of its rift outside the 25 % it is held to, and a return rift's body
@@ -135,7 +135,8 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   The Cure (any Delver piece), Sealed Suit (all four, charged), Fortified Suit (all four Stasis-Proof), Shards of Time
   (a shard or charged capacitor), Safe Harbour (inside a tower's field as it forms), The Last Chance (in a ruined cottage
   or an End tower site, or within 8 of a ruin's tower core: λ-Nero, some ruins are just the tower), Breach (within 128 of a lance gate as it latches). Code grants the impossible-trigger ones.
-- The "Stopped Time" deaths tab, hidden: the possessed-animal deaths, Self Made, Low Battery, Saw the end of the
+- The "Stopped Time" deaths tab, hidden: the possessed-animal deaths, Self Made, Low Battery, Overwhelmed (frozen in a
+  rift with the whole suit working), Saw the end of the
   universe (any full freeze), It's Damp (froze in mist, a deep, a rift's outer zone or a storm with a partial suit),
   Lights Out (inside a tower's field as it collapses), You were then, and now you- (killed your own possessed statue).
 - Not yet: Tick Tock (the time-rate bauble from λ-Nero's to-do). Test: `guide_advancements_load`.

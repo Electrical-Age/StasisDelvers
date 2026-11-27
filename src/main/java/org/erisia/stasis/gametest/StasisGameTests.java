@@ -793,16 +793,16 @@ public final class StasisGameTests {
             ((mods.eln.item.electricalinterface.IItemEnergyBattery) helmet.getItem()).setEnergy(helmet, 0.001);
             return () -> {
                 c.check("worn but empty boots let the freeze creep in, in mist", p.isAlive() && Freezing.ticks(p) > 5, "ticks " + Freezing.ticks(p));
-                var weak = Freezing.weakPieces(p, 2);
+                var weak = Freezing.weakPieces(p);
                 c.check("the warning names the flat helmet and the empty boots", weak.size() == 2 && weak.get(0).endsWith(" empty")
                     && weak.get(1).endsWith(" empty") && !weak.get(0).startsWith("no "), String.valueOf(weak));
-                c.check("both count as flat (the chat line's bits)", Freezing.flatPieces(p, 2) == 9, "bits " + Freezing.flatPieces(p, 2));
+                c.check("both count as flat (the chat line's bits)", Freezing.flatPieces(p) == 9, "bits " + Freezing.flatPieces(p));
                 String w = Freezing.creepWarning(false, java.util.List.of("no helmet", "Stasis Boots empty"), true, 75.2);
                 c.check("warning: why, what it ends in, when", w.equals("Suit: no helmet, Stasis Boots empty. Freezing: statue in 1:16"), w);
             };
         }));
-        // a full charged suit frozen in a rift (nothing protects there): Saw the end of the universe, not It's Damp, which
-        // is for a partial suit (lashtear 2026-11-27, frozen in a storm with four charged pieces, got It's Damp)
+        // a full charged suit in a rift holds out ~8 s, then freezes: Overwhelmed and Saw the end of the universe, not It's
+        // Damp, which is for a partial suit (lashtear 2026-11-27, frozen in a rift pocket with four charged pieces)
         CASES.put("full_suit_holds_out_in_a_rift", new Spec(200, (h, c) -> {
             var box = new AABB(h.absolutePos(new BlockPos(0, 0, 0))).expandTowards(16, 6, 9);
             org.erisia.stasis.Pockets.TEST.put(box, new org.erisia.stasis.Pockets.Weather(org.erisia.stasis.Pockets.State.RIFT, 1f, 1000));
@@ -842,6 +842,7 @@ public final class StasisGameTests {
                 var adv = level.getServer().getAdvancements().get(net.minecraft.resources.Identifier.fromNamespaceAndPath("stasisdelvers", "deaths/" + k));
                 return adv != null && p.getAdvancements().getOrStartProgress(adv).isDone();
             };
+            h.runAtTickTime(80, () -> c.check("three pieces hold out 6 s: alive at 4 s", p.isAlive(), "ticks " + Freezing.ticks(p)));
             return () -> {
                 c.check("a rift freezes three charged pieces", !p.isAlive());
                 c.check("It's Damp: a piece was missing", has.apply("its_damp"));
@@ -2548,7 +2549,7 @@ public final class StasisGameTests {
             c.check("strata cavity cells are masked", hits > 30 && missed < hits / 10, missed + " of " + hits + " missed");
             c.check("nothing masked outside the bounds", outside == 0, String.valueOf(outside));
         }, false));
-        // a rift pocket (forced) freezes even a stasis-armoured player outside a field; a field holds it; mist drains
+        // a rift pocket (forced) freezes even a stasis-armoured player outside a field (after its hold); a field holds it; mist drains
         // a Delver suit at x2
         CASES.put("strata_rift_pocket", new Spec(200, (h, c) -> {
             var box = new AABB(h.absolutePos(new BlockPos(0, 0, 0))).expandTowards(16, 6, 9);

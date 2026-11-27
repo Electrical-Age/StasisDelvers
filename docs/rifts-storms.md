@@ -78,7 +78,8 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. Design notes: `/var/li
   players only in stopped land (`Freezing`); inside a running field it does nothing to them, and it isn't drawn there:
   drifting-deep mist and storms stop at the shell, whose hexes brighten where they touch (`inRunningField`, `stormAt` in
   `stasis.fsh`; λ-Nero 2026-11-09).
-  An unprotected player becomes a statue in about 3 s; touching the eye is instant. Nothing protects. (Open lance
+  An unprotected player becomes a statue in about 2.5 s, a working suit holds out about 8 s (Freezing.holdRift,
+  players-suits.md); touching the eye is instant. (Open lance
   gates and return rifts are doors: lance.md. A lance's breach shrinks a rift and its outer zone round the eye to a
   quarter: `StaticDeeps.strength`, applied in `zone`.)
 - Outer zone, mist pockets: suit drain x3 or x2, and the Delver freeze creeps (players-suits.md).

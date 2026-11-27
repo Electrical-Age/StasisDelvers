@@ -78,21 +78,29 @@ final class Suits {
         int n = 0;
         for (EquipmentSlot slot : ARMOR) {
             ItemStack s = piece(p, slot);
-            if (!(s.getItem() instanceof TimeSuit) || !(s.getItem() instanceof IItemEnergyBattery b) || b.getEnergy(s) <= 0) n++;
+            if (!(s.getItem() instanceof TimeSuit) || !(s.getItem() instanceof IItemEnergyBattery) || empty(s)) n++;
         }
         return n;
     }
 
+    /** A piece's charge below EMPTY_TICKS ticks of its own draw counts as none. */
+    static final double EMPTY_TICKS = 48;
+
     /**
-     * The worn suit pieces that can't pay a tick's share of the draw at factor even with the whole suit's draw on them,
-     * as bits head to feet: drained flat (protect() leaves a residue below one tick's share, never exactly 0), or empty.
+     * Is a worn suit piece empty? protect() leaves a drained piece a residue below one tick's share (never exactly 0),
+     * which 'energy <= 0' never saw: such a piece counted as worn and charged (the review of 2026-11-27).
      */
-    public static int flat(ServerPlayer p, double factor) {
+    static boolean empty(ItemStack s) {
+        return !(s.getItem() instanceof TimeSuit t) || !(s.getItem() instanceof IItemEnergyBattery b)
+            || b.getEnergy(s) < EMPTY_TICKS * t.stasisDraw(s) / 20.0;
+    }
+
+    /** The worn suit pieces that are empty (empty()), as bits head to feet. */
+    static int flat(ServerPlayer p) {
         int bits = 0;
         for (int i = 0; i < ARMOR.length; i++) {
             ItemStack s = piece(p, ARMOR[i]);
-            if (s.getItem() instanceof TimeSuit t && s.getItem() instanceof IItemEnergyBattery b && b.getEnergy(s) < factor * 4 * t.stasisDraw(s) / 20.0)
-                bits |= 1 << i;
+            if (s.getItem() instanceof TimeSuit && s.getItem() instanceof IItemEnergyBattery && empty(s)) bits |= 1 << i;
         }
         return bits;
     }
@@ -101,9 +109,9 @@ final class Suits {
     static final String[] SLOT_WORDS = {"helmet", "chest piece", "leggings", "boots"};
 
     /** The suit's weak pieces, head to feet: "no boots" for one not worn, "Stasis Boots empty" for one flat (flat()). */
-    public static java.util.List<String> weakPieces(ServerPlayer p, double factor) {
+    static java.util.List<String> weakPieces(ServerPlayer p) {
         java.util.List<String> out = new java.util.ArrayList<>();
-        int flat = flat(p, factor);
+        int flat = flat(p);
         for (int i = 0; i < ARMOR.length; i++) {
             ItemStack s = piece(p, ARMOR[i]);
             if (!(s.getItem() instanceof TimeSuit) || !(s.getItem() instanceof IItemEnergyBattery)) out.add("no " + SLOT_WORDS[i]);
@@ -119,7 +127,7 @@ final class Suits {
         for (EquipmentSlot slot : ARMOR) {
             ItemStack s = piece(p, slot);
             // (an empty piece counts as not worn: it doesn't end the suit)
-            if (s.getItem() instanceof TimeSuit t && s.getItem() instanceof IItemEnergyBattery b && t.stasisDraw(s) > 0 && b.getEnergy(s) > 0)
+            if (s.getItem() instanceof TimeSuit t && s.getItem() instanceof IItemEnergyBattery b && t.stasisDraw(s) > 0 && !empty(s))
                 left = Math.min(left, b.getEnergy(s) / (t.stasisDraw(s) * share(p) * factor));
         }
         return left;
