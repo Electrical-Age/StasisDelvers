@@ -2,7 +2,7 @@
 navigation:
   title: The Counterflow Heat Exchanger
   parent: reference.md
-  position: 10
+  position: 6
   icon: eln:counterflow_heat_exchanger
 item_ids:
   - eln:counterflow_heat_exchanger
@@ -132,4 +132,6 @@ Measured, two such plants side by side, each boiler fired at the same 12 kW (a f
   block, a quarter slice" when they haven't.
 * **Exchangers built before the resize** held 113 B a side. They keep 1 B and vent the rest on loading (Jade: "Resized").
 
-[Back to the reference](../reference.md)
+---
+
+[Reference index](../reference.md) · [Back to the contents](../index.md)

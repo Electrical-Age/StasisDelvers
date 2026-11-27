@@ -109,4 +109,6 @@ The screen's **Isolated / Not isolated** button changes only how the game simula
 sides are solved apart, which is faster for circuits that switch very often, at the cost of a little capacitance. The
 Variable Transformer is always isolated.
 
-[Back to the reference](../reference.md)
+---
+
+[Reference index](../reference.md) · [Back to the contents](../index.md)

@@ -2,7 +2,7 @@
 navigation:
   title: Batteries
   parent: reference.md
-  position: 6
+  position: 3
   icon: eln:cost_oriented_battery
 item_ids:
   - eln:cost_oriented_battery
@@ -136,3 +136,7 @@ Battery chargers charge **items only** — portable batteries, Electrical Age to
 - **Bank holds less energy than it used to**: Life wore down from high current, heat over 30 °C, or running flat. Life cannot be repaired; replace worn blocks, fit protection chips, or switch to Life Oriented blocks.
 - **Signal Processor reads higher charge than Jade while charging**: `batteryCharge(u)` maps resting voltage, and charging raises terminal voltage. Check the reading at rest or pad your thresholds.
 - **Battery Charger ignores a battery block**: chargers only charge handheld items. Charge battery blocks directly from a voltage bus.
+
+---
+
+[Reference index](../reference.md) · [Back to the contents](../index.md)

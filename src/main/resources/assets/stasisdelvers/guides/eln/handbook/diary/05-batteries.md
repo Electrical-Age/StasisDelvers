@@ -50,6 +50,8 @@ One quick warning while I think of it: do not wire a **Battery Charger** to a ba
 
 Tonight the furnace is cold and the desk lamp is still burning. That feels like a small victory against whatever is freezing the fenceposts. One headache left: if I run heavy bench tools off the cellar bank until the low-voltage chips trip, the lights will die along with the tools. What I want is a switch that drops the workshop tools once the bank falls below 30 % and only brings them back past 60 %, leaving the lamps alone. That means reading voltage and making choices automatically. Tomorrow's work — assuming tomorrow arrives on schedule.
 
+---
+
 Previous: [Fire and the Kettle: A Kettle with a Dynamo](02-fire-and-kettle.md) · Next: [The Signal Processor: A Handful of Chips](07-signal-processor.md)
 
-[Back to the contents](../index.md)
+[Reference index](../reference.md) · [Back to the contents](../index.md)

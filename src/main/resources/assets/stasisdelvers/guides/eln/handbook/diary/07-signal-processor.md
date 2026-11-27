@@ -18,7 +18,7 @@ If the steam plant and the 48 V battery bank are going to mind themselves while 
 
 Then I remembered the **Signal Processor** sitting at the back of the parts drawer.
 
-One block no bigger than a dinner plate: four iron ingots in the corners, four lengths of Signal Cable along the edges, and a **Cheap Chip** in the centre. Slap it on a wall or a floor. It needs no power supply of its own. Right-click it, and instead of wiring ten logic boxes together, you type plain arithmetic into its screen.
+One box no bigger than a dinner plate. Slap it on a wall or a floor. It needs no power supply of its own. Open its screen, and instead of wiring ten logic boxes together, you type plain arithmetic into it.
 
 ## Pins and Wiring
 
@@ -38,13 +38,13 @@ The full pin layout is noted under [hardware and pins](../reference/signal-proce
 
 The processor speaks in fractions, not volts. Every input divides its voltage by **5 V** and clamps the result between `0` and `1`. Zero volts reads `0`, 2.5 V reads `0.5`, and 5 V reads `1`. Your program runs line by line, and its last line becomes the output: clamped to `0` through `1`, then multiplied back by **5 V**. If your arithmetic breaks and produces `NaN`, the output drops safely to **0 V**.
 
-Open the block and you get a proper multi-line code editor holding up to 40 lines and 4096 characters. Beside it sits a **Quick Reference** pane—click any entry to drop it straight into your code—and a small live graph tracing A, B, C, and the output. Stand close to the block in the shed and you can even read a tiny version of that graph on its face. Hover over the block to check its voltages, or put a MultiMeter on it to read `Uout` and `Iout`.
+Open the block and you get a proper multi-line code editor holding up to 40 lines and 4096 characters. Beside it sits a **Quick Reference** pane—click any entry to drop it straight into your code—and a small live graph tracing A, B, C, and the output. Stand close to the block in the shed and you can even read a tiny version of that graph on its face. Look at the block to check its voltages, or put a Multimeter on it to read `Uout` and `Iout`.
 
 Try one on the bench before you wire anything complicated:
 
-1. Place a Signal Processor and right-click to open it.
+1. Place a Signal Processor and open its screen.
 2. Put **1 Cheap Chip** into the **Chips** slot at the lower left.
-3. Run Signal Cable from a lever or signal source into **A**, the red-capped terminal on your right as you face the plain output. Wire the plain output to a lamp supply's signal input, or simply hold a MultiMeter on the output terminal.
+3. Run Signal Cable from a lever or signal source into **A**, the red-capped terminal on your right as you face the plain output. Wire the plain output to a lamp supply's signal input, or simply hold a Multimeter on the output terminal.
 4. Type `A > 0.5` into the editor, or `!A` if you want an inverter.
 5. Check the status line: it should read `1 Cheap Chip(s) required` in green.
 6. Click **Save**. The Save button glows **red** whenever you have unsaved edits; until you click it, the old program keeps running.
@@ -61,7 +61,7 @@ Save that with nothing wired to A and the output reads **5 V** straight away. Ch
 
 ## Paying in Chips
 
-The Ministry shipped these boxes without a manual, naturally, so I burned an hour with the MultiMeter before spotting why my second program sat dead at zero volts.
+The Ministry shipped these boxes without a manual, naturally, so I burned an hour with the Multimeter before spotting why my second program sat dead at zero volts.
 
 The processor runs on a deposit of silicon. The **Chips** slot holds up to **64 Cheap Chips**, or up to **8 Advanced Chips**, each worth 8 Cheap Chips. They are not used up—they sit in the slot for as long as the program needs them, like coins wedged in a meter.
 
@@ -90,15 +90,15 @@ Four rules will save you from chasing ghosts with a voltmeter:
 
 1. **Set comes first in `rs(set, reset)`.** Either input counts as on above `0.5`, and if both are high at once, **reset wins**. A simple boiler thermostat is `rs(A < 0.6, A > 0.8)` for **2 Cheap Chips**: on when cold, off when hot. Put those two arguments the wrong way round and the heater sits cold in a frost and runs flat out while the boiler screams.
 2. **Logic uses `0.5`, and a single `=` is not a test.** `&`, `|`, `!`, and `if` treat anything above `0.5` as on and return `1` or `0`. So `!A` gives `1`—full 5 V—whenever `A` sits at or below `0.5`. To test equality, use `==` or `!=`, which match within `0.01`. A single `=` only assigns a name or a default like `A = 0.5`; put one inside a condition and the compiler rejects it.
-3. **Know the order of binding.** Powers `^` bind tightest, then unary `-`, then `*` and `/`, then `+` and `-`, then comparisons, then `!`, then `&`, and finally `|`. That means `!A > 0.5` reads as `!(A > 0.5)`, and `&` binds tighter than `|`. Brackets are free, so never be proud—use them. More sharp corners live in [the logic traps](../reference/signal-processor.md#operator-precedence-and-logic-traps).
+3. **Know the order of binding.** Powers `^` bind tightest, then unary `-`, then `*` and `/`, then `+` and `-`, then comparisons, then `!`, then `&`, and finally `|`. That means `!A > 0.5` reads as `!(A > 0.5)`, and `&` binds tighter than `|`. Brackets are free, so never be proud—use them. More sharp corners are under [operator precedence and quirks](../reference/signal-processor.md#operator-precedence-and-quirks).
 4. **Dawn is zero, and timers never sleep.** The built-in `daytime` clock runs from `0` at sunrise, `0.25` at noon for 1.25 V, `0.5` at sunset, and `0.75` at midnight for 3.75 V, back to `0` at the next dawn. Railway time it is not, but `daytime > 0.5` switches the yard lamps on at dusk and off at sunrise for **1 Cheap Chip**. Time functions like `rc`, `ramp`, `derivate`, `integrate`, and `pid` measure in seconds across the electrical sub-steps, and every stateful function keeps stepping even inside an `if` branch you did not take. Clicking **Save** recompiles the code and resets every state back to zero.
 
 A few last bench notes before I blow the lamp out: separate statements by newlines or `;`, start comments with `#`, and watch your letter case because names are case-sensitive. `pi` is built in, `min` and `max` take two arguments each, and scientific shorthand like `1e-3` will not compile—write `0.001` like a civilised human being.
 
-I copied the full specification into the back of the ledger so neither of us has to probe pins in the dark again: [The Signal Processor: Complete Manual](../reference/signal-processor.md). Keep it open on the bench beside you.
+Nobody should have to probe pins in the dark to learn those rules, so I copied the full manual into the reference pages: [The Signal Processor: Complete Manual](../reference/signal-processor.md).
 
 ---
 
 Previous: [Keeping It: The Bank in the Cellar](05-batteries.md) · Next: [The Real Steam Plant: The Day the Valve Sang](09-steam-plant.md)
 
-[Back to the contents](../index.md)
+[Reference index](../reference.md) · [Back to the contents](../index.md)

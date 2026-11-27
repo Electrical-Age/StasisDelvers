@@ -2,7 +2,7 @@
 navigation:
   title: The Pot Still
   parent: reference.md
-  position: 11
+  position: 7
   icon: eln:still_pot
 item_ids:
   - eln:still_pot
@@ -117,4 +117,6 @@ per 100 °C the switch points are about 1.8 V, 2.8 V and 3.7 V.
 
 Pipes and tanks show a liquid's viscosity in Jade: thick oil explains itself.
 
-[Back to the reference](../reference.md)
+---
+
+[Reference index](../reference.md) · [Back to the contents](../index.md)

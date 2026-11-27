@@ -12,21 +12,21 @@ navigation:
 
 **Day 2 — Stability at the fencepost: 79%**
 
-Before I build anything that turns or boils, Kid, I am putting one honest lamp on the shed wall and writing down why it stays lit instead of turning the rafters to charcoal.
+Before I build anything that turns or boils, I am putting one honest lamp on the shed wall and writing down why it stays lit instead of turning the rafters to charcoal.
 
-You knew how to solder a board and crimp a lug before you went down into the Bypass, which puts you ahead of most. Everybody else treats electricity as a cross between plumbing and witchcraft. They figure a bigger fuse makes a thin wire braver.
+Most folks treat electricity as a cross between plumbing and witchcraft. They figure a bigger fuse makes a thin wire braver.
 
-Today I bled the trees along the ridge, cooked rubber, wired a battery to a carbon bulb, and put light back in Substation 4. Here is the build from scratch, followed by the five rules of Direct Current written plainly enough for a cabinet minister.
+Today I bled the trees along the ridge, cooked rubber, wired a battery to a carbon bulb, and put light back in Substation 4. Here is the build from scratch, followed by the five rules of Direct Current in plain English.
 
 ## Bleeding the Trees and Rolling Cable
 
 Craft **Tree Resin Collectors** from five planks apiece and slap them onto any live trunk that has at least four leaves within two blocks. Oak, spruce, birch — any leafy tree drips. Each log of trunk yields about 0.75 resin an hour, or 2.25 on a Rubber Fig. Two pots on the same face of a trunk split the sap between them, so put collectors on different faces or different trees. A five-log oak fills a two-resin pot in roughly thirty-two minutes. Clear the pots as you pass: they cap at two and waste anything after, and they stop dripping whenever you leave the chunk unloaded.
 
-Smelt **Tree Resin** twice in a furnace: first into **Raw Rubber**, then into **Rubber**.
+Smelt **Tree Resin** twice in a furnace: first into **Raw Rubber**, then into plain **Rubber**. Proper vulcanising, with sulfur and soul dust, will have to wait until I have an electrical furnace to hold the heat.
 
 For the conductor, lay three copper ingots across a row in the bench to get three bare **Copper Cable**. Nearly every recipe on this workbench asks for it.
 
-You never craft loose lengths of insulated wire; you lay cable from a **Low Voltage Cable Kit**. Put one Rubber over one Copper Cable for a single block of length, or pack three Rubber over three copper ingots over three Rubber for six blocks at once. If you will not wait on sap, **Leather** over Copper Cable makes a one-block kit too. A kit holds up to sixty-four blocks, and half-used kits merge in the crafting grid. Once you have spare iron and leather, a Toolbag crafted from leather, iron, and a chest lets you carry several kits on a radial menu.
+You never make loose lengths of insulated wire; you lay cable from a **Low Voltage Cable Kit**, insulated with Rubber, or with **Leather** if you will not wait on sap. A kit holds up to sixty-four blocks, and half-used kits merge in the crafting grid. Once you have spare iron and leather, a Toolbag lets you carry several kits on a radial menu.
 
 ## First Light: Battery, Switch, Lamp
 
@@ -60,7 +60,7 @@ Everything in this workshop runs on **DC**, Direct Current. Municipal grids slos
 Picture water in a closed loop of hose with a rotary pump in the middle:
 
 * **Voltage**, `U` in Volts `V`, is **water pressure**. Close the nozzle and nothing moves, yet pressure still pushes against the hose. This starter bench runs at **48 V**.
-* **Current**, `I` in Amperes or Amps `A`, is **flow rate** — gallons per second rushing through the pipe. Open the switch and voltage stays at 48 V while current drops to **0 A**.
+* **Current**, `I` in Amperes or Amps `A`, is **flow rate** — litres per second rushing through the pipe. Open the switch and voltage stays at 48 V while current drops to **0 A**.
 * **Resistance**, `R` in Ohms `Ω`, is a **pinch in the pipe**. Every lamp, motor, and heater is a controlled constriction that makes current do work. Copper cable has friction too: about **0.023 Ω per block** for brown [Low Voltage cable](../reference/electricity.md#voltage-tiers-and-cables).
 * **Power**, `P` in Watts `W`, is **how fast work happens right now**:
 
@@ -91,13 +91,13 @@ Adding currents on a trunk has a hard ceiling. Low Voltage cable is rated for **
 
 `Heat = I² × R`
 
-Mind that squared `I`, Kid. **Double the current and you get four times the heat.**
+That squared `I` is the whole game: **double the current and you get four times the heat.**
 
 At **21 A** in a 20 °C room, LV cable warms to about **110 °C**. Push it to **25 A** and it climbs past **150 °C**; leave it there and the rubber bursts into flame, ignites nearby wood, and kills the run — sooner still in a hot desert or cavern. To mend a burnt run, right-click the charred wire with a matching cable kit and it draws that run's full length; look at the wire and your readout reminds you: *Repair with: a matching cable kit*.
 
 Even below fire temperature, long runs lose pressure to **voltage drop**: `U_drop = I × R`. Push a full **21 A** trunk down 40 blocks of LV cable, about **0.92 Ω** of copper, and you drop **19 V** just fighting the wire. A 48V Macerator tapped at the far end sees only **29 V** and crawls.
 
-To move serious power — or feed a Safeguard Tower across the valley — we **step up the voltage** with a **DC-DC Converter**. Take **2,000 W**:
+To move serious power — or feed a Safeguard Tower across the valley — we **step up the voltage** with a **[DC-DC Converter](../reference/electricity.md#dc-dc-converters)**. Take **2,000 W**:
 
 * At **48 V**, Low Voltage, 2,000 W takes **42 A** and melts LV wire in seconds.
 * At **230 V**, Medium Voltage, it takes **8.7 A**.
@@ -115,7 +115,7 @@ One last split before I turn in: do not mix up **Power** with **Energy**.
 
 That **Single-use Battery** on the wall holds **120 kJ** and carries a **500 W** rating. Pull all 500 W and it empties in **240 seconds**, four minutes flat: `120,000 J ÷ 500 W = 240 s`. Feed a single **25 W** carbon bulb instead and that same tank lights the shed for **eighty minutes**; on the **15 W** bulb, better than **two hours**.
 
-Tomorrow I will put together a **[MultiMeter](../reference/electricity.md#circuit-protection)** — six Rubber around a glass pane, redstone, and an **Electrical Probe Chip** crafted from four redstone around one Copper Cable. Right-click any cable or machine with it to read volts and amps straight off the line. Until then, look at a block to read its first three lines on screen, and sneak if you want the rest. One standard spool of bare Copper Cable runs through every single Ministry blueprint on this bench. For once, somebody at the Ministry earned their tea.
+Tomorrow I will build a **[Multimeter](../reference/electricity.md#circuit-protection)**; even its **Electrical Probe Chip** takes bare Copper Cable. Right-click any cable or machine with it to read volts and amps straight off the line. Until then, look at a block to read its first three lines on screen, and sneak if you want the rest. One spool of bare Copper Cable runs through nearly every Ministry blueprint on this bench; insulation only goes on what I actually lay. For once, somebody at the Ministry earned their tea.
 
 *My tidied-up notes for this chapter: [Electrical Fundamentals, Cables and Protection](../reference/electricity.md), starting with [the four equations you actually need](../reference/electricity.md#the-four-equations).*
 
@@ -123,4 +123,4 @@ Tomorrow I will put together a **[MultiMeter](../reference/electricity.md#circui
 
 Previous: [The Workbench Ledger](00-front-matter.md) · Next: [Fire and the Kettle: A Kettle with a Dynamo](02-fire-and-kettle.md)
 
-[Back to the contents](../index.md)
+[Reference index](../reference.md) · [Back to the contents](../index.md)
