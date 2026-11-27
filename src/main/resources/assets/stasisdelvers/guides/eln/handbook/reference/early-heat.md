@@ -23,36 +23,34 @@ item_ids:
 
 ## Building the bootstrap plant
 
-How to build the bootstrap power plant. Use this setup for your first 100–300 W of 48 V power before you have the plates, pumps, and regulators for a high-pressure boiler plant.
+Use this setup for your first 100–300 W of 48 V power before you have the rolled plates, pumps and regulators for a high-pressure boiler plant.
 
-> **Picture to come:** Top-down and front isometric diagram of the 48V Compact Steam Turbine setup. Left block: Stone Heat Furnace (back face or heat face oriented into the turbine's left flank). Center block: 48V Compact Steam Turbine. Right/Front: Low Voltage Cable connected to a Ground Cable and loads.
+> **Picture to come:** Top-down and front isometric diagram of the 48V Compact Steam Turbine setup. Left block: Stone Heat Furnace (back face or heat face oriented into the turbine's left flank). Centre block: 48V Compact Steam Turbine. Right/Front: Low Voltage Cable connected to a Ground Cable and loads.
 
-1. **Place the 48V Compact Steam Turbine.** Note which way the front faces.
-2. **Place the Stone Heat Furnace directly against the LEFT side** of the Compact Turbine (with the furnace's heat-output back face coupled to the turbine). For separated placement, bridge them with **Copper Thermal Cable** (limit 1000 °C; loses 0.001 K/W per block), though direct placement has zero line loss.
-3. **Add Water:** Right-click the Compact Turbine with a **Water Bucket**. Because it has a built-in air-cooled condenser, it recycles almost all its water; one bucket lasts for hours unless you severely overheat it and it vents from the stack.
-4. **Upgrade the Furnace:** Craft **4 × Combustion Chamber** (stone rings) and insert all 4 into the Stone Heat Furnace's chamber slot.
-5. **Wire the Output:** Run **Low Voltage Cable** (or a **Low Voltage Cable Kit**) from the turbine's electrical port to your 48 V net, and attach a **[Ground Cable](electricity.md#circuit-protection)** (5 copper cables) anywhere on the net to give the circuit a 0 V reference.
+1. **Place the 48V Compact Steam Turbine.**
+2. **Place the Stone Heat Furnace flush against the left side** of the Compact Turbine (heat-output back face against the turbine). To separate them, bridge the faces with **Copper Thermal Cable** (1000 °C limit; 0.001 K/W loss per block).
+3. **Add water:** Right-click the Compact Turbine with a **Water Bucket**. Its built-in air-cooled condenser recycles most of its water; one bucket lasts for hours unless severely overheated.
+4. **Scale the heat:** A bare furnace produces ~80 W of electricity through the turbine; add up to **4 Combustion Chambers** to reach ~270 W sustained.
+5. **Wire the output:** Run **Low Voltage Cable** from the turbine's electrical port to your 48 V line and connect a **[Ground Cable](electricity.md#circuit-protection)** anywhere on the net for the 0 V return.
 
 ## Device numbers
 
-| Device / Parameter | Value / Rating | Notes and Failure Limits |
+| Device / Parameter | Value / Rating | Notes and Limits |
 | :--- | :--- | :--- |
-| **Stone Heat Furnace** | **1,000 W** base heat | About **800 W** net into a boiler after shell losses. Burns any solid vanilla fuel (burn time × **2.5**). Takes ~30 s to kindle, ~180 s lag to adjust. Dies out if set below 15%. |
-| **Combustion Chamber slot** | **+500 W** per chamber | Max **4 chambers** = **3,000 W (3 kW)** total heat output, about **2.7 kW** net after shell losses. |
-| **Thermal Insulation slot** | Halves heat loss | Crafted from 4 wool (any colour) + stone. **Warning:** Consumes 1 insulation item whenever furnace exceeds **520 °C**. |
-| **Furnace Failure Limit** | **800 °C** (shown) | **TRAP:** The GUI set-point slider goes up to **1000 °C**! Never set it above 750 °C or it will burn + catch fire (Repair: 1 × **Machine Block**). |
-| **48V Compact Steam Turbine** | **48 V**, **~270 W** sustained, **300 W** peak | **10% thermodynamic efficiency.** One 4-chamber Stone Heat Furnace (~2.7 kW net) sustains **~270 W**, briefly surging to **300 W** on heat stored in the water; a bare furnace (0 chambers) gives **~80 W**. Idles at **~155 °C** with no load; one bucket of water lasts **~2.4 h** at no load. Built-in boiler, governor, and air condenser. |
-| **Wind Turbine** *(Alternative)* | **48 V** (57 V max), ~160 W at 10 m/s | 4-block tall multiblock. Scale: `min(y, 100)/100`. Needs a clear 15×5×5 air box (−7% per solid block past 3). Boosted in rain/thunder. Cannot fail. |
-| **Water Turbine** *(Alternative)* | **48 V** (57 V max), **30 W** | Needs **flowing** water 1 block out and 1 block down from front. Up to ~3× in local rain (10 s lag). Cannot fail. |
-| **Lamp Sockets** *(First Load)* | **48 V** built-in LV wire | **Default GUI mode is Wireless ("Lamp Supply")!** Open GUI and switch to **Cable** if wiring directly. Suppresses monster spawns within **9 blocks only while the lamp is lit** (Endermen/Withers exempt). |
+| **Stone Heat Furnace** | **1,000 W** base heat | ~800 W net into a boiler after shell losses. Burns solid vanilla fuel (burn time × **2.5**). ~30 s to kindle, ~180 s thermal lag. Goes out below 15% gain. |
+| **Combustion Chamber slot** | **+500 W** per chamber | Max **4 chambers** = **3,000 W** total (~2.7 kW net). |
+| **Thermal Insulation slot** | Halves heat loss | Consumes 1 insulation item whenever the furnace exceeds **520 °C**. |
+| **Furnace failure limit** | **800 °C** | The set-point slider reaches 1000 °C; exceeding 800 °C burns the furnace and starts a fire (repair: 1 × Machine Block). |
+| **48V Compact Steam Turbine** | **48 V**, **~270 W** sustained, **300 W** peak | **10% thermodynamic efficiency.** ~80 W on a bare furnace, ~270 W sustained (300 W brief surge) on a 4-chamber furnace. Idles at **~155 °C**; one water bucket lasts **~2.4 h** at no load. |
+| **Wind Turbine** | **48 V** (57 V max), ~160 W at 10 m/s | 4 blocks tall. Scales by `min(y, 100)/100`. Needs a clear 15×5×5 air box (−7% per solid block past 3). Boosted in rain/thunder. Cannot fail. |
+| **Water Turbine** | **48 V** (57 V max), **30 W** | Needs flowing water 1 block out and 1 block down from the front. Up to ~3× in rain (10 s lag). Cannot fail. |
+| **Lamp Sockets** | **48 V** | Ships in wireless **Lamp Supply** mode; open its screen to switch to **Cable** for direct wiring. Suppresses monster spawns within **9 blocks** while lit (Endermen and Withers exempt). |
 
 ## Reading the gauges
 
-What the Jade and meter readings mean:
-
-* **`Short of heat: add combustion chambers`**: Your turbine is demanding more thermal wattage than the furnace can produce. Add Combustion Chambers (up to 4) or stoke the fire slider to 100%.
-* **`Ambient: XX °C`**: Shown on all thermal devices (crouch to expand Jade). Devices cool toward local ambient (Plains 20 °C, Desert 50 °C, Snow 0 °C, Nether 90 °C; underground blends to 15 °C + 0.1 °C per block depth). Hot biomes reduce your cooling margin!
-* **High Furnace °C with Low Turbine W**: You are lightly loaded or disconnected. Heat has nowhere to go, so temperature climbs. Without a **Regulator** item (On/Off 1%, On/Off 10%, or Analogic) in the furnace's regulator slot, the furnace ignores temperature and burns according to the manual gain slider. (More on regulators in [the three-part control rule](steam.md#the-three-part-control-rule).)
+* **`Short of heat` (on a regulated Heat Furnace):** Shown when the furnace has a Regulator installed, is burning at full fire, and still sits below its temperature set point. Either add Combustion Chambers or draw less heat.
+* **High furnace temperature with low turbine power:** When electrical demand is light or disconnected, heat builds up. Without a Regulator item in the furnace's regulator slot, the furnace ignores its temperature slider and burns at its manual gain setting (see [regulators and control](steam.md#regulators-and-control)).
+* **`Ambient: XX °C`:** Shown in expanded diagnostics on thermal devices. Devices cool towards local ambient (Plains 20 °C, Desert 50 °C, Snow 0 °C, Nether 90 °C; underground blends to `15 °C + 0.1 °C` per block of depth).
 
 ---
 

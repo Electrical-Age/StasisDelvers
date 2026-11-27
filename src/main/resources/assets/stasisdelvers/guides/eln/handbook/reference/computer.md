@@ -15,86 +15,78 @@ item_ids:
 
 # The Computer
 
-A RISC-V machine in a cabinet: eight chip slots, two floppy drives, a screen, and the violet bus pin. It runs off the
-server's main thread, and costs almost nothing while it waits.
+A RISC-V machine in a cabinet: eight chip slots, two floppy drives, a terminal screen, and a violet RS485 bus pin.
 
 ## Setting it up
 
-* **Power:** 48 V on the back. It draws 2 W while it waits and up to 60 W flat out. On a brownout it **pauses**,
-  keeping everything in its RAM, and carries on when the line comes back.
-* **The bus pin** is on the right flank's floor edge, at its right end (as you face that flank), as on the Linear
-  Servo Drive. Give it an address in its screen (17 to 255): that is the source of the packets it sends.
-* **Chips:** slot 1 holds the ROM it starts from. RAM goes in the slots after it.
-  * **ROM Chip: Janet** needs RAM chips in slots 2 and 3 at least (2 MB). More slots, more room.
-  * **ROM Chip: Floppy Boot** loads drive A's first sector into slot 2's RAM and runs it (see the end of the
-    [Janet page](janet.md)).
-  * Changing a chip restarts the computer. RAM is volatile: a chip taken out comes back empty.
-* **Floppy disks** go in drives A and B. A blank disk must be formatted before use: `(disk/format :a "LABEL")`.
-  Right-click a floppy in your hand to flip its write-protect tab. Rename it on an anvil to label it.
+* **Power:** 48 V on the back. Draws 2 W idle and up to 60 W under load. On a brownout it **pauses**, keeping its RAM intact, and resumes when power returns.
+* **Bus pin:** On the floor edge of the right flank, at its right end (as you face that flank), matching the Linear Servo Drive. Set an address (`17` to `255`) in its screen for outgoing packets.
+* **Chips:** Slot 1 holds the boot ROM; RAM chips go in the slots after it.
+  * **ROM Chip: Janet** needs RAM chips in slots 2 and 3 at least (2 MB). More slots add more RAM.
+  * **ROM Chip: Floppy Boot** loads drive A's first sector into slot 2's RAM and executes it (see [Your own system](#your-own-system) below).
+  * Swapping a chip restarts the computer. RAM is volatile: removing a chip clears it.
+* **Floppy disks:** Fit in drives A and B. Format a blank disk before use with `(disk/format :a "LABEL")`. Right-click a floppy in hand to toggle its write-protect tab; rename it on an anvil to label it.
 
-The run lamp on the front: bright green while it works, dim green while it waits, red when halted, dark when off.
+**Front run lamp:** bright green while working, dim green while waiting, red when halted, dark when off.
 
 ## The screen
 
-The screen is drawn by your own client, so typing never waits for the server. The computer sends what to show (see
-[The Screen Protocol](screen-protocol.md)), and with the Janet ROM that is a set of tabs:
+The computer drives its screen through short protocol messages (see [The Screen Protocol](screen-protocol.md)). With the Janet ROM, it presents tabs:
 
-* **REPL:** type a Janet form and press Enter. Your line shows grey until the computer takes it. Up and down recall
-  earlier lines, Tab completes a name (press it again to see the choices), and the mouse wheel scrolls back.
-  Ctrl+A and Ctrl+E jump to the start and end of the line, and Ctrl+Shift+C copies it.
-* **Console:** what the machine itself prints (start-up, crashes). It appears when there is something to show.
-* **A tab per program** (a process): what it prints. Right-click a program's tab to end it.
-* **Editors:** `(edit "a:/main.janet")` opens a file with Janet's colours. Ctrl+S saves it, and if the file changed
-  on the disk since you opened it, the save is refused once: press Ctrl+S again to overwrite. **Run** runs the
-  saved file as a process. `(files)` lists a floppy's files: click one to edit it.
-* **Inspector:** `(inspect)` lists the processes and their tasks. Click down into a task's stack, a frame's local
-  values and what is inside them. **Back** goes up, and **REPL here** opens a REPL inside that program, to look
-  around and change it while it runs.
+* **REPL:** Type a Janet form and press Enter. Your line shows grey until accepted. Up/Down recall history, Tab completes names (press again to list choices), mouse wheel scrolls, Ctrl+A / Ctrl+E jump to line ends, and Ctrl+Shift+C copies.
+* **Console:** Low-level boot and crash output; appears when non-empty.
+* **Program tabs:** One tab per running process showing its output. Right-click a tab to end that process.
+* **Editors:** `(edit "a:/main.janet")` opens a file with syntax highlighting. Ctrl+S saves (if the file changed on disk since opening, the first Ctrl+S warns and a second overwrites). **Run** launches the saved file as a process. `(files)` lists a floppy's files; click one to edit.
+* **Inspector:** `(inspect)` lists processes and tasks. Drill into call stacks and local values; **Back** goes up, and **REPL here** opens a REPL inside that live process.
 
-**Ctrl+C** on a tab stops what runs there: the REPL's current form, or every task of that tab's program.
-**Reset** starts the computer again from slot 1, and the power button turns it off (its RAM is lost) or on.
-Your half-typed lines and unsaved edits stay with you when you close the screen.
+**Ctrl+C** stops whatever runs in the current tab (the REPL's active form, or all tasks in a program tab). **Reset** reboots from slot 1, and the power button shuts the machine off (clearing RAM) or turns it on. Half-typed lines and unsaved edits remain when you close the screen.
 
 ## At start-up
 
-With the Janet ROM, the computer looks for `startup.janet` on drive A, then on drive B, and runs the first it finds
-as a process with its own tab. Then the REPL opens. (A floppy with `main.janet` instead still works.) That is how a
-program survives a restart: keep it on a floppy as `startup.janet`.
-
-Saving the world keeps a running program where it was. A mod update that changes a ROM restarts every computer that
-uses it, which runs `startup.janet` again.
+With the Janet ROM, the computer looks for `startup.janet` on drive A, then drive B, and runs the first it finds as a process in its own tab before opening the REPL (`main.janet` is also accepted). Keep programs on a floppy as `startup.janet` so they survive restarts.
 
 ## The Applications floppy
 
-A menu of small programs, which opens when the floppy is in drive A at start-up (or type
-`(proc/start "menu" run-file "a:/startup.janet")`). Each program is a file you can open in the Files tab, to read
-how it is done, change it, or press **Run**.
+Opens a menu of small programs when placed in drive A at start-up (or run `(proc/start "menu" run-file "a:/startup.janet")`). Open any file from the Files tab to read, edit, or run it.
 
-* **Calculator:** click its keys, or type digits, `+ - * / %`, Enter and Backspace (C clears). The tape on the right
-  keeps your sums.
-* **BBS:** message boards shared by every computer on the bus that runs it. Pick a board on the left and type a post
-  on the bottom line; `/board NAME` opens or starts a board, and `/name NAME` signs your posts. Each computer keeps
-  every post it has seen on its floppy, so the boards live on while computers come and go. Posts can't be edited or
-  deleted.
-* **Snake:** steer with the arrow keys. The keys go over the network, so it plays best on a computer near you.
-* **Gorillas:** for two players, each at a computer on the same bus with an address set. The two find each other,
-  then take turns throwing a banana at the other's gorilla: type an angle (degrees up from the ground, towards the
-  other gorilla) and a speed. Mind the wind.
+* **Calculator:** Click keys or type digits, `+ - * / %`, Enter and Backspace (`C` clears). Tape on the right keeps past sums.
+* **BBS:** Message boards shared across every computer on the bus running it. Pick a board on the left and post at the bottom; `/board NAME` opens or creates a board, and `/name NAME` signs posts. Each computer stores posts on its floppy; posts cannot be edited or deleted.
+* **Snake:** Steer with the arrow keys.
+* **Gorillas:** For two players at computers on the same bus (each with an address set). Take turns throwing bananas by entering an angle (degrees up towards the other gorilla) and speed; account for wind.
 
-Click a game's field before you play, so it gets the keys.
+Click a game's field before playing so it receives keyboard focus.
 
 ## The Elevator floppy
 
-A ready-made controller for the elevator of the [RS485 page](rs485-elevator.md). Put it in drive A, then:
+A ready-made controller for the elevator on the [RS485 page](rs485-elevator.md). Place it in drive A, then:
 
-1. Type `(edit "a:/main.janet")` and change `settings` at the top:
+1. Run `(edit "a:/main.janet")` and adjust `settings` at the top:
    * the drive's address,
-   * the floors' heights in blocks above the drive's foot, lowest first,
-   * each floor's landing button address, and its car panel button (`nil` where there is none),
-   * how long the car waits at a floor.
+   * floor heights in blocks above the drive's foot, lowest first,
+   * each floor's landing button address and car panel button (`nil` if none),
+   * door wait time at each floor.
 2. Press Ctrl+S, then Reset.
 
-Each pressed button lights up until the car arrives. The car carries on in its direction while there are calls
-ahead, and turns round when there are none. A fault or stall shows in its tab, and the car tries again.
+Pressed buttons light until the car arrives. The car continues in its current direction while calls remain ahead, then reverses. Faults or stalls appear in its tab before retrying.
 
-[The Janet library](janet.md) · [The Screen Protocol](screen-protocol.md) · [Back to the reference](../reference.md)
+## Your own system
+
+With the **Floppy Boot** ROM in slot 1, the computer loads drive A's sector 0 (512 bytes) to `0x100000` (slot 2's RAM) and jumps there with `a0 = 0` and `a1 = 0x10000000`. The CPU is RV32IMAFDC in machine mode, with timer, external, and software (Break) interrupts.
+
+| address | device / mapping |
+|---|---|
+| `0x000000` to `0x0003FF` | unmapped (catches NULL) |
+| slot *n* (`1` to `8`) | from `(*n* − 1) × 0x100000`, chip memory |
+| `0x10000000` | info: `+0x10 + 4·k` slot kind (`0` none, `1` RAM, `2` ROM), `+0x30 + 4·k` size, `+0x50` ticks |
+| `0x10001000` | timer: 64-bit compare at `+0`, interrupt while `ticks ≥ compare` |
+| `0x10002000` | console: `+0` send byte, `+4` read byte (`-1` none), `+8` status (`1` input, `2` room), `+0xC` interrupt enables |
+| `0x10003000` | bus: packet registers; `+0x14` send, `+0x24` pop next received; channel levels from `+0x80` |
+| `0x10004000` | floppies: drive, sector, RAM address, count, command (`1` read, `2` write), status, interrupt, error |
+| `0x10005000` | power: `+0` write `1` to halt, `2` to reset; `+4` Break pending |
+| `0x10007000` | screen channel ([The Screen Protocol](screen-protocol.md)): same register layout as console |
+
+All device registers are 32-bit words.
+
+---
+
+[The Janet library](janet.md) · [The Screen Protocol](screen-protocol.md) · [Reference index](../reference.md) · [Back to the contents](../index.md)

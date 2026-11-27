@@ -2,7 +2,7 @@
 navigation:
   title: "The Signal Processor: Sixty-Four Grains of Red Dust"
   parent: diary.md
-  position: 7
+  position: 4
   icon: eln:signal_processor
 ---
 
@@ -18,23 +18,22 @@ To keep the steam plant and the battery bank happy while I’m down in the mine,
 
 Then I remembered the **Signal Processor**.
 
-It’s a single six-node block no bigger than a dinner plate—four iron ingots, four lengths of Signal Cable, and one **Cheap Chip** in the middle. You slap it on the wall, right-click it, and instead of wiring ten different logic gates together, you type a single line of mathematics—up to **64 characters** long—into its little green screen.
+It’s a single wall-mounted box no bigger than a dinner plate. You slap it on the wall, open its screen, and instead of wiring ten different logic gates together, you type a single line of mathematics—up to **64 characters** long—into its little green display.
 
 > **Picture to come:** A Signal Processor mounted on a stone wall. Three Signal Cables enter its sides: Red dot on the right (Input A), Green dot on the back (Input B), Blue dot on the left (Input C). A fourth Signal Cable leaves the Black dot on the front (Output) to drive a Low Voltage Relay.
 
 (Which dot is which is written down under [hardware and pins](../reference/signal-processor.md#hardware-and-pins).)
 
-Of course, the engineers who designed the firmware for this thing back in the eighties were clearly paid by the booby trap, and they didn't leave a manual in the box. It took me two hours of probing the pins with a MultiMeter to figure out all its quirks:
+Of course, the engineers who wrote the firmware back in the eighties didn't leave a manual in the box. It took me two hours of probing the pins with a Multimeter to figure out its quirks:
 
-1. **It runs on a deposit of Redstone Dust.** Every plus sign, every comparison, and every function call in your formula has a "complexity price." A simple `A+B` costs **1 Redstone Dust**. A latching `rs(A>0.8,A<0.6)` costs **5 Redstone Dust**. You don't *burn* the redstone—it sits in the processor's slot forever like a deposit in a vending machine—but if the slot holds even one grain less than your formula demands, the screen flashes red (`N Redstone(s) required`) and the output drops dead to **0 V**! (Every price is in [the cost table](../reference/signal-processor.md#functions-and-redstone-cost).)
-2. **Whoever wrote the `rs()` latch function put Reset first.** Every textbook since 1960 writes Set-Reset. This box wants `rs(reset, set)`. Put them the textbook way around, and your heater will turn *off* when the boiler is cold and turn *on* when it’s about to explode! (See [the logic traps](../reference/signal-processor.md#operator-precedence-and-logic-traps).)
-3. **Its clock starts the day at dawn, not midnight.** There is a built-in variable called `daytime`: `0` at sunrise, `0.25` at noon, `0.5` at sunset, `0.75` at midnight, and back to `0` with the next sunrise. Railway time it is not, but it means `daytime>0.5` switches the yard lamps on at dusk and off at dawn, for the price of one grain of redstone.
+1. **It runs on a deposit of Redstone Dust.** Every operator and function call in your formula has a complexity price. A simple `A+B` costs **1 Redstone Dust**; a latching `rs(A>0.8,A<0.6)` costs **5 Redstone Dust**. You don't *burn* the redstone—it sits in the processor's slot like a deposit—but if the slot holds even one grain less than your formula demands, the screen flashes red and the output drops to **0 V**. (Every price is in [the function table](../reference/signal-processor.md#functions-and-redstone-cost).)
+2. **Whoever wrote `rs()` put Reset first.** Every textbook since 1960 writes Set-Reset. This box wants `rs(reset, set)`. Put them the textbook way around, and your heater turns *off* when the boiler is cold and *on* when it’s about to blow. (See [operator precedence and quirks](../reference/signal-processor.md#operator-precedence-and-quirks).)
+3. **Its clock starts the day at dawn, not midnight.** The built-in variable `daytime` runs from `0` at sunrise, `0.25` at noon, `0.5` at sunset, `0.75` at midnight, and back to `0` at the next sunrise—so `daytime>0.5` switches the yard lamps on at dusk and off at dawn for one grain of redstone.
 
-
-Because there is no way on God’s earth you would ever guess those rules by staring at the little 64-character text box, I have copied the entire instruction manual for the Signal Processor into the reference pages: [The Signal Processor: Complete Manual](../reference/signal-processor.md). Keep it open beside you when you program one.
+Because nobody should have to guess those rules from a 64-character box, I copied the full manual into the reference pages: [The Signal Processor: Complete Manual](../reference/signal-processor.md).
 
 ---
 
-Previous: [Fire and the Kettle: A Kettle with a Dynamo](02-fire-and-kettle.md) · Next: [The Real Steam Plant: The Day the Valve Sang](09-steam-plant.md)
+Previous: [The Real Steam Plant: The Day the Valve Sang](09-steam-plant.md) · Next: [Peak Loads: The Desk That Eats a Plant](12-peak-loads.md)
 
-[Back to the contents](../index.md)
+[Reference index](../reference.md) · [Back to the contents](../index.md)
