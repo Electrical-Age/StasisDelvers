@@ -88,6 +88,11 @@ enderman ticks at 1x: ticks 0"). A monster over 128 blocks from the nearest play
 players of other tests in the batch (or left over from earlier ones) are often that far: a test's own monsters must be
 `setPersistenceRequired` (`h.spawn` does it). `survivalPlayer`'s players are now removed when their test passes or fails,
 so they no longer pile up and pull e.g. `possessed_mob_stutters_and_lets_go`'s pig; a closing `remove(h, p)` is optional.
+Fixed 2026-11-27 (#617): `field_clock_skews_and_goes` (a new field's clock starts at the grey's sunset; a test started
+within ~40 ticks of a world sunset met the world's time mid-window and moved a 0.5x/1x mix, e.g. 29.5; the test now sets two
+fields' clocks 6000 behind and ahead of the world's and expects exactly 80 and 20). `storm_crystals_at_the_shell` (about 16
+open edge spots, a keep-half hash at fixed coordinates: 3 placed in ~1.5 % of runs where it needed 4; it now unions three
+seeds, each spot kept 7/8 of the time, and still needs 4).
 Fixed 2026-11-25: `eddies_stop_mobs` (about 1 run in 100 the random field seed left no eddy pocket in its search box;
 it now tries seeds 1, 2, ... until the box has a pocket and running land).
 `grip_weather_factor` (once paid x1 for one second: most likely its ridden pig strolled the rider out of the mist box;

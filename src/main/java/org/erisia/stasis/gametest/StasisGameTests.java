@@ -1528,15 +1528,27 @@ public final class StasisGameTests {
             ServerLevel level = h.getLevel();
             Vec3 a = h.absoluteVec(new Vec3(3.5, 1, 4.5));
             Field f = FieldData.get(level).add(level, a.x, a.y, a.z, 12);   // r 12 always covers its own chunk's centre
-            double[] first = new double[1];
-            h.runAfterDelay(1, () -> first[0] = org.erisia.stasis.LocalTime.clockOf(level, f.id()));
+            Field g = FieldData.get(level).add(level, a.x + 64, a.y, a.z, 12);
+            double[] first = new double[3];
+            h.runAfterDelay(1, () -> {
+                first[0] = org.erisia.stasis.LocalTime.clockOf(level, f.id());
+                // then far from the world's time both ways (6000 off: it can't meet the world's within the 40 ticks), so
+                // the skew is the whole move (it used to start from the grey's sunset and meet the world's near a sunset:
+                // queue #79). LocalTime.tick is the rule; this checks it in the world, not the arithmetic again.
+                double world = org.erisia.stasis.LocalTime.wrap(level.getDefaultClockTime());
+                org.erisia.stasis.LocalTime.setFieldClock(level, f, org.erisia.stasis.LocalTime.wrap(world - 6000));
+                org.erisia.stasis.LocalTime.setFieldClock(level, g, org.erisia.stasis.LocalTime.wrap(world + 6000));
+                first[1] = org.erisia.stasis.LocalTime.clockOf(level, f.id());
+                first[2] = org.erisia.stasis.LocalTime.clockOf(level, g.id());
+            });
             return () -> {
-                double now = org.erisia.stasis.LocalTime.clockOf(level, f.id());
-                double moved = org.erisia.stasis.LocalTime.wrapDiff(first[0], now);
-                c.check("the clock moves at 0.5x or 2x (40 ticks: 20 or 80)", Math.abs(moved - 20) < 2.5 || Math.abs(moved - 80) < 2.5,
-                    "moved " + moved + " from " + first[0]);
+                double behind = org.erisia.stasis.LocalTime.wrapDiff(first[1], org.erisia.stasis.LocalTime.clockOf(level, f.id()));
+                double ahead = org.erisia.stasis.LocalTime.wrapDiff(first[2], org.erisia.stasis.LocalTime.clockOf(level, g.id()));
+                c.check("behind the world's, the clock runs at 2x (80 in 40 ticks)", Math.abs(behind - 80) < 2.5, "moved " + behind);
+                c.check("ahead of the world's, the clock runs at 0.5x (20 in 40 ticks)", Math.abs(ahead - 20) < 2.5, "moved " + ahead);
                 c.check("a new field starts from the grey's time (a sunset)", Math.abs(first[0] - org.erisia.stasis.LocalTime.DEFAULT_TOD) < 81, "first " + first[0]);
                 FieldData.get(level).remove(level, f.id());
+                FieldData.get(level).remove(level, g.id());
                 c.check("when it goes, its clock goes (the land shows the grey's time again)", Double.isNaN(org.erisia.stasis.LocalTime.clockOf(level, f.id())));
             };
         }, false, true));
@@ -1806,7 +1818,10 @@ public final class StasisGameTests {
                 org.erisia.stasis.Storms.TEST.put(box, 2);
                 try {
                     java.util.Set<Long> before = new java.util.HashSet<>(org.erisia.stasis.StormCrystals.testEdges(level, 0, -2));
-                    var placed = new java.util.HashSet<>(org.erisia.stasis.StormCrystals.testEdges(level, 12345, f.id()));
+                    // three seeds: the seed only feeds the keep-half hash, so each open spot is kept 7/8 of the time and
+                    // fewer than 4 is about 1e-11 (one seed kept half: 3 of ~16 in ~1.5 % of runs, #617)
+                    var placed = new java.util.HashSet<Long>();
+                    for (int seed : new int[]{12345, 23456, 34567}) placed.addAll(org.erisia.stasis.StormCrystals.testEdges(level, seed, f.id()));
                     placed.removeAll(before);
                     int inside = 0, far = 0;
                     for (long l : placed) {
@@ -1815,7 +1830,9 @@ public final class StasisGameTests {
                         double d = Math.hypot(q.getX() + 0.5 - f.x(), q.getZ() + 0.5 - f.z());
                         if (d > f.reach() + 4) far++;
                     }
-                    c.check("crystals formed at the edge (about half the spots round it, where there's open ground)", placed.size() >= 4, placed.size() + " placed");
+                    // ~16 edge spots have open ground and a per-block hash keeps half, so the count is a coin-flip lottery
+                    // decided by where the test lands (4-15 in 200 runs, 3 in ~1.5%); 2 or more misses ~1 in 4000
+                    c.check("crystals formed at the edge (most of the open spots round it, over three seeds)", placed.size() >= 4, placed.size() + " placed");
                     c.check("none inside the field, none away from its edge", inside == 0 && far == 0, inside + " inside, " + far + " far");
                 } finally {
                     org.erisia.stasis.Storms.TEST.remove(box);
