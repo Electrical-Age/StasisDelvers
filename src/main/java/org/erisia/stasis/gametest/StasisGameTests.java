@@ -788,12 +788,17 @@ public final class StasisGameTests {
             wear(p, true, org.erisia.stasis.StasisRegistry.STASIS_HELMET.get(), org.erisia.stasis.StasisRegistry.STASIS_CHEST.get(),
                 org.erisia.stasis.StasisRegistry.STASIS_LEGS.get(), null);
             wear(p, false, null, null, null, org.erisia.stasis.StasisRegistry.STASIS_BOOTS.get());
+            // (a helmet drained to a residue below one tick's share, as the suit's own draw leaves a piece: flat too)
+            var helmet = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+            ((mods.eln.item.electricalinterface.IItemEnergyBattery) helmet.getItem()).setEnergy(helmet, 0.001);
             return () -> {
                 c.check("worn but empty boots let the freeze creep in, in mist", p.isAlive() && Freezing.ticks(p) > 5, "ticks " + Freezing.ticks(p));
-                c.check("the warning names them", Freezing.weakPieces(p).equals(java.util.List.of("boots empty")), String.valueOf(Freezing.weakPieces(p)));
-                c.check("and they count as flat (the chat line's bit)", Freezing.flatPieces(p) == 8, "bits " + Freezing.flatPieces(p));
-                String w = Freezing.creepWarning(false, Freezing.weakPieces(p), true, 75.2);
-                c.check("warning: why, what it ends in, when", w.equals("Suit: boots empty. Freezing: statue in 1:16"), w);
+                var weak = Freezing.weakPieces(p, 2);
+                c.check("the warning names the flat helmet and the empty boots", weak.size() == 2 && weak.get(0).endsWith(" empty")
+                    && weak.get(1).endsWith(" empty") && !weak.get(0).startsWith("no "), String.valueOf(weak));
+                c.check("both count as flat (the chat line's bits)", Freezing.flatPieces(p, 2) == 9, "bits " + Freezing.flatPieces(p, 2));
+                String w = Freezing.creepWarning(false, java.util.List.of("no helmet", "Stasis Boots empty"), true, 75.2);
+                c.check("warning: why, what it ends in, when", w.equals("Suit: no helmet, Stasis Boots empty. Freezing: statue in 1:16"), w);
             };
         }));
         // a full charged suit frozen in a rift (nothing protects there): Saw the end of the universe, not It's Damp, which

@@ -176,11 +176,11 @@ public final class Freezing {
         s.creepRate = 0;
         // a worn piece running flat out in stopped land: said once in chat (ErisiAgent 1575808839553388637: helmet, legs
         // or boots ran flat with no word, and in a storm the rest of the suit no longer kept the freeze out)
-        int flat = flatPieces(p);
+        int flat = Suits.flat(p, s.drain);
         if (stopped && !p.isCreative() && !p.isSpectator() && (flat & ~s.flat) != 0)
             for (int i = 0; i < 4; i++)
                 if ((flat & ~s.flat & 1 << i) != 0) p.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                    "Your suit's " + PIECE_NAMES[i] + (i >= 2 ? " are" : " is") + " out of charge").withStyle(net.minecraft.ChatFormatting.RED));
+                    "Suit piece out of charge: " + Suits.piece(p, Suits.ARMOR[i]).getHoverName().getString()).withStyle(net.minecraft.ChatFormatting.RED));
         s.flat = flat;
         if (s.counted % 20 == 0) Grip.tick(p, s.drain);   // (Grip Gloves: top up after the suit, pay for a held mount)
         if (zone == 2 && !grace && !p.isCreative() && !p.isSpectator()) {
@@ -233,8 +233,10 @@ public final class Freezing {
             if (suited && s.creepRate > 0) {
                 // a weak suit lets the freeze creep in (nero 1575808065721340005: a partial suit in a storm froze with
                 // nothing on screen but the tint): why, and when it ends
-                double secs = Math.max(0, StasisConfig.freezeTicks - s.ticks) / s.creepRate / 20;
-                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(creepWarning(Suits.delverOnly(p), weakPieces(p), zone == 1 || strataMist, secs))
+                // (or sooner: the suit drains faster with pieces missing, and once it is empty the freeze takes freezeTicks)
+                double secs = Math.min(Math.max(0, StasisConfig.freezeTicks - s.ticks) / s.creepRate / 20,
+                    suitSecondsLeft(p) + StasisConfig.freezeTicks / 20.0);
+                p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(creepWarning(Suits.delverOnly(p), Suits.weakPieces(p, s.drain), zone == 1 || strataMist, secs))
                     .withStyle(net.minecraft.ChatFormatting.RED));
             } else if (suited) {
                 double left = suitSecondsLeft(p);
@@ -272,35 +274,19 @@ public final class Freezing {
      * (a statue in a static deep or mist, else the hold of passing weather) and in how long (m:ss).
      */
     public static String creepWarning(boolean delverOnly, java.util.List<String> weak, boolean statue, double secs) {
-        String why = weak.isEmpty() ? (delverOnly ? "A Delver suit can't keep this out" : "Suit too weak here")
-            : "Suit: " + String.join(", ", weak);
+        String why = weak.isEmpty() && delverOnly ? "A Delver suit can't keep this out" : "Suit: " + String.join(", ", weak);
         int t = (int) Math.ceil(secs);
         return String.format("%s. Freezing: %s in %d:%02d", why, statue ? "statue" : "frozen stiff", t / 60, t % 60);
     }
 
-    /** The suit's weak pieces, head to feet: "no boots" for one not worn, "boots empty" for one out of charge. */
-    public static java.util.List<String> weakPieces(ServerPlayer p) {
-        java.util.List<String> out = new java.util.ArrayList<>();
-        for (var slot : Suits.ARMOR) {
-            var st = Suits.piece(p, slot);
-            String name = PIECE_NAMES[java.util.Arrays.asList(Suits.ARMOR).indexOf(slot)];   // (ARMOR is head to feet)
-            if (!(st.getItem() instanceof TimeSuit) || !(st.getItem() instanceof mods.eln.item.electricalinterface.IItemEnergyBattery b)) out.add("no " + name);
-            else if (b.getEnergy(st) <= 0) out.add(name + " empty");
-        }
-        return out;
+    /** Suits.weakPieces and Suits.flat, for GameTests (Suits is package-private). */
+    public static java.util.List<String> weakPieces(ServerPlayer p, double factor) {
+        return Suits.weakPieces(p, factor);
     }
 
-    /** The worn suit pieces with no charge left, as bits head to feet. */
-    public static int flatPieces(ServerPlayer p) {
-        int bits = 0;
-        for (int i = 0; i < 4; i++) {
-            var st = Suits.piece(p, Suits.ARMOR[i]);
-            if (st.getItem() instanceof TimeSuit && st.getItem() instanceof mods.eln.item.electricalinterface.IItemEnergyBattery b && b.getEnergy(st) <= 0) bits |= 1 << i;
-        }
-        return bits;
+    public static int flatPieces(ServerPlayer p, double factor) {
+        return Suits.flat(p, factor);
     }
-
-    static final String[] PIECE_NAMES = {"helmet", "chest piece", "leggings", "boots"};
 
     /** The EA mining drill digs at full speed in stopped land: undo Mining Fatigue I's x0.3 there. */
     static void onBreakSpeed(net.neoforged.neoforge.event.entity.player.PlayerEvent.BreakSpeed e) {

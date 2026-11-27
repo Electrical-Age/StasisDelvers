@@ -83,6 +83,35 @@ final class Suits {
         return n;
     }
 
+    /**
+     * The worn suit pieces that can't pay a tick's share of the draw at factor even with the whole suit's draw on them,
+     * as bits head to feet: drained flat (protect() leaves a residue below one tick's share, never exactly 0), or empty.
+     */
+    public static int flat(ServerPlayer p, double factor) {
+        int bits = 0;
+        for (int i = 0; i < ARMOR.length; i++) {
+            ItemStack s = piece(p, ARMOR[i]);
+            if (s.getItem() instanceof TimeSuit t && s.getItem() instanceof IItemEnergyBattery b && b.getEnergy(s) < factor * 4 * t.stasisDraw(s) / 20.0)
+                bits |= 1 << i;
+        }
+        return bits;
+    }
+
+    /** The slots' words for a piece not worn (weakPieces). */
+    static final String[] SLOT_WORDS = {"helmet", "chest piece", "leggings", "boots"};
+
+    /** The suit's weak pieces, head to feet: "no boots" for one not worn, "Stasis Boots empty" for one flat (flat()). */
+    public static java.util.List<String> weakPieces(ServerPlayer p, double factor) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        int flat = flat(p, factor);
+        for (int i = 0; i < ARMOR.length; i++) {
+            ItemStack s = piece(p, ARMOR[i]);
+            if (!(s.getItem() instanceof TimeSuit) || !(s.getItem() instanceof IItemEnergyBattery)) out.add("no " + SLOT_WORDS[i]);
+            else if ((flat & 1 << i) != 0) out.add(s.getHoverName().getString() + " empty");
+        }
+        return out;
+    }
+
     /** Seconds of protection left at drain multiplier `factor` (Freezing.drainFactor): the emptiest piece (a full
      *  charged suit assumed). */
     static double secondsLeft(ServerPlayer p, double factor) {
