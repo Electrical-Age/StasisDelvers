@@ -217,11 +217,7 @@ public final class Freezing {
             double took = Capacitors.absorb(p, 1 / 20.0);
             if (took < 1) {
                 s.creepRate = took > 0 ? rate / 2 : rate;
-                s.creep += s.creepRate;
-                while (s.creep >= 1) {
-                    s.creep -= 1;
-                    s.ticks++;
-                }
+                creepIn(s, s.creepRate);
             }
             // a static deep is no passing weather: there the Delver suit's freeze ends as a statue, as anywhere
             if (zone == 1 || strataMist) {
@@ -309,14 +305,20 @@ public final class Freezing {
         if (holdTicks <= StasisConfig.freezeTicks / 2.0) return false;   // (no better than none: then it costs nothing either)
         if (!isProtected(p, RIFT_DRAIN, true)) return false;
         double rate = StasisConfig.freezeTicks / holdTicks;
+        creepIn(s, rate);
+        s.overwhelmed = true;
+        s.holdLeft = Math.max(0, StasisConfig.freezeTicks - s.ticks) / rate / 20;
+        return true;
+    }
+
+    /** The freeze creeps in by `rate` freeze ticks this tick: the fraction carries over in s.creep, whole ticks go to
+     *  s.ticks (a weak suit in a deep, a suit holding out in a rift: holdRift). */
+    private static void creepIn(State s, double rate) {
         s.creep += rate;
         while (s.creep >= 1) {
             s.creep -= 1;
             s.ticks++;
         }
-        s.overwhelmed = true;
-        s.holdLeft = Math.max(0, StasisConfig.freezeTicks - s.ticks) / rate / 20;
-        return true;
     }
 
     /** Suits.weakPieces and Suits.flat, for GameTests (Suits is package-private). */
