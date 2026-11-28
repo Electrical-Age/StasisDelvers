@@ -10,8 +10,14 @@ import net.minecraft.world.item.ItemStack;
  * piece is enough (λ-Nero, Baughn 2026-10-18); in mist, deeps and near rifts each missing piece makes it worse
  * (Freezing: faster drain, and the freeze creeps in).
  */
-final class Suits {
+public final class Suits {
     private Suits() {
+    }
+
+    /** Is this stack a time-suit piece that holds charge (a TimeSuit that is an EA item battery)? Public for the
+     *  client's suit gauge. */
+    public static boolean isSuitPiece(ItemStack s) {
+        return s.getItem() instanceof TimeSuit && s.getItem() instanceof IItemEnergyBattery;
     }
 
     static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -21,7 +27,7 @@ final class Suits {
     static ItemStack piece(ServerPlayer p, EquipmentSlot slot) {
         ItemStack s = p.getItemBySlot(slot);
         // (an empty chest piece doesn't block it: AdventurAgent died with a flat Delver chest and a fresh pendant)
-        if (slot == EquipmentSlot.CHEST && !(s.getItem() instanceof TimeSuit && s.getItem() instanceof IItemEnergyBattery b && b.getEnergy(s) > 0)) {
+        if (slot == EquipmentSlot.CHEST && !(isSuitPiece(s) && ((IItemEnergyBattery) s.getItem()).getEnergy(s) > 0)) {
             ItemStack pendant = CuriosCompat.pendant(p);
             if (!pendant.isEmpty()) return pendant;
         }
@@ -49,7 +55,7 @@ final class Suits {
      */
     static java.util.EnumSet<EquipmentSlot> working(ServerPlayer p, double factor) {
         var set = java.util.EnumSet.noneOf(EquipmentSlot.class);
-        for (EquipmentSlot slot : ARMOR) if (piece(p, slot).getItem() instanceof TimeSuit && piece(p, slot).getItem() instanceof IItemEnergyBattery) set.add(slot);
+        for (EquipmentSlot slot : ARMOR) if (isSuitPiece(piece(p, slot))) set.add(slot);
         // dropping a piece raises the others' share, which may drop another: at most 4 rounds
         for (boolean changed = true; changed && !set.isEmpty(); ) {
             changed = false;
@@ -78,7 +84,7 @@ final class Suits {
         int n = 0;
         for (EquipmentSlot slot : ARMOR) {
             ItemStack s = piece(p, slot);
-            if (!(s.getItem() instanceof TimeSuit) || !(s.getItem() instanceof IItemEnergyBattery) || empty(s)) n++;
+            if (!isSuitPiece(s) || empty(s)) n++;
         }
         return n;
     }
@@ -91,8 +97,8 @@ final class Suits {
      * which 'energy <= 0' never saw: such a piece counted as worn and charged (the review of 2026-11-27).
      */
     static boolean empty(ItemStack s) {
-        return !(s.getItem() instanceof TimeSuit t) || !(s.getItem() instanceof IItemEnergyBattery b)
-            || b.getEnergy(s) < EMPTY_TICKS * t.stasisDraw(s) / 20.0;
+        return !isSuitPiece(s)
+            || ((IItemEnergyBattery) s.getItem()).getEnergy(s) < EMPTY_TICKS * ((TimeSuit) s.getItem()).stasisDraw(s) / 20.0;
     }
 
     /** The worn suit pieces that are empty (empty()), as bits head to feet. */
@@ -100,7 +106,7 @@ final class Suits {
         int bits = 0;
         for (int i = 0; i < ARMOR.length; i++) {
             ItemStack s = piece(p, ARMOR[i]);
-            if (s.getItem() instanceof TimeSuit && s.getItem() instanceof IItemEnergyBattery && empty(s)) bits |= 1 << i;
+            if (isSuitPiece(s) && empty(s)) bits |= 1 << i;
         }
         return bits;
     }
@@ -114,7 +120,7 @@ final class Suits {
         int flat = flat(p);
         for (int i = 0; i < ARMOR.length; i++) {
             ItemStack s = piece(p, ARMOR[i]);
-            if (!(s.getItem() instanceof TimeSuit) || !(s.getItem() instanceof IItemEnergyBattery)) out.add("no " + SLOT_WORDS[i]);
+            if (!isSuitPiece(s)) out.add("no " + SLOT_WORDS[i]);
             else if ((flat & 1 << i) != 0) out.add(s.getHoverName().getString() + " empty");
         }
         return out;
@@ -127,8 +133,10 @@ final class Suits {
         for (EquipmentSlot slot : ARMOR) {
             ItemStack s = piece(p, slot);
             // (an empty piece counts as not worn: it doesn't end the suit)
-            if (s.getItem() instanceof TimeSuit t && s.getItem() instanceof IItemEnergyBattery b && t.stasisDraw(s) > 0 && !empty(s))
-                left = Math.min(left, b.getEnergy(s) / (t.stasisDraw(s) * share(p) * factor));
+            if (!isSuitPiece(s)) continue;
+            TimeSuit t = (TimeSuit) s.getItem();
+            if (t.stasisDraw(s) > 0 && !empty(s))
+                left = Math.min(left, ((IItemEnergyBattery) s.getItem()).getEnergy(s) / (t.stasisDraw(s) * share(p) * factor));
         }
         return left;
     }
@@ -148,7 +156,8 @@ final class Suits {
         double[] want = new double[4];
         for (EquipmentSlot slot : ARMOR) {
             ItemStack s = piece(p, slot);
-            if (!(s.getItem() instanceof TimeSuit) || !(s.getItem() instanceof IItemEnergyBattery b)) continue;
+            if (!isSuitPiece(s)) continue;
+            IItemEnergyBattery b = (IItemEnergyBattery) s.getItem();
             want[pieces.size()] = Math.max(0, Math.min(b.getEnergyMax(s) - b.getEnergy(s), b.getChargePower(s)));
             pieces.add(s);
         }
@@ -265,7 +274,7 @@ final class Suits {
         java.util.List<Cell> out = new java.util.ArrayList<>();
         for (EquipmentSlot slot : ARMOR) {
             ItemStack s = piece(p, slot);
-            if (s.getItem() instanceof TimeSuit && s.getItem() instanceof IItemEnergyBattery) out.add(cell(s));
+            if (isSuitPiece(s)) out.add(cell(s));
         }
         return out;
     }

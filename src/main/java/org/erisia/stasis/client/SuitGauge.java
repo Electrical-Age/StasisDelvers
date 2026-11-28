@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import org.erisia.stasis.Stasis;
-import org.erisia.stasis.TimeSuit;
+import org.erisia.stasis.Suits;
 
 /**
  * The suit's charge on the HUD (λ-Nero's "Stasis HUD elements"): a small gauge above the hotbar's right end while you
@@ -29,7 +29,8 @@ public final class SuitGauge {
         int pieces = 0;
         for (EquipmentSlot s : ARMOR) {
             ItemStack st = player.getItemBySlot(s);
-            if (!(st.getItem() instanceof TimeSuit) || !(st.getItem() instanceof mods.eln.item.electricalinterface.IItemEnergyBattery b)) continue;
+            if (!Suits.isSuitPiece(st)) continue;
+            var b = (mods.eln.item.electricalinterface.IItemEnergyBattery) st.getItem();
             pieces++;
             share = Math.min(share, b.getEnergy(st) / Math.max(1, b.getEnergyMax(st)));
         }
