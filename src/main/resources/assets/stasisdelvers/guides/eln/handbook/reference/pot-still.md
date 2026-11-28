@@ -84,25 +84,23 @@ valve per receiver, on its feed line, close to the coil:
 * **Pipe Valve:** right-click to open or shut. Enough to run a batch by hand.
 * **Pipe Control Valve:** opens with a signal, 0 V shut to 5 V open. Lay a Signal Cable into the valve's block.
 
-**Exactly one receiver valve is open at a time.**
+**Keep exactly one receiver valve open at a time.**
 
 ## Building it
 
-```
- [Still Pot] --vapour line--> [Coil] --gas out--> short pipe + breather
-  |       |                     |
- drain   heat face              +--valve--> [Gasoline tank]
-  |       |                     +--valve--> [slop tank]
- valve   [furnace]              +--valve--> [Diesel tank]
-  |                             +--valve--> [heavy cut tank]
- [drain tank]
-```
+What connects to what:
+
+* **Pot, vapour out** → vapour line → **coil, top**.
+* **Coil, gas out** → a short pipe with a breather.
+* **Coil, liquid out** → one branch per receiver, a valve on each: Gasoline, slop, Diesel, heavy cut.
+* **Pot, heat face** ← the furnace.
+* **Pot, drain** → a Pipe Valve → the drain tank.
 
 1. Stand the pot and the coil on the same level, **one block higher than the tanks**. Liquid runs down by gravity.
 2. Lay the vapour line from the pot's top flange straight across and down into the coil's top. It must not rise higher
    than it needs to: liquid trapped in a high loop blocks the vapour.
 3. Put a **Fuel Heat Furnace** with its back against the heat face. Give it a **Medium Fuel Burner** (5 kW), or a Big
-   Fuel Burner (10 kW) to run at 35 %.
+   Fuel Burner (10 kW) to run at half throttle.
 4. Pipe the coil's liquid outlet down to the receivers, a valve on each branch.
 5. Pipe the drain down to a drain tank through a **Pipe Valve**, shut. An open drain line empties the pot. Thick oil
    wants a wide pipe: the tests drain through Large Alloy Pipe.
@@ -113,7 +111,7 @@ valve per receiver, on its feed line, close to the coil:
 
 1. **Check.** Drain valve shut. Gasoline valve open, the other receiver valves shut. Dissipators powered.
 2. **Fill** with up to 24 B of Crude Oil: by pipe at the fill port, or by bucket.
-3. **Light.** In the furnace screen set **Furnace: On** and **Throttle** to 100 % with a Medium burner, or 35 % with a
+3. **Light.** In the furnace screen set **Furnace: On** and **Throttle** to 100 % with a Medium burner, or 50 % with a
    Big one. Do not run a Big burner flat out.
 4. **Wait.** Nothing comes over for the first few minutes. Then Jade says **Boiling now: mostly gasoline** and the
    Gasoline tank's glass starts to rise.
@@ -132,6 +130,10 @@ valve per receiver, on its feed line, close to the coil:
 | 367-427 °C | 3.67-4.27 V | heavy cut | about 2 B, half Heavy Oil, half Diesel |
 | 427 °C | 4.27 V | stop | about 10 B left in the pot |
 
+The temperatures are the pot's, not the vapour's. The pot runs hotter than what is boiling off, because what is left
+in it is still a mix: Gasoline boils at 97 °C by itself, but it keeps coming over until the pot reads 182 °C. **Slop**
+is the mixed cut between two fuels. Keep it apart, and put it back in with the next charge.
+
 A batch takes about 9 minutes at 5 kW and about 26 minutes at 2 kW. The cuts come out the same either way.
 
 With a regulator in the furnace (an On/Off Regulator or an Analogue Regulator) the Throttle slider is replaced by a
@@ -139,7 +141,7 @@ With a regulator in the furnace (an On/Off Regulator or an Analogue Regulator) t
 
 ### A purer Gasoline
 
-Distil the Gasoline cut again. Charge a cool, empty pot with it and heat at 3 kW. Collect in one tank until the pot
+Distil the Gasoline cut again. Charge a cool, empty pot with it and heat at 3 kW (a Medium burner at 60 %). Collect in one tank until the pot
 reads **112 °C**, then switch to a second tank. The first tank is 98 % Gasoline or better and holds most of the charge.
 
 ## Steam
