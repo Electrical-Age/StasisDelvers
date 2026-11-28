@@ -58,6 +58,9 @@ public class CapacitorItem extends Item implements IItemEnergyBattery {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display,
                                 java.util.function.Consumer<net.minecraft.network.chat.Component> out, net.minecraft.world.item.TooltipFlag flag) {
+        // what it is for (Baughn 2026-11-28: "What do the rift capacitors do exactly? They should have tooltips.")
+        for (int i = 0; i < 2; i++)
+            out.accept(net.minecraft.network.chat.Component.translatable("tooltip.stasisdelvers.rift_capacitor." + i).withStyle(net.minecraft.ChatFormatting.GRAY));
         double s = getEnergy(stack) / Capacitors.J_PER_SECOND;
         out.accept(net.minecraft.network.chat.Component.literal(String.format("Takes %d:%02d more (%s of %s); an EA charger vents it",
             (int) s / 60, (int) s % 60, mods.eln.api.Meters.joules(getEnergy(stack)), mods.eln.api.Meters.joules(storage()))).withStyle(net.minecraft.ChatFormatting.GRAY));
