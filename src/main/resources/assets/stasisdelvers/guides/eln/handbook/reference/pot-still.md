@@ -8,114 +8,196 @@ item_ids:
   - eln:still_pot
   - eln:condenser_coil
   - eln:pipe_breather_valve
+  - eln:pipe_control_valve
 ---
 
 # The Pot Still
 
-*Reference notes for distilling crude oil into fuels, one batch at a time: the pot, the coil, the breathers, a sensible
-batch and the ways a still punishes you.*
+*Reference notes for distilling crude oil into fuels, one batch at a time: the parts, the build, a batch from fill to
+drain, steam, automation and what goes wrong.*
 
-![A finished pot still: the pot on its furnace, the coil with two active dissipators, a receiver with its breather](pot-still.png)
+![A pot still: the Still Pot on a stone base, the Condenser Coil behind it, a receiver tank below](pot-still.png)
 
 ## The idea
 
-Crude is a mix. Heat it slowly and the light parts boil first: gasoline, then diesel, then the heavy cut, until only
-residue is left. A pot still boils one charge of crude, condenses what comes off, and you send each cut to its own
-tank as the pot gets hotter. The pot's temperature tells you which cut is coming over.
-
-Clean cuts matter. Engines lose power on fuel that boils outside their window, foul on dirty fuel and choke on very
-dirty fuel (see *Fuel quality* below).
+Crude Oil is a mix. Heat it slowly and the light parts boil off first: Gasoline (boils at 97 °C), then Diesel (257 °C),
+then Heavy Oil (427 °C). Residue never boils and stays in the pot. The Still Pot boils one charge, the Condenser Coil
+turns the vapour back into liquid, and you send that liquid to a different tank as the pot gets hotter. Each tankful is
+a **cut**. The pot's temperature tells you which cut is coming over.
 
 ## The parts
 
 ### Still Pot (2 × 2 × 2)
 
-A copper kettle. It holds **32 B**; fill it with up to **24 B of crude** (buckets and a piped fill stop there). The rest
-is headspace for the boil.
+It holds 32 B. A charge is at most **24 B**; the rest is room for the boil.
 
-* **Heat:** one heat face, **back, low, right**. A Fuel Heat Furnace, an electric heater or a thermal cable goes there.
-* **Vapour out:** top, rear left. Pipe it to the coil.
-* **Temperature signal:** front, low left: **1 V per 100 °C** of the liquid.
-* **Bottoms drain:** front, low right, at the floor; it drains the pot completely. Drain residue **hot**: cold residue
-  barely moves.
-* **Fill:** low on the rear left side. **Steam sparge:** low on the rear right side. Both are one-way.
-* **Safety valve** on the crown: relieves at **0.5 bar** over the air outside, bursts past **2 bar**.
+The **front** is the side with the thermometer dial and the sight glass. Left and right below are as you face it. The
+pot grows right, back and up from the block you place.
 
-Jade shows pressure, temperature, the liquid ("N B, % full"), what is boiling now ("mostly gasoline") and the contents,
-and warns: **Boiling over**, **Only residue left**, **Under vacuum**, **Relieving: outlet blocked**.
+| Port | Where | What it does |
+|---|---|---|
+| Temperature signal | front, at the floor, left: a small plate | **1 V per 100 °C** of the liquid, up to 5 V |
+| Drain | front, low, right: the flange with the handwheel | empties the pot completely; the handwheel is not a valve |
+| Fill | left side, low, rear block | piped fill; one-way; a float shuts it at 24 B |
+| Steam inlet | right side, low, rear block | steam in; one-way |
+| Vapour out | top, rear left: the flange on the swan neck | to the coil |
+| Heat face | back, low, right block: the copper plate | the only place heat goes in |
+| Safety valve | on the dome | built in; nothing to connect |
+
+Buckets go in on the block you placed (front, bottom, left) and also stop at 24 B.
+
+Jade shows **Temperature**, **Boiling now** ("mostly gasoline (97%)") and **Liquid** ("12.0 B, 38%"). Sneak for
+**Pressure**, **Shell** (the metal's temperature), **Contents**, **Viscosity** and **Signal**. Pressures in Jade are
+absolute: a pot at rest reads **1.01 bar**. The sight glass shows the real level, one colour per layer.
 
 ### Condenser Coil (1 × 1 × 2)
 
-Vapour in at the **top**; gas out **front, high**; liquid out at the **bottom** or **front, low**.
+| Port | Where |
+|---|---|
+| Vapour in | top |
+| Gas out | front, high |
+| Liquid out | underside, or front, low |
+| Cooling | back and both sides, both blocks |
 
-Cool its back and sides with thermal dissipators. **Two powered active dissipators** handle about **3.5 kW**, enough for a
-sensible batch. One passive dissipator takes about 8 W per kelvin: not enough. When it can't keep up, Jade says
-**Vapour escaping, add cooling**.
+Put thermal dissipators against the cooling faces. Two powered **230V Active Thermal Dissipators** are enough for the
+batch below. One Small Passive Thermal Dissipator takes about 8 W per °C: not enough. The coil may stand on a pipe.
+Jade shows **Temperature** (in → out) and **Condensing** (g/s). Over 60 °C it adds **Warning: Vapour escaping**.
 
 ### Pipe Breather Valve
 
-A pipe valve that lets gas out and air in at outside pressure, and never lets liquid through. Put one on **every
-receiver** (a top stub) and on the **coil's gas outlet**.
+It lets gas out and air in at the outside air's pressure, and never passes liquid. Without one a tank that fills
+pushes back with its own air, and a tank that cools pulls a vacuum.
 
-Natural gas leaves through it too. To keep the gas, pipe the gas outlet to a flare or a gas tank instead.
+* **On a tank:** click the valve on the tank's **top face**. It builds a half-block pipe stub on the tank's top port with
+  the valve on it. This takes half a block of pipe from a pipe kit in your inventory: an Iron Pipe Kit for an Iron
+  Tank.
+* **On a pipe:** click it on a straight stretch, or on a pipe end that points up.
 
-### Receivers
+Fit one on **every receiver**, on the **drain tank**, and on a short pipe from the coil's **gas outlet**. Natural gas
+from the crude leaves at the gas outlet and is lost.
 
-Ordinary tanks, fed at their low flange or top, each with a breather. Control valves on the coil's liquid line pick which
-receiver gets the flow.
+### Receivers and valves
+
+Receivers are Iron Tanks (12 B each). The breather takes the top port, so feed each tank at a **low side flange**. One
+valve per receiver, on its feed line, close to the coil:
+
+* **Pipe Valve:** right-click to open or shut. Enough to run a batch by hand.
+* **Pipe Control Valve:** opens with a signal, 0 V shut to 5 V open. Lay a Signal Cable into the valve's block.
+
+**Exactly one receiver valve is open at a time.**
 
 ## Building it
 
 ```
-   [furnace]  heat face (back, low, right)
-       |
-   [ STILL POT ] --vapour (top rear)--> [ COIL ] --gas--> breather (or flare)
-       |  drain (front low)               |  liquid
-       v                                  +--[valve A]--> [gasoline tank]+breather
-   residue (drain hot)                    +--[valve B]--> [diesel tank]  +breather
-                                          +--[valve C]--> [heavy tank]   +breather
+ [Still Pot] --vapour line--> [Coil] --gas out--> short pipe + breather
+  |       |                     |
+ drain   heat face              +--valve--> [Gasoline tank]
+  |       |                     +--valve--> [slop tank]
+ valve   [furnace]              +--valve--> [Diesel tank]
+  |                             +--valve--> [heavy cut tank]
+ [drain tank]
 ```
 
-* Run the vapour line **level or falling** to the coil inlet. A line that rises above the inlet traps liquid.
-* Keep the layout lean: every extra pipe run or valve costs the server about 0.3 ms a step while a batch runs. Put the
-  breathers on the feed lines rather than adding stubs.
+1. Stand the pot and the coil on the same level, **one block higher than the tanks**. Liquid runs down by gravity.
+2. Lay the vapour line from the pot's top flange straight across and down into the coil's top. It must not rise higher
+   than it needs to: liquid trapped in a high loop blocks the vapour.
+3. Put a **Fuel Heat Furnace** with its back against the heat face. Give it a **Medium Fuel Burner** (5 kW), or a Big
+   Fuel Burner (10 kW) to run at 35 %.
+4. Pipe the coil's liquid outlet down to the receivers, a valve on each branch.
+5. Pipe the drain down to a drain tank through a **Pipe Valve**, shut. An open drain line empties the pot. Thick oil
+   wants a wide pipe: the tests drain through Large Alloy Pipe.
+6. Fit the breathers.
+7. Keep the plumbing short. Every extra pipe run holds back liquid and blurs the cuts.
 
-## A sensible batch
+## A batch, start to finish
 
-From GameTests (16-24 B crude, 3-5 kW of heat):
+1. **Check.** Drain valve shut. Gasoline valve open, the other receiver valves shut. Dissipators powered.
+2. **Fill** with up to 24 B of Crude Oil: by pipe at the fill port, or by bucket.
+3. **Light.** In the furnace screen set **Furnace: On** and **Throttle** to 100 % with a Medium burner, or 35 % with a
+   Big one. Do not run a Big burner flat out.
+4. **Wait.** Nothing comes over for the first few minutes. Then Jade says **Boiling now: mostly gasoline** and the
+   Gasoline tank's glass starts to rise.
+5. **Switch receivers** as the pot's temperature passes each line of the table: open the next valve, shut the last.
+6. **Stop at 427 °C.** Set **Furnace: Off**. Do not wait for **Only residue left**.
+7. **Drain while hot.** Open the drain valve. About 10 B runs out: two thirds Heavy Oil, one third Residue. At 250 °C it
+   drains in seconds. Cold, it hardly moves, and Jade's Viscosity line says "heat or dilute".
+8. **Cool** before the next charge. A fresh charge on a shell still near 427 °C boils over at once. The tests charge
+   onto a shell at 170 °C; an empty pot takes about 20 minutes to cool that far.
 
-| Pot temperature | Send it to | What you get |
+| Pot temperature | Signal | Receiver | From 24 B of crude |
+|---|---|---|---|
+| up to 182 °C | under 1.82 V | Gasoline | about 5 B, 97 % Gasoline |
+| 182-277 °C | 1.82-2.77 V | slop | about 2 B, Gasoline and Diesel mixed |
+| 277-367 °C | 2.77-3.67 V | Diesel | about 5 B, 90 % Diesel |
+| 367-427 °C | 3.67-4.27 V | heavy cut | about 2 B, half Heavy Oil, half Diesel |
+| 427 °C | 4.27 V | stop | about 10 B left in the pot |
+
+A batch takes about 9 minutes at 5 kW and about 26 minutes at 2 kW. The cuts come out the same either way.
+
+With a regulator in the furnace (an On/Off Regulator or an Analogue Regulator) the Throttle slider is replaced by a
+**Set point**. Set it to 490 °C: the furnace then cannot overheat the pot if you forget it.
+
+### A purer Gasoline
+
+Distil the Gasoline cut again. Charge a cool, empty pot with it and heat at 3 kW. Collect in one tank until the pot
+reads **112 °C**, then switch to a second tank. The first tank is 98 % Gasoline or better and holds most of the charge.
+
+## Steam
+
+Even at 427 °C most of the Heavy Oil stays in the pot. Steam blown through the hot oil carries Heavy Oil over at about
+**290 °C**: several times as much as heat alone gives at that temperature.
+
+1. Pipe a **Boiler's** top port to the pot's steam inlet, through a Pipe Valve.
+2. The inlet is one-way, so the steam must be above the pot's pressure. The tests use a Boiler at **3 bar** (Jade),
+   fired with 3 to 4 kW. The pot's own safety valve opens at 1.5 bar.
+3. The tests hold a pot of Heavy Oil at 290 °C on 1.5 kW and blow the steam through it. In a batch, use it for the
+   heavy cut: when the Diesel cut is over, switch to the heavy cut tank and open the steam.
+
+The coil condenses the steam too. Water ends up **under** the oil in the receiver: the tank's sight glass shows blue
+below the oil. Drain the water from the tank's **underside port** before you use the oil.
+
+## Automation
+
+Tested with two receivers switching at 182 °C:
+
+* Run a **Signal Cable** from the pot's signal plate to two **OpAmps**. An OpAmp's output goes to 5 V when its first
+  input (the pin opposite the output) is above its second input (the side pin), and to 0 V otherwise.
+* Set a **Signal Source** to **1.82 V**.
+* **OpAmp 1:** Signal Source on the first input, pot on the second. Output to the Gasoline tank's Pipe Control Valve. It
+  is open below 182 °C.
+* **OpAmp 2:** pot on the first input, Signal Source on the second. Output to the next tank's valve. It is open above
+  182 °C.
+
+For more cuts use the Signal column of the table. Each middle valve must open only between its two thresholds.
+
+## Troubles
+
+| What you see | Why | What to do |
 |---|---|---|
-| up to ~455 K (182 °C) | gasoline receiver | 97 %+ gasoline |
-| ~455-550 K (182-277 °C) | diesel receiver | ~90 % diesel |
-| ~550-640 K (277-367 °C) | heavy receiver | the heavy cut |
-| ~700 K (427 °C) | stop the heat | residue stays in the pot: drain it hot |
+| Jade: **Boiling over**, "g/s liquid carry-over" | Too much heat: 10 kW or more. Liquid and Residue go over with the vapour and spoil the cuts. | Turn the Throttle down. |
+| **Boiling over** straight after filling | The shell was still hot from the last batch. | Let the pot cool first. |
+| Jade: **Only residue left**, "Shell overheating" | Nothing left to boil. The shell climbs fast and the pot breaks at 567 °C. | Furnace off at once. Stop at 427 °C next time. |
+| Coil: **Warning: Vapour escaping** | The coil is over 60 °C. Product leaves by the gas outlet. | Power the dissipators, add one, or turn the heat down. |
+| Little or nothing reaches a tank | No breather on it, a vapour line that rises, or the wrong valve open. | Fit the breather. Relay the line. Check the valves. |
+| Jade: **Under vacuum** (below 0.90 bar) | The pot cooled with no way for air to get in. | Fit the breathers. Leave one receiver valve open. |
+| Jet and whistle from the dome; Jade: **Relieving**, "Outlet blocked" | Vapour cannot leave. The safety valve holds the pot near 1.5 bar. | Open a receiver valve. Check the coil's breather. Turn the heat down. |
+| Jade: **Pressure** "near bursting" | Over 2.6 bar. The pot bursts past 3.0 bar. | Furnace off. |
 
-Run the gasoline heart through the still a second time for **99.9 %**.
+## What the cuts are for
 
-**Automate it:** the pot's temperature signal into op-amp comparators, one per cut, driving the control valves. At 1 V
-per 100 °C the switch points are about 1.8 V, 2.8 V and 3.7 V.
-
-## What a still punishes
-
-* **Too much heat.** On a 760 K thermostat, 10 kW or more **boils over**: liquid and residue are carried into the
-  distillate. That fuel fouls engines; a 25 kW overfire's fuel chokes a Fuel Generator. Turn the burner down.
-* **Refilling a hot pot.** A fresh charge into a shell at ~700 K boils over at once. Let it cool between batches.
-* **Running dry under heat.** With only residue left the pot climbs past 1000 K, and its watchdog breaks it at 850 K.
-  Stop at ~700 K, or use a thermostat.
-* **A rising vapour line.** It traps liquid before the coil.
-* **A receiver without a breather.** It pushes back: a hot drain stalls, and a vacuum traps product in the coil.
-* **All valves shut.** The coil floods, and the pot relieves through its safety valve (Jade: **Relieving: outlet
-  blocked**) with a jet and a whistle, holding about 1.5 bar.
-
-## Fuel quality
-
-| Engine | Clean fuel | Dirty fuel |
+| Cut | Fuel Generator | Gas Turbine |
 |---|---|---|
-| Gas turbine | full power on gasoline to heavy oil (about 330-720 K); 2 % less power per 1 % of its fuel outside that | fouls on dirty fuel, chokes only past coking 0.18 |
-| Fuel Generator | full power on fuel boiling at 330-400 K; 2 % less power per 1 % of its fuel boiling outside that | chokes past coking 0.05: piston engines can't run heavy oil |
+| Gasoline | full power | full power |
+| slop | under a quarter power | full power |
+| Diesel | no power | full power; fouls very slowly |
+| heavy cut | chokes | runs, and fouls |
+| what the pot drains | chokes | chokes |
 
-Pipes and tanks show a liquid's viscosity in Jade: thick oil explains itself.
+A **fouled** engine loses power bit by bit. Clean fuel clears it slowly and wool clears it at once. A **choked** engine
+takes no fuel until better fuel dilutes what is in it. Nothing is damaged. A fuel that boils outside an engine's range
+costs it 2 % of its power for each 1 % of the fuel: the Fuel Generator wants 57-127 °C, the Gas Turbine 57-447 °C.
+
+The heavy cut and what the pot drains both burn in a Fuel Heat Furnace. They coke its burner over time; wool cleans it.
 
 ---
 
