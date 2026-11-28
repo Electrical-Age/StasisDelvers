@@ -39,7 +39,7 @@ pot grows right, back and up from the block you place.
 | Temperature signal | front, at the floor, left: a small plate | **1 V per 100 °C** of the liquid, up to 5 V |
 | Drain | front, low, right: the flange with the handwheel | empties the pot completely; the handwheel is not a valve |
 | Fill | left side, low, rear block | piped fill; one-way; a float shuts it at 24 B |
-| Steam inlet | right side, low, rear block | steam in; one-way |
+| Steam inlet | right side, low, rear block | steam in, for the heavy cut; one-way |
 | Vapour out | top, rear left: the flange on the swan neck | to the coil |
 | Heat face | back, low, right block: the copper plate | the only place heat goes in |
 | Safety valve | on the dome | built in; nothing to connect |
@@ -144,17 +144,10 @@ reads **112 °C**, then switch to a second tank. The first tank is 98 % Gasoline
 
 ## Steam
 
-Even at 427 °C most of the Heavy Oil stays in the pot. Steam blown through the hot oil carries Heavy Oil over at about
-**290 °C**: several times as much as heat alone gives at that temperature.
-
-1. Pipe a **Boiler's** top port to the pot's steam inlet, through a Pipe Valve.
-2. The inlet is one-way, so the steam must be above the pot's pressure. The tests use a Boiler at **3 bar** (Jade),
-   fired with 3 to 4 kW. The pot's own safety valve opens at 1.5 bar.
-3. The tests hold a pot of Heavy Oil at 290 °C on 1.5 kW and blow the steam through it. In a batch, use it for the
-   heavy cut: when the Diesel cut is over, switch to the heavy cut tank and open the steam.
-
-The coil condenses the steam too. Water ends up **under** the oil in the receiver: the tank's sight glass shows blue
-below the oil. Drain the water from the tank's **underside port** before you use the oil.
+Even at 427 °C most of the Heavy Oil stays in the pot. Heavy Oil is more easily distilled with steam: blown in at the
+steam inlet, it carries the oil over at a far lower temperature. The steam has to be above the pot's pressure to get
+in. The coil condenses it too, so water ends up **under** the oil in the receiver, blue in the tank's sight glass.
+Drain it from the tank's **underside port** before you use the oil.
 
 ## Automation
 
