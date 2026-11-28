@@ -28,8 +28,8 @@ import java.util.ArrayDeque;
 public class ChronalAcceleratorBlockEntity extends BlockEntity implements AcceleratorLevers.Lever {
     public static final TagKey<Block> CASING = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "chronal_casing"));
     static final int MAX_PLAIN = 512, MAX_REFINED = 1728, SPAN = 16;
-    /** Draw per block of room at 1x (W); FE is 4/3 J as EA's. */
-    static final double W_PER_BLOCK = 2, FE_PER_J = 4.0 / 3.0;
+    /** Draw per block of room at 1x (W); FE per J is the tower's (TowerBlockEntity.FE_PER_J, EA's 4/3). */
+    static final double W_PER_BLOCK = 2;
     /** The store holds this many seconds of the draw at 10x. */
     static final double STORE_SECONDS = 10;
 
@@ -72,7 +72,7 @@ public class ChronalAcceleratorBlockEntity extends BlockEntity implements Accele
 
         /** Size the store to the room (never below what it holds: a room that hasn't been filled yet has no size). */
         void size() {
-            capacity = Math.max(Math.max(1000, energy), (int) Math.ceil(drawW(10) * STORE_SECONDS * FE_PER_J));
+            capacity = Math.max(Math.max(1000, energy), (int) Math.ceil(drawW(10) * STORE_SECONDS * TowerBlockEntity.FE_PER_J));
         }
 
         void fill() {
@@ -131,7 +131,7 @@ public class ChronalAcceleratorBlockEntity extends BlockEntity implements Accele
         double next = 0;
         if (shape != null) {
             for (double r = want(); r >= 1; r -= 0.5) {
-                if (store.take((int) Math.ceil(drawW(r) / 20 * FE_PER_J))) {
+                if (store.take((int) Math.ceil(drawW(r) / 20 * TowerBlockEntity.FE_PER_J))) {
                     next = r;
                     break;
                 }
@@ -173,8 +173,8 @@ public class ChronalAcceleratorBlockEntity extends BlockEntity implements Accele
         if (shape == null) return why;
         return String.format("Room of %d blocks (%.0f%% refined walls, max %d): %s, %s at %.1fx", shape.volume(), refined * 100,
             maxVolume(refined), running > 0 ? String.format("running at %.1fx", running)
-                : store.amount() >= drawW(1) / 20 * FE_PER_J ? "starting" : "no power", mods.eln.api.Meters.watts(drawW(want())), want())
-            + String.format(", store %.0f s", store.amount() / Math.max(1e-9, drawW(want()) * FE_PER_J));
+                : store.amount() >= drawW(1) / 20 * TowerBlockEntity.FE_PER_J ? "starting" : "no power", mods.eln.api.Meters.watts(drawW(want())), want())
+            + String.format(", store %.0f s", store.amount() / Math.max(1e-9, drawW(want()) * TowerBlockEntity.FE_PER_J));
     }
 
     public static int maxVolumeForTests(double refined) {
