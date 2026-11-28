@@ -321,7 +321,7 @@ public final class Freezing {
         }
     }
 
-    /** Suits.weakPieces and Suits.flat, for GameTests (Suits' members are package-private). */
+    /** Suits.weakPieces and Suits.flat, for GameTests (Suits' other members are package-private). */
     public static java.util.List<String> weakPieces(ServerPlayer p) {
         return Suits.weakPieces(p);
     }
