@@ -2,12 +2,14 @@ package org.erisia.stasis;
 
 /** Hashes and smooth 3D value noise in [0, 1], written identically in GLSL (shaders/post/stasis.fsh: hash32, vnoise32,
  *  fbm32): ints wrap the same way, and float maths agrees closely. Seeds are 24-bit (exact as floats in the shader's
- *  data texture). */
-final class Noise {
+ *  data texture). Public for the client's look-only hashes too (jitter, sparkles, streaks: consolidation 2026-11-28, S5),
+ *  so there is one hash in the mod. */
+public final class Noise {
     private Noise() {
     }
 
-    static float hash32(int x, int y, int z, int seed) {
+    /** hashInt's top 24 bits as a float in [0, 1). */
+    public static float hash32(int x, int y, int z, int seed) {
         return (hashInt(x, y, z, seed) >>> 8) / 16777216f;
     }
 
@@ -17,7 +19,7 @@ final class Noise {
      * got the same hash, and rifts came in point-symmetric pairs with the same shape, ruins and timing: ErisiAgent saw
      * two identical ruin sets on the fresh incognito). stasis.fsh has the same.
      */
-    static int hashInt(int x, int y, int z, int seed) {
+    public static int hashInt(int x, int y, int z, int seed) {
         int h = x * 0x8da6b343;
         h ^= h >>> 15;
         h += y * 0xd8163841;

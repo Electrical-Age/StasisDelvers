@@ -3,6 +3,7 @@ package org.erisia.stasis.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.erisia.stasis.Noise;
 import org.erisia.stasis.Spread;
 
 import java.util.ArrayList;
@@ -110,12 +111,7 @@ public final class StillEdge {
     /** The curtain's top over the point (x, z) on the edge, above the ground: ragged, fixed per place (a hash of the
      *  point to 1/16 block, so both stretches meeting there agree). */
     static double top(double x, double z) {
-        long hx = Math.round(x * 16), hz = Math.round(z * 16);
-        long hsh = hx * 0x9E3779B97F4A7C15L ^ hz * 0xC2B2AE3D27D4EB4FL;
-        hsh ^= hsh >>> 31;
-        hsh *= 0xBF58476D1CE4E5B9L;
-        hsh ^= hsh >>> 29;
-        double u = (hsh >>> 11) * 0x1.0p-53;
+        float u = Noise.hash32((int) Math.round(x * 16), 0, (int) Math.round(z * 16), 2);
         return H * (RAG_MIN + (RAG_MAX - RAG_MIN) * u);
     }
 

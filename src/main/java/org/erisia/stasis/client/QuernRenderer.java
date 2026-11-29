@@ -17,6 +17,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.erisia.stasis.Noise;
 import org.erisia.stasis.QuernBlockEntity;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
@@ -91,14 +92,6 @@ public class QuernRenderer implements BlockEntityRenderer<QuernBlockEntity, Quer
         return new AABB(be.getBlockPos()).expandTowards(0, 1, 0);
     }
 
-    static float hash(int seed, int a, int b) {
-        int h = seed * 0x27d4eb2d ^ a * 0x165667b1 ^ b * 0x61c88647;
-        h ^= h >>> 15;
-        h *= 0x2c1b3c6d;
-        h ^= h >>> 12;
-        return (h & 0xFFFFFF) / (float) 0x1000000;
-    }
-
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
         float t = s.time;
@@ -133,8 +126,8 @@ public class QuernRenderer implements BlockEntityRenderer<QuernBlockEntity, Quer
             Vector3f tip;
             if (s.grinding && s.hasCrystal) {
                 // each arm on its own beat: a new aim every 0.7-1.3 s, eased in over the first fifth
-                float period = 0.7f + 0.6f * hash(s.seed, k, -2);
-                float u = t / period + hash(s.seed, k, -3);
+                float period = 0.7f + 0.6f * Noise.hash32(k, -2, 0, s.seed);
+                float u = t / period + Noise.hash32(k, -3, 0, s.seed);
                 int e = (int) Math.floor(u);
                 float f = u - e;
                 Vector3f now = aim(s.seed, k, e, a, crystal), before = aim(s.seed, k, e - 1, a, crystal);
@@ -164,7 +157,7 @@ public class QuernRenderer implements BlockEntityRenderer<QuernBlockEntity, Quer
         out.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
             for (int k = 0; k < ARMS; k++) {
                 if (!firing[k]) continue;
-                float flick = 0.75f + 0.25f * hash(s.seed, k, (int) (t * 30));
+                float flick = 0.75f + 0.25f * Noise.hash32(k, (int) (t * 30), 0, s.seed);
                 beam(p, vc, arms[k][3], crystal, 0.012f, 0.75f * flick, 0.35f * flick, 1.0f * flick, 0.9f);
                 beam(p, vc, arms[k][3], crystal, 0.004f, 1f, 0.9f, 1f, 1f);   // (a hot white core)
             }
@@ -173,9 +166,9 @@ public class QuernRenderer implements BlockEntityRenderer<QuernBlockEntity, Quer
 
     /** Where arm k's nozzle points from in epoch e: a point 0.17-0.24 from the crystal, on the arm's side and above. */
     static Vector3f aim(int seed, int k, int e, float armAngle, Vector3f crystal) {
-        float az = armAngle + (hash(seed, k, e) - 0.5f) * 1.6f;
-        float el = -0.2f + 1.0f * hash(seed, k, e + 7919);
-        float r = 0.17f + 0.07f * hash(seed, k, e + 104729);
+        float az = armAngle + (Noise.hash32(k, e, 0, seed) - 0.5f) * 1.6f;
+        float el = -0.2f + 1.0f * Noise.hash32(k, e + 7919, 0, seed);
+        float r = 0.17f + 0.07f * Noise.hash32(k, e + 104729, 0, seed);
         return new Vector3f((float) (Math.cos(az) * Math.cos(el)), (float) Math.sin(el), (float) (Math.sin(az) * Math.cos(el))).mul(r).add(crystal);
     }
 

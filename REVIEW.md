@@ -9,7 +9,7 @@ Kept current by the weekly consolidation (first: 2026-11-21).
 | Need | Use | Not |
 |---|---|---|
 | "How fast does time run here?" | `Stasis.rateAt` (with eddies: things that live in the moment, mobs, players), `rateAtSteady` (EA nodes, towers), `rateAtLand` (caches nobody refreshes: meshing, light, maps, off-thread); `isRunning` / `isRunningSteady` / `isRunningLand` for the yes/no (each with BlockPos and x, y, z forms). docs/time-stop.md says which caller wants which | an inline `rateAt(...) > 0` / `>= 1` comparison, or a local wrapper like `landRuns()` that re-spells one of these |
-| Hashing / value noise | `Noise.hashInt` (free of the XOR form's mirror symmetry) | an XOR hash `x * A ^ z * B` (symmetric about x = z) |
+| Hashing / value noise | `Noise.hashInt`, or `Noise.hash32` for a float in [0, 1) (free of the XOR form's mirror symmetry; public, so client look-only jitter uses it too) | an XOR hash `x * A ^ z * B` (odd (x, z) and (-x, -z) collide: mirrored through the origin), or a renderer's private hash helper |
 | Is this stack a suit piece? | `Suits.isSuitPiece` (a `TimeSuit` that is an EA item battery; `Suits.empty` for the charge rule) | spelling `instanceof TimeSuit && instanceof IItemEnergyBattery` again |
 | FE per J (EA's ratio, 4/3) | `TowerBlockEntity.FE_PER_J` | a block entity's own `4.0 / 3.0` literal |
 | Energy and power text on consoles | EA's `mods.eln.api.Meters` (`watts`, `joules`) | hand-formatted kW/kJ strings |

@@ -15,6 +15,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.erisia.stasis.ClientFields;
+import org.erisia.stasis.Noise;
 import org.erisia.stasis.StasisDelvers;
 import org.erisia.stasis.StaticDeeps;
 import org.jspecify.annotations.Nullable;
@@ -77,7 +78,7 @@ public final class WaterLines {
                     int tx = x * 16 / w, ty = y * 16 / h;
                     int across = Math.floorMod(ka * tx + kb * ty, 16);   // stripes every 16 / |k| pixels
                     // (no dashes: the dash index along a line jumps every pixel on diagonals, which left a dot grid)
-                    boolean on = across < 6 && hash(tx, ty + 16 * orient) > 0.12;
+                    boolean on = across < 6 && Noise.hash32(tx, ty + 16 * orient, 0, 1) > 0.12;
                     if (!on) continue;
                     int c = out.getPixel(x, y);
                     int al = c >>> 24, r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
@@ -92,14 +93,6 @@ public final class WaterLines {
         } finally {
             image.close();
         }
-    }
-
-    static float hash(int a, int b) {
-        int h = a * 0x8da6b343 ^ b * 0xd8163841;
-        h ^= h >>> 15;
-        h *= 0x2c1b3c6d;
-        h ^= h >>> 12;
-        return (h >>> 8) / 16777216f;
     }
 
     /** The streaked sprite for the still top of water at pos, or null (no core near). Called on mesh workers. */
