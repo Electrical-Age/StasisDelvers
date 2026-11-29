@@ -82,7 +82,7 @@ Receivers are Iron Tanks (12 B each). The breather takes the top port, so feed e
 valve per receiver, on its feed line, close to the coil:
 
 * **Pipe Valve:** right-click to open or shut. Enough to run a batch by hand.
-* **Pipe Control Valve:** opens with a signal, 0 V shut to 5 V open. Lay a Signal Cable into the valve's block.
+* **Pipe Control Valve:** opens with a signal, 0 V shut to 5 V open. Lay a Signal Cable to the pin on its actuator. A new valve points its pin at the floor; the wrench turns it.
 
 **Keep exactly one receiver valve open at a time.**
 
