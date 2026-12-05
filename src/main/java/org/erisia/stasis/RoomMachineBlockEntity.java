@@ -230,7 +230,7 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
         if (step() < block().lowestStep()) return String.format("Room of %d blocks: off", shape.volume());
         double low = block().rate(block().lowestStep());
         return String.format("Room of %d blocks (%.0f%% refined walls, max %d): %s, %s at %s", shape.volume(), refined * 100,
-            maxVolume(refined), on ? "running at " + RoomMachineBlock.rateText(running)
+            maxVolume(refined), on ? (running <= 0 ? "time stopped" : "running at " + RoomMachineBlock.rateText(running))
                 : store.amount() < feAt(low) * STEP_UP_TICKS ? "no power" : level != null && level.getGameTime() < holdUntil
                 ? String.format("power ran short, trying again in %d s", (holdUntil - level.getGameTime()) / 20) : "starting", mods.eln.api.Meters.watts(drawW(want())),
             RoomMachineBlock.rateText(want()))
