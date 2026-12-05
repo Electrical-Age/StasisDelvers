@@ -318,7 +318,8 @@ public final class FrozenSprites {
         List<org.erisia.stasis.Rooms.Room> dirty = new ArrayList<>();
         for (var r : now) {
             var b = before.remove(r.key());
-            if (b == null || !java.util.Arrays.equals(b.bits(), r.bits()) || b.x0() != r.x0() || b.y0() != r.y0() || b.z0() != r.z0() || b.sx() != r.sx()) {
+            // (a damper's room stopping or starting again changes the land as much as a new shape: stilled water, flames)
+            if (b == null || !b.sameShape(r) || (b.rate() <= 0) != (r.rate() <= 0)) {
                 dirty.add(r);
                 if (b != null) dirty.add(b);
             }

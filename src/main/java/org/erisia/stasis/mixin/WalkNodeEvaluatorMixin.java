@@ -21,7 +21,7 @@ public abstract class WalkNodeEvaluatorMixin {
         PathType t = cir.getReturnValue();
         if (t != PathType.WALKABLE && t != PathType.OPEN) return;
         if (!(context instanceof org.erisia.stasis.StasisPathContext sc) || !(sc.stasis$level() instanceof net.minecraft.server.level.ServerLevel level)) return;
-        if (!org.erisia.stasis.Stasis.stops(level) || !org.erisia.stasis.Stasis.isRunning(level, context.mobPosition())) return;
+        if (!org.erisia.stasis.Stasis.gated(level) || !org.erisia.stasis.Stasis.isRunning(level, context.mobPosition())) return;
         if (!org.erisia.stasis.Stasis.isRunning(level, pos)) cir.setReturnValue(PathType.DAMAGING_IN_NEIGHBOR);
     }
 }

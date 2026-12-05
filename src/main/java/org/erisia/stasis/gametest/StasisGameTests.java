@@ -1938,6 +1938,151 @@ public final class StasisGameTests {
                 level.setBlock(h.absolutePos(new BlockPos(9, 2, 3)), Blocks.AIR.defaultBlockState(), 3);
             };
         }));
+        // Baughn 2026-12-05 (λ-Nero's inversion of the accelerator): a chronal damper in the wall of a sealed riftstone room
+        // stops it (or slows it) inside running land, for power: 0.1x pays an accelerator's 1x, stopped twice that; short of
+        // power it steps back toward plain time; an open door lets the room out, as for the accelerator
+        CASES.put("chronal_damper_room", new Spec(160, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            // running land round it: a full-rate field over the whole build
+            field(h, c, new Vec3(11.5, 2.5, 3.5), 9, 1.0);
+            for (int x = 9; x <= 13; x++)
+                for (int y = 1; y <= 4; y++)
+                    for (int z = 1; z <= 5; z++) {
+                        boolean wall = x == 9 || x == 13 || y == 1 || y == 4 || z == 1 || z == 5;
+                        h.setBlock(new BlockPos(x, y, z), wall ? org.erisia.stasis.StasisRegistry.RIFTSTONE.get().defaultBlockState() : Blocks.AIR.defaultBlockState());
+                    }
+            BlockPos at = new BlockPos(9, 2, 3);
+            h.setBlock(at, org.erisia.stasis.StasisRegistry.CHRONAL_DAMPER.get().defaultBlockState());   // (default: stopped)
+            BlockPos abs = h.absolutePos(at);
+            var damper = (org.erisia.stasis.RoomMachineBlockEntity) level.getBlockEntity(abs);
+            h.setBlock(new BlockPos(11, 2, 1), org.erisia.stasis.StasisRegistry.RIFTSTONE_DOOR.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER));
+            h.setBlock(new BlockPos(11, 3, 1), org.erisia.stasis.StasisRegistry.RIFTSTONE_DOOR.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+            BlockPos in = h.absolutePos(new BlockPos(11, 2, 3)), out = h.absolutePos(new BlockPos(15, 2, 3));
+            var cowIn = h.spawn(EntityTypes.COW, new Vec3(11.5, 2.0, 3.5));
+            var cowOut = h.spawn(EntityTypes.COW, new Vec3(15.5, 1.0, 3.5));
+            boolean[] unpowered = new boolean[1], stopped = new boolean[1], cows = new boolean[1], lit = new boolean[1], section = new boolean[1], doorGone = new boolean[1];
+            double[] seen = new double[6];
+            int[] cowTicks = new int[2];
+            h.runAfterDelay(5, () -> {
+                unpowered[0] = org.erisia.stasis.Rooms.at(level, in.getX(), in.getY(), in.getZ()) == null && Stasis.rateAt(level, in) == 1.0;
+                try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                    damper.energy().insert(2_000_000, tx);
+                    tx.commit();
+                }
+            });
+            h.runAfterDelay(50, () -> {
+                var room = org.erisia.stasis.Rooms.at(level, in.getX(), in.getY(), in.getZ());
+                seen[0] = room == null ? -1 : room.volume();
+                stopped[0] = room != null && room.rate() == 0 && Stasis.rateAt(level, in) == 0.0 && Stasis.rateAtSteady(level, in.getX(), in.getY(), in.getZ()) == 0.0
+                    && Stasis.speedAt(level, in) == 1.0 && Stasis.rateAt(level, out) == 1.0;
+                lit[0] = level.getBlockState(abs).getValue(org.erisia.stasis.RoomMachineBlock.LIT);
+                section[0] = Stasis.sectionState(level, in.getX() >> 4, in.getY() >> 4, in.getZ() >> 4) == Stasis.SECTION_MIXED;
+                cows[0] = Stasis.isFrozen(cowIn) && !Stasis.isFrozen(cowOut);
+                cowTicks[0] = cowIn.tickCount;
+                cowTicks[1] = cowOut.tickCount;
+                seen[1] = damper.drawW(0);
+                seen[2] = damper.drawW(0.1);
+                seen[3] = damper.drawW(0.5);
+                level.setBlock(abs, level.getBlockState(abs).setValue(org.erisia.stasis.ChronalDamperBlock.STEP, 1), 3);   // (0.5x)
+            });
+            h.runAfterDelay(70, () -> {
+                cowTicks[0] = cowIn.tickCount - cowTicks[0];
+                cowTicks[1] = cowOut.tickCount - cowTicks[1];
+                seen[4] = Stasis.rateAt(level, in);
+                // the door opened: the room is gone at its next fill (2 s)
+                for (int y = 2; y <= 3; y++) {
+                    BlockPos dp = new BlockPos(11, y, 1);
+                    h.setBlock(dp, h.getBlockState(dp).setValue(net.minecraft.world.level.block.DoorBlock.OPEN, true));
+                }
+            });
+            h.runAfterDelay(115, () -> doorGone[0] = org.erisia.stasis.Rooms.at(level, in.getX(), in.getY(), in.getZ()) == null && Stasis.rateAt(level, in) == 1.0);
+            return () -> {
+                c.check("no power: no room, time runs (the field)", unpowered[0]);
+                c.check("powered: an 18-block room", seen[0] == 18, "volume " + seen[0] + "; " + damper.status());
+                c.check("stopped inside (rateAt, steady, no speed-up), running outside", stopped[0], damper.status());
+                c.check("the damper is lit while it holds the room", lit[0]);
+                c.check("sectionState: MIXED round the room", section[0]);
+                c.check("a cow inside is frozen, one outside isn't", cows[0]);
+                c.check("draw: stopped 72 W, 0.1x 36 W, 0.5x ~10.8 W (18 blocks, plain walls)",
+                    Math.abs(seen[1] - 72) < 1e-6 && Math.abs(seen[2] - 36) < 1e-6 && Math.abs(seen[3] - 36 * Math.log10(2)) < 1e-6, seen[1] + " " + seen[2] + " " + seen[3]);
+                c.check("0.5x: the room runs at half rate", seen[4] == 0.5, "" + seen[4]);
+                c.check("0.5x: the cow inside ticks about half as often", cowTicks[0] >= 7 && cowTicks[0] <= 13 && cowTicks[1] >= 19,
+                    cowTicks[0] + " vs " + cowTicks[1]);
+                c.check("an open door: the room is gone, time runs again", doorGone[0], damper.status());
+                cowIn.discard();
+                cowOut.discard();
+                level.setBlock(abs, Blocks.AIR.defaultBlockState(), 3);
+            };
+        }, false));
+        // the damper short of power steps back toward plain time (0.1x, 0.25x, 0.5x), then lets the room go
+        CASES.put("chronal_damper_power_fallback", new Spec(120, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            for (int x = 9; x <= 13; x++)
+                for (int y = 1; y <= 4; y++)
+                    for (int z = 1; z <= 5; z++) {
+                        boolean wall = x == 9 || x == 13 || y == 1 || y == 4 || z == 1 || z == 5;
+                        h.setBlock(new BlockPos(x, y, z), wall ? org.erisia.stasis.StasisRegistry.RIFTSTONE.get().defaultBlockState() : Blocks.AIR.defaultBlockState());
+                    }
+            BlockPos at = new BlockPos(9, 2, 3);
+            h.setBlock(at, org.erisia.stasis.StasisRegistry.CHRONAL_DAMPER.get().defaultBlockState());
+            BlockPos abs = h.absolutePos(at);
+            var damper = (org.erisia.stasis.RoomMachineBlockEntity) level.getBlockEntity(abs);
+            BlockPos in = h.absolutePos(new BlockPos(11, 2, 3));
+            java.util.Set<Double> rates = new java.util.TreeSet<>();
+            // stopped costs 5 FE a tick for this room, 0.1x 3, 0.25x 2, 0.5x 1: the input falls 5, 3, 2, 1, 0 a tick
+            for (int t = 3; t < 110; t++) {
+                int feed = t < 25 ? 5 : t < 45 ? 3 : t < 65 ? 2 : t < 85 ? 1 : 0;
+                h.runAfterDelay(t, () -> {
+                    if (feed > 0)
+                        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                            damper.energy().insert(feed, tx);
+                            tx.commit();
+                        }
+                    var room = org.erisia.stasis.Rooms.at(level, in.getX(), in.getY(), in.getZ());
+                    if (room != null) rates.add(room.rate());
+                });
+            }
+            return () -> {
+                c.check("it held the room stopped, then at 0.1x, 0.25x and 0.5x as the store ran down", rates.containsAll(java.util.List.of(0.0, 0.1, 0.25, 0.5)), rates.toString());
+                c.check("then let it go", org.erisia.stasis.Rooms.at(level, in.getX(), in.getY(), in.getZ()) == null, damper.status());
+                level.setBlock(abs, Blocks.AIR.defaultBlockState(), 3);
+            };
+        }, false));
+        // a damper's room in a level that never stops (the Nether; Baughn 2026-12-05): stopped inside, running round it;
+        // it wins over an accelerator's room on the same cells and over an acceleration field
+        CASES.put("chronal_damper_other_level", new Spec(1, (h, c) -> () -> {
+            // (the test config stops every level: let the Nether run for this check, which runs and cleans up in one go)
+            var stoppedWas = org.erisia.stasis.StasisConfig.testStopped(java.util.Set.of(net.minecraft.world.level.Level.OVERWORLD, net.minecraft.world.level.Level.END));
+            c.cleanup.add(() -> org.erisia.stasis.StasisConfig.testStopped(stoppedWas));
+            ServerLevel lv = h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+            if (lv == null || Stasis.stops(lv)) {
+                c.check("the Nether, running", false);
+                return;
+            }
+            final ServerLevel lvl = lv;
+            final BlockPos q = new BlockPos(1000, 80, 1000);
+            long[] bits = new long[1];
+            for (int i = 0; i < 27; i++) bits[0] |= 1L << i;   // (3 x 3 x 3 cells from q)
+            c.check("no damper: the level isn't gated", !Stasis.gated(lvl));
+            org.erisia.stasis.Rooms.testPut(lvl, 1L, new org.erisia.stasis.Rooms.Room(1L, q.getX(), q.getY(), q.getZ(), 3, 3, 3, bits, 3.0));
+            org.erisia.stasis.Rooms.testPut(lvl, 2L, new org.erisia.stasis.Rooms.Room(2L, q.getX(), q.getY(), q.getZ(), 3, 3, 3, bits, 0.0));
+            c.cleanup.add(() -> {
+                org.erisia.stasis.Rooms.testPut(lvl, 1L, null);
+                org.erisia.stasis.Rooms.testPut(lvl, 2L, null);
+            });
+            Field f = FieldData.get(lvl).add(lvl, q.getX() + 1.5, q.getY() + 1.5, q.getZ() + 1.5, 6, false, 2.0);
+            c.cleanup.add(() -> FieldData.get(lvl).remove(lvl, f.id()));
+            BlockPos mid = q.offset(1, 1, 1), beside = q.offset(4, 1, 1);
+            c.check("gated with a damper", Stasis.gated(lvl));
+            c.check("stopped inside, over an accelerator's room and an acceleration field", Stasis.rateAt(lvl, mid) == 0.0 && Stasis.speedAt(lvl, mid) == 1.0,
+                Stasis.rateAt(lvl, mid) + " " + Stasis.speedAt(lvl, mid));
+            c.check("running beside it (the field's speed-up too)", Stasis.rateAt(lvl, beside) == 1.0 && Stasis.speedAt(lvl, beside) == 2.0,
+                Stasis.rateAt(lvl, beside) + " " + Stasis.speedAt(lvl, beside));
+            c.check("sectionState: MIXED there, RUNNING far off", Stasis.sectionState(lvl, mid.getX() >> 4, mid.getY() >> 4, mid.getZ() >> 4) == Stasis.SECTION_MIXED
+                && Stasis.sectionState(lvl, (mid.getX() >> 4) + 4, mid.getY() >> 4, mid.getZ() >> 4) == Stasis.SECTION_RUNNING);
+        }));
         // Baughn: the accelerators' lever: a right-click raises the setting (round from the top), a sneak-right-click lowers
         // it even with something in hand; the lever moves to the face clicked
         CASES.put("accelerator_lever", new Spec(1, (h, c) -> () -> {

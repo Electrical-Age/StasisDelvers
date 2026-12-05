@@ -209,6 +209,14 @@ public final class StasisRegistry {
     public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.BlockItem> CHRONAL_ACCELERATOR_ITEM = ITEMS.registerSimpleBlockItem(CHRONAL_ACCELERATOR);
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<ChronalAcceleratorBlockEntity>> CHRONAL_ACCELERATOR_ENTITY =
         BLOCK_ENTITIES.register("chronal_accelerator", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(ChronalAcceleratorBlockEntity::new, CHRONAL_ACCELERATOR.get()));
+    /** The chronal damper (λ-Nero's inversion of the accelerator; Baughn 2026-12-05): it slows or stops a riftstone room. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<ChronalDamperBlock> CHRONAL_DAMPER = BLOCKS.registerBlock("chronal_damper",
+        ChronalDamperBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_PURPLE).strength(3f, 12f)
+            .requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.METAL)
+            .lightLevel(st -> st.getValue(ChronalDamperBlock.LIT) ? 7 : 2));
+    public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.BlockItem> CHRONAL_DAMPER_ITEM = ITEMS.registerSimpleBlockItem(CHRONAL_DAMPER);
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<ChronalDamperBlockEntity>> CHRONAL_DAMPER_ENTITY =
+        BLOCK_ENTITIES.register("chronal_damper", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(ChronalDamperBlockEntity::new, CHRONAL_DAMPER.get()));
     /** The chronal anchor (λ-Nero: "or a bauble"): worn as a Curios charm or held in the off hand, it keeps its wearer at
      *  1x in an acceleration field, as a whole time suit does (PlayerRates). No protection in stopped land. */
     public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> CHRONAL_ANCHOR = ITEMS.registerSimpleItem("chronal_anchor",
@@ -389,7 +397,7 @@ public final class StasisRegistry {
                 be instanceof LanceBlockEntity l ? l.energy() : null, LANCE.get()));
         modBus.addListener(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent.class, e ->
             e.registerBlock(net.neoforged.neoforge.capabilities.Capabilities.Energy.BLOCK, (level, pos, state, be, side) ->
-                be instanceof ChronalAcceleratorBlockEntity a ? a.energy() : null, CHRONAL_ACCELERATOR.get()));
+                be instanceof RoomMachineBlockEntity a ? a.energy() : null, CHRONAL_ACCELERATOR.get(), CHRONAL_DAMPER.get()));
         modBus.addListener(LanceTickets::register);
         modBus.addListener(Tickets::register);
         modBus.addListener(EndRift::registerTickets);

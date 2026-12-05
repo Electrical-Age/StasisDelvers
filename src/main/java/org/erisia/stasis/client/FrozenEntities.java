@@ -30,7 +30,7 @@ public final class FrozenEntities {
      *  in stopped land by the whole-block rule without eddies (they mustn't flicker)? */
     public static boolean frozen(Entity en) {
         var level = Minecraft.getInstance().level;
-        if (level == null || en.level() != level || en instanceof Player || !Stasis.stops(level)) return false;
+        if (level == null || en.level() != level || en instanceof Player || !Stasis.gated(level)) return false;
         // unbound types are never frozen; the server never sends them FROZEN (it stays at its default, false), so the
         // guess below held endermen still on the client while the server moved them (Argon; Baughn saw them frozen)
         if (en.typeHolder().is(Stasis.UNBOUND)) return false;

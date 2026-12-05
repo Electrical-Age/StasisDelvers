@@ -40,7 +40,7 @@ public final class SuitGauge {
     /** The suit gauge shows now (EA's battery belt bar then sits under it: BatteryBeltItem.hudAbove). */
     public static boolean showing() {
         var mc = Minecraft.getInstance();
-        return mc.player != null && mc.level != null && Stasis.stops(mc.level) && share(mc.player)[1] > 0;
+        return mc.player != null && mc.level != null && Stasis.gated(mc.level) && share(mc.player)[1] > 0;
     }
 
     static void render(GuiGraphicsExtractor g, DeltaTracker dt) {

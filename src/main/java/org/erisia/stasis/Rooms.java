@@ -13,7 +13,9 @@ import java.util.Map;
 /**
  * Sealed riftstone rooms (λ-Nero, variant B of the acceleration fields; notes/timestop/ACCEL-DESIGN.md): the space a
  * chronal accelerator's flood fill reached inside walls of riftstone. Time runs inside a working room (Stasis.rateAt
- * floors it at 1, in stopped land too) at the room's rate (Stasis.speedAt). Kept apart from the fields, as the lulls
+ * floors it at 1, in stopped land too) at the room's rate (Stasis.speedAt). A chronal damper's room (rate under 1;
+ * Baughn 2026-12-05, λ-Nero's inversion of the accelerator) is the other way round: rateAt is capped at its rate, 0 when
+ * stopped, in running land and in levels that never stop too, and it wins over an accelerator on the same cells. Kept apart from the fields, as the lulls
  * are: a room is a set of blocks, not a sphere (a deliberate change from "a field of a new kind", 2026-10-23). Not
  * saved: each accelerator registers its room again once it has run its fill after a load. Synced to clients
  * (StasisNet.RoomsSync) so their rule agrees.
@@ -24,7 +26,7 @@ public final class Rooms {
 
     /**
      * A room: its accelerator's position (the key), the cells' box (min corner, size), one bit per cell (x fastest,
-     * then z, then y), and the rate it runs at (1 or more).
+     * then z, then y), and the rate it runs at: 1 or more for an accelerator's, under 1 (0: stopped) for a damper's.
      */
     public record Room(long key, int x0, int y0, int z0, int sx, int sy, int sz, long[] bits, double rate) {
         public boolean contains(int x, int y, int z) {
@@ -34,20 +36,25 @@ public final class Rooms {
             return (bits[i >> 6] >>> (i & 63) & 1) != 0;
         }
 
+        /** A damper's room: time runs slower here than round it (or not at all). */
+        public boolean slow() {
+            return rate < 1;
+        }
+
         public int volume() {
             int n = 0;
             for (long b : bits) n += Long.bitCount(b);
             return n;
         }
 
-        boolean sameShape(Room o) {
+        public boolean sameShape(Room o) {
             return o != null && x0 == o.x0 && y0 == o.y0 && z0 == o.z0 && sx == o.sx && sy == o.sy && sz == o.sz && java.util.Arrays.equals(bits, o.bits);
         }
     }
 
     /** A level's rooms and their column index. */
-    private record State(List<Room> rooms, Long2ObjectOpenHashMap<Room[]> columns) {
-        static final State EMPTY = new State(List.of(), new Long2ObjectOpenHashMap<>());
+    private record State(List<Room> rooms, Long2ObjectOpenHashMap<Room[]> columns, boolean fast, boolean slow) {
+        static final State EMPTY = new State(List.of(), new Long2ObjectOpenHashMap<>(), false, false);
 
         static State of(List<Room> rooms) {
             Long2ObjectOpenHashMap<List<Room>> lists = new Long2ObjectOpenHashMap<>();
@@ -57,7 +64,7 @@ public final class Rooms {
                         lists.computeIfAbsent(ChunkPos.pack(cx, cz), k -> new ArrayList<>()).add(r);
             Long2ObjectOpenHashMap<Room[]> cols = new Long2ObjectOpenHashMap<>();
             for (var e : lists.long2ObjectEntrySet()) cols.put(e.getLongKey(), e.getValue().toArray(new Room[0]));
-            return new State(List.copyOf(rooms), cols);
+            return new State(List.copyOf(rooms), cols, rooms.stream().anyMatch(r -> r.rate() > 1), rooms.stream().anyMatch(Room::slow));
         }
     }
 
@@ -72,14 +79,26 @@ public final class Rooms {
         return s == null ? State.EMPTY : s;
     }
 
-    /** The working room holding the block, or null. */
+    /** The working room holding the block, or null; a damper's first (it wins over an accelerator on the same cells). */
     public static Room at(Level level, int x, int y, int z) {
         State s = of(level);
         if (s.rooms().isEmpty()) return null;
         Room[] rs = s.columns().get(ChunkPos.pack(x >> 4, z >> 4));
         if (rs == null) return null;
-        for (Room r : rs) if (r.contains(x, y, z)) return r;
-        return null;
+        Room found = null;
+        for (Room r : rs)
+            if (r.contains(x, y, z)) {
+                if (r.slow()) return r;
+                found = r;
+            }
+        return found;
+    }
+
+    /** rate capped by the damper's room holding the block, if any (one read when the level has no damper). */
+    public static double cap(Level level, int x, int y, int z, double rate) {
+        if (!of(level).slow()) return rate;
+        Room r = at(level, x, y, z);
+        return r != null && r.slow() ? Math.min(rate, r.rate()) : rate;
     }
 
     /** Does a room touch this chunk column? */
@@ -90,8 +109,12 @@ public final class Rooms {
 
     /** Is any room of this level faster than 1x? */
     public static boolean anyFast(Level level) {
-        for (Room r : of(level).rooms()) if (r.rate() > 1) return true;
-        return false;
+        return of(level).fast();
+    }
+
+    /** Has this level a damper's room (Stasis.gated: the stopped-land code runs here even if the level doesn't stop)? */
+    public static boolean anySlow(Level level) {
+        return of(level).slow();
     }
 
     public static List<Room> all(Level level) {
@@ -104,6 +127,15 @@ public final class Rooms {
         if (rs == null) return false;
         int y0 = sy << 4, y1 = y0 + 15;
         for (Room r : rs) if (r.y0() <= y1 && r.y0() + r.sy() - 1 >= y0) return true;
+        return false;
+    }
+
+    /** Does a damper's room touch the 16-block section (sx, sy, sz)? */
+    public static boolean touchesSlowSection(Level level, int sx, int sy, int sz) {
+        Room[] rs = of(level).columns().get(ChunkPos.pack(sx, sz));
+        if (rs == null) return false;
+        int y0 = sy << 4, y1 = y0 + 15;
+        for (Room r : rs) if (r.slow() && r.y0() <= y1 && r.y0() + r.sy() - 1 >= y0) return true;
         return false;
     }
 
@@ -122,20 +154,30 @@ public final class Rooms {
             next.add(room);
             if (room.rate() > 1) Stasis.noteFast();
         }
+        // a damper's room stopping (or slowing) over players: the same grace as a field shrinking off them (Freezing)
+        boolean stopNow = room != null && room.rate() <= 0, stopBefore = old != null && old.rate() <= 0;
+        var safe = room != null && room.slow() ? Freezing.running(level) : null;
         Map<Level, State> m = new IdentityHashMap<>(server);
         if (next.isEmpty()) m.remove(level);
         else m.put(level, State.of(next));
         server = m;
         Stasis.bumpVersion();
         StasisNet.sendRooms(level, next);
-        // where a room appears or goes in stopped land, the flames inside light or go dark (Flames)
+        if (safe != null) Freezing.graceIfStopped(level, safe, "Time stops in this room. Get out, or wear a suit!");
+        // where a room appears or goes in stopped land, or a damper's room stops or starts again, the flames inside light
+        // or go dark (Flames)
         boolean shape = room == null || old == null || !room.sameShape(old);
-        if (shape && Stasis.stops(level)) {
+        if (shape && Stasis.stops(level) || stopNow != stopBefore) {
             Room r = room != null ? room : old;
             int[] ys = {r.y0(), r.y0() + r.sy() - 1};
             for (int cx = r.x0() >> 4; cx <= (r.x0() + r.sx() - 1) >> 4; cx++)
                 for (int cz = r.z0() >> 4; cz <= (r.z0() + r.sz() - 1) >> 4; cz++) Flames.relightChunk(level, cx, cz, ys);
         }
+    }
+
+    /** Testing: a room put (or taken, null) without a machine. */
+    public static void testPut(ServerLevel level, long key, Room room) {
+        put(level, key, room);
     }
 
     /** Level unload: forget its rooms (their accelerators register them again when they run). */

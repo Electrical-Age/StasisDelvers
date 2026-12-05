@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "lit=false,step=0": {
+      "model": "stasisdelvers:block/chronal_damper"
+    },
+    "lit=false,step=1": {
+      "model": "stasisdelvers:block/chronal_damper"
+    },
+    "lit=false,step=2": {
+      "model": "stasisdelvers:block/chronal_damper"
+    },
+    "lit=false,step=3": {
+      "model": "stasisdelvers:block/chronal_damper"
+    },
+    "lit=false,step=4": {
+      "model": "stasisdelvers:block/chronal_damper"
+    },
+    "lit=true,step=0": {
+      "model": "stasisdelvers:block/chronal_damper_lit"
+    },
+    "lit=true,step=1": {
+      "model": "stasisdelvers:block/chronal_damper_lit"
+    },
+    "lit=true,step=2": {
+      "model": "stasisdelvers:block/chronal_damper_lit"
+    },
+    "lit=true,step=3": {
+      "model": "stasisdelvers:block/chronal_damper_lit"
+    },
+    "lit=true,step=4": {
+      "model": "stasisdelvers:block/chronal_damper_lit"
+    }
+  }
+}

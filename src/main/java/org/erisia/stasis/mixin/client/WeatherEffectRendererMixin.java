@@ -57,6 +57,6 @@ public abstract class WeatherEffectRendererMixin {
 
     private static boolean stasis$stopped(int x, int y, int z) {
         var level = Minecraft.getInstance().level;
-        return level != null && Stasis.stops(level) && !Stasis.isRunning(level, x, y, z);
+        return level != null && Stasis.gated(level) && !Stasis.isRunning(level, x, y, z);
     }
 }

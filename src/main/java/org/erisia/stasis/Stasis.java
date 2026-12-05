@@ -146,6 +146,15 @@ public final class Stasis {
         return StasisConfig.enabled && StasisConfig.stopped.contains(level.dimension()) && !Spread.holdsOff(level);
     }
 
+    /**
+     * May time be slowed or stopped anywhere in this level: it stops, or it has a chronal damper's room (Rooms; in the
+     * Nether too, Baughn 2026-12-05)? The guard for code that gates ticks, freezes entities or stills liquids by the
+     * per-block rule. Level-wide stopped-world features (phantoms, deeps, storms, spread) stay on stops().
+     */
+    public static boolean gated(Level level) {
+        return StasisConfig.enabled && (stops(level) || Rooms.anySlow(level));
+    }
+
     private static boolean inSpawn(Level level, int cx, int cz) {
         int r = StasisConfig.spawnRadius;
         if (r < 0) return false;
@@ -226,6 +235,11 @@ public final class Stasis {
     }
 
     static double rateAt(Level level, int x, int y, int z, boolean eddies, boolean grace, boolean deeps, int except) {
+        // a chronal damper's room caps whatever the rest of the rule says, in running land and levels that never stop too
+        return Rooms.cap(level, x, y, z, rateAtUndamped(level, x, y, z, eddies, grace, deeps, except));
+    }
+
+    private static double rateAtUndamped(Level level, int x, int y, int z, boolean eddies, boolean grace, boolean deeps, int except) {
         if (!stops(level)) return 1.0;
         // spreading mode: a column the stillness hasn't reached runs at full rate, fields or not; rifts stop as ever, and
         // so does a drifting deep where no field (or the spawn area) holds it off (Baughn 2026-10-19). Stilled columns
@@ -248,8 +262,11 @@ public final class Stasis {
                     if (rate >= 1.0) break;
                 }
             }
-        // a working riftstone room runs (Rooms; λ-Nero), in stopped land too
-        if (rate < 1.0 && Rooms.at(level, x, y, z) != null) rate = 1.0;
+        // a working accelerator's riftstone room runs (Rooms; λ-Nero), in stopped land too (a damper's: rateAt caps it)
+        if (rate < 1.0) {
+            Rooms.Room room = Rooms.at(level, x, y, z);
+            if (room != null && !room.slow()) rate = 1.0;
+        }
         // no field holds a rift (Baughn): a stopped, dark hole through it
         if (rate > 0 && StaticDeeps.inRift(level, x, y, z)) return 0.0;
         return rate;
@@ -265,7 +282,9 @@ public final class Stasis {
 
     static boolean heldOff(Level level, int x, int y, int z, int except) {
         int cx = x >> 4, cz = z >> 4;
-        if (inSpawn(level, cx, cz) || Lulls.rateAt(level, x, z) > 0 || Rooms.at(level, x, y, z) != null) return true;
+        if (inSpawn(level, cx, cz) || Lulls.rateAt(level, x, z) > 0) return true;
+        Rooms.Room room = Rooms.at(level, x, y, z);
+        if (room != null) return !room.slow();   // (an accelerator's room holds; a damper's never runs faster than round it)
         Field[] fs = index(level).columns.get(ChunkPos.pack(cx, cz));
         if (fs == null) return false;
         for (Field f : fs) if (f.id() != except && f.containsBlock(x, y, z)) return true;
@@ -287,7 +306,8 @@ public final class Stasis {
                 double a = Speeds.achieved(level, f);
                 if (a > s && f.containsBlock(x, y, z)) s = a;
             }
-        Rooms.Room room = Rooms.at(level, x, y, z);   // (a riftstone room: its own rate)
+        Rooms.Room room = Rooms.at(level, x, y, z);   // (a riftstone room: its own rate; a damper's: never sped up)
+        if (room != null && room.slow()) return 1.0;
         if (room != null && room.rate() > s) s = room.rate();
         return s > 1.0 && StaticDeeps.inRift(level, x, y, z) ? 1.0 : s;
     }
@@ -341,6 +361,8 @@ public final class Stasis {
      * rift may cross the section. The land's answer: drifting deeps over running spread land don't count (they pass).
      */
     public static int sectionState(Level level, int sx, int sy, int sz) {
+        // a chronal damper's room may stop blocks anywhere, even in a level that never stops: ask per block there
+        if (Rooms.anySlow(level) && Rooms.touchesSlowSection(level, sx, sy, sz)) return SECTION_MIXED;
         if (!stops(level)) return SECTION_RUNNING;
         // spreading mode: every column running -> RUNNING unless a rift may cut it; some running -> at least MIXED
         int spread = Spread.active(level) ? Spread.chunk(level, sx, sz) : 0;
@@ -369,7 +391,7 @@ public final class Stasis {
                 if (seed == 0 || !StaticDeeps.sectionMayHave(seed, sx, sy, sz)) return SECTION_RUNNING;
             }
         }
-        if (Rooms.touchesSection(level, sx, sy, sz)) touched = true;   // (a riftstone room: its cells run)
+        if (Rooms.touchesSection(level, sx, sy, sz)) touched = true;   // (an accelerator's room: its cells run)
         if (fs == null) return touched ? SECTION_MIXED : SECTION_STOPPED;
         for (Field f : fs) {
             // nearest and farthest point of the section's box, in the field's unit-sphere space (Field.norm: the
@@ -479,7 +501,7 @@ public final class Stasis {
         // step a tick)
         double speed = speedAt(level, pos);
         if (speed > 1.0) return now + Math.max(1, (long) Math.ceil(delay / speed - 1e-9));
-        if (!stops(level)) return now + delay;
+        if (!gated(level)) return now + delay;
         return dueTick(rateAt(level, pos), now, delay);
     }
 
@@ -504,7 +526,7 @@ public final class Stasis {
      */
     public static boolean multiTickExempt(net.minecraft.world.level.block.entity.BlockEntity be) {
         return be instanceof TowerBlockEntity || be instanceof TowerCellBlockEntity || be instanceof LanceBlockEntity
-            || be instanceof QuernBlockEntity || be instanceof ChronalAcceleratorBlockEntity || be.getClass().getName().startsWith("mods.eln.");
+            || be instanceof QuernBlockEntity || be instanceof RoomMachineBlockEntity || be.getClass().getName().startsWith("mods.eln.");
     }
 
     public static boolean exemptBlockEntity(ServerLevel level, BlockPos pos) {
@@ -514,8 +536,8 @@ public final class Stasis {
         if (be instanceof LanceBlockEntity) return true;
         // a rift quern grinds (and so makes its field) in stopped land
         if (be instanceof QuernBlockEntity) return true;
-        // a chronal accelerator finds and powers its room in stopped land (Rooms)
-        if (be instanceof ChronalAcceleratorBlockEntity) return true;
+        // a chronal accelerator or damper finds and powers its room in stopped land (Rooms)
+        if (be instanceof RoomMachineBlockEntity) return true;
         // an End gateway's cooldown counts down in its tick: frozen, a gateway would work once (softlock audit 3)
         if (be instanceof net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity) return true;
         // EA's light blocks (lamps, flashlights) time out in their tick: frozen, a flashlight sweep would leave its
@@ -560,7 +582,7 @@ public final class Stasis {
      *  pays for a mount only then.) */
     static boolean frozenUnheld(Entity e) {
         if (!(e.level() instanceof ServerLevel level) || e instanceof net.minecraft.world.entity.player.Player) return false;
-        if (!stops(level) || e.typeHolder().is(UNBOUND) || Possession.running(e) || PossessedStatue.running(e)) return false;   // (a Puppeteer's host: its bursts)
+        if (!gated(level) || e.typeHolder().is(UNBOUND) || Possession.running(e) || PossessedStatue.running(e)) return false;   // (a Puppeteer's host: its bursts)
         if (isRunning(level, e.blockPosition()) || Launches.easing(e, level.getGameTime())) return false;   // (thrown: eases to a halt)
         return !QuernVehicles.carried(level, e);
     }

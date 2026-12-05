@@ -35,6 +35,7 @@ public final class StasisClient {
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> {
             e.registerBlockEntityRenderer(StasisRegistry.TEMPORAL_ACCELERATOR_ENTITY.get(), AcceleratorLeverRenderer::new);
             e.registerBlockEntityRenderer(StasisRegistry.CHRONAL_ACCELERATOR_ENTITY.get(), AcceleratorLeverRenderer::new);
+            e.registerBlockEntityRenderer(StasisRegistry.CHRONAL_DAMPER_ENTITY.get(), AcceleratorLeverRenderer::new);
         });
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerEntityRenderer(StasisRegistry.RIFT_ASKEW.get(),
             AskewRenderer::new));

@@ -92,7 +92,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
 - Not done yet: client-side extra ticks (entities rubber-band in a fast field), players (3x cap), the EA hook, the
   tower block and the riftstone room.
 
-## Riftstone rooms (`Rooms`, `ChronalAcceleratorBlock(Entity)`; λ-Nero's variant B)
+## Riftstone rooms (`Rooms`, `RoomMachineBlock(Entity)`: `ChronalAcceleratorBlock(Entity)`, `ChronalDamperBlock(Entity)`; λ-Nero's variant B)
 - A chronal accelerator set into a wall fills from each of its sides (6-connected) through everything not tagged
   `stasisdelvers:chronal_casing` (riftstone, refined riftstone, accelerators, riftstone glass; riftstone doors only while
   shut), within a 16-block span and at most 1728
@@ -108,6 +108,26 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   change (`FrozenSprites.roomsChanged`). The accelerator is `exemptBlockEntity` and `multiTickExempt`.
 - The post shader takes the rooms' boxes, walls included (slots 32+, `StasisPost.ROOM_BASE`): a room and its walls are
   in colour in stopped land. Test: `chronal_room`.
+
+### Chronal damper (Baughn 2026-12-05, λ-Nero: "an inversion of the temporal accelerator")
+- The same room machine (`RoomMachineBlockEntity`: fill, store, lever, status), its room's rate under 1: `STEP` 0 off,
+  1 0.5x, 2 0.25x, 3 0.1x, 4 stopped (`Rooms.Room.slow`). An open riftstone door lets the room out, as for the
+  accelerator (Baughn: close it, or build an airlock).
+- Draw `2 W x volume x f(rate) x (1 - 0.5 x refined share)`, f = log10(1/rate) for 0.1..1 (0.1x pays an accelerator's
+  1x) and 2 stopped (Baughn: "0.6 to 0.1 is the same as 0.6 to 1, and 0.1 to 0 doubles it again"). Short of power it
+  steps back toward plain time, then lets the room go.
+- The rule: `rateAt` = `Rooms.cap(undamped rate)`: the damper's rate caps every answer (running spread land, spawn,
+  grace, fields, an accelerator's room on the same cells), in levels that never stop too (the Nether). `speedAt` is 1
+  inside; `heldOff` doesn't count it. `sectionState` is MIXED for any section a damper's room touches, before every
+  RUNNING shortcut.
+- `Stasis.gated(level)` (stops, or a damper's room in the level) guards the per-block code that `stops` guarded: entity
+  freezing (`frozenUnheld`), slow-skips, spawn vetoes, friendly mobs kept in, griefing, bucket stilling, pathing,
+  `dueTick`, client entity freezing, particles, hanging rain, the suit gauge. Level-wide features stay on `stops`.
+- `Rooms.put` gives players a room stopped over them the freezing grace, and relights flames when a room stops or starts.
+  The client re-meshes on the same change. The shader: a stopped damper's room is sent as its cells' box with max x half
+  a block short (the marker); it greys whatever runs round it, after the spread. Slowed rooms aren't drawn. In a level
+  that doesn't stop, a damper turns the post chain on as `returnsOnly` (all land running but the room).
+- Tests: `chronal_damper_room`, `chronal_damper_power_fallback`, `chronal_damper_other_level`.
 
 ## Data flow
 1. A tower (`TowerBlockEntity.start`) or a command (`StasisCommands`) calls `FieldData.add` or `update`.
@@ -157,7 +177,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   water as solid while the server does not.
 
 ## Invariants
-- Stopped means rate 0, and `rateAt` is in [0, 1] (field rates in [0.001, 10]; above 1 only `speedAt` sees it). Where fields overlap, the fastest wins.
+- Stopped means rate 0, and `rateAt` is in [0, 1] (field rates in [0.001, 10]; above 1 only `speedAt` sees it). Where fields overlap, the fastest wins; a chronal damper's room caps them all (it is the one thing slower than its surroundings, by design).
   Guarded by GameTests `rate_overlap_max`, `rate_math`, `TickGateTest`.
 - Whole-block rule: a block the boundary cuts is outside, for stretched fields too.
   Guarded by `FieldTest.containsBlockIsAllEightCorners` and `bugA_westCornerOfACentreBlock`, and GameTests

@@ -16,7 +16,7 @@ public abstract class ParticleGroupMixin {
     @WrapWithCondition(method = "tickParticle", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/Particle;tick()V"))
     private boolean stasis$particleTick(Particle p) {
         var level = p.level;
-        if (level == null || !Stasis.stops(level)) return true;
+        if (level == null || !Stasis.gated(level)) return true;
         int x = (int) Math.floor(p.x), y = (int) Math.floor(p.y), z = (int) Math.floor(p.z);
         if (Stasis.isRunning(level, x, y, z)) return true;
         p.xo = p.x;

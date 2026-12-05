@@ -30,8 +30,9 @@ public final class AcceleratorLevers {
 
     static void click(PlayerInteractEvent.RightClickBlock e) {
         BlockState st = e.getLevel().getBlockState(e.getPos());
-        boolean temporal = st.getBlock() instanceof TemporalAcceleratorBlock, chronal = st.getBlock() instanceof ChronalAcceleratorBlock;
-        if (!temporal && !chronal) return;
+        boolean temporal = st.getBlock() instanceof TemporalAcceleratorBlock;
+        RoomMachineBlock room = st.getBlock() instanceof RoomMachineBlock r ? r : null;
+        if (!temporal && room == null) return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.SUCCESS);
         if (e.getHand() != InteractionHand.MAIN_HAND || !(e.getLevel() instanceof ServerLevel sl)) return;
@@ -43,9 +44,9 @@ public final class AcceleratorLevers {
             step = down ? Math.max(0, s - 1) : (s + 1) % 19;
             sl.setBlock(pos, st.setValue(TemporalAcceleratorBlock.STEP, step), Block.UPDATE_ALL);
         } else {
-            int s = st.getValue(ChronalAcceleratorBlock.STEP);
-            step = down ? Math.max(0, s - 1) : (s + 1) % 19;
-            sl.setBlock(pos, st.setValue(ChronalAcceleratorBlock.STEP, step), Block.UPDATE_ALL);
+            int s = st.getValue(room.stepProperty());
+            step = down ? Math.max(0, s - 1) : (s + 1) % (room.maxStep() + 1);
+            sl.setBlock(pos, st.setValue(room.stepProperty(), step), Block.UPDATE_ALL);
         }
         if (sl.getBlockEntity(pos) instanceof Lever l && e.getFace() != null) {
             l.setLeverFace(e.getFace().get3DDataValue());
@@ -57,9 +58,9 @@ public final class AcceleratorLevers {
             msg = String.format("Temporal accelerator: %.1fx", TemporalAcceleratorBlock.rate(step))
                 + (TemporalAcceleratorBlock.coreBeside(sl, pos) != null ? "" : " (not against a tower core)");
         } else {
-            var be = sl.getBlockEntity(pos) instanceof ChronalAcceleratorBlockEntity a ? a : null;
+            var be = sl.getBlockEntity(pos) instanceof RoomMachineBlockEntity a ? a : null;
             if (be != null) be.refill(sl);
-            msg = String.format("Chronal accelerator: %.1fx. ", ChronalAcceleratorBlock.rate(step)) + (be == null ? "" : be.status());
+            msg = room.title() + ": " + (room.lowestStep() > step ? "off" : RoomMachineBlock.rateText(room.rate(step))) + ". " + (be == null ? "" : be.status());
         }
         e.getEntity().sendOverlayMessage(Component.literal(msg));
     }

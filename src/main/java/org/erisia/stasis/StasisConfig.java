@@ -199,6 +199,13 @@ public final class StasisConfig {
     // cached values (read on every tick check)
     static volatile boolean enabled = true;
     static volatile Set<ResourceKey<Level>> stopped = Set.of(Level.OVERWORLD, Level.NETHER, Level.END);
+
+    /** Testing: set the stopped dimensions; returns the old set (put it back in the test's cleanup). */
+    public static Set<ResourceKey<Level>> testStopped(Set<ResourceKey<Level>> now) {
+        Set<ResourceKey<Level>> old = stopped;
+        stopped = now;
+        return old;
+    }
     static volatile int spawnRadius = -1;
     static volatile int freezeTicks = 100;
     static volatile int graceTicks = 200;

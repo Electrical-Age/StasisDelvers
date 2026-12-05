@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.erisia.stasis.AcceleratorLevers;
-import org.erisia.stasis.ChronalAcceleratorBlock;
+import org.erisia.stasis.RoomMachineBlock;
 import org.erisia.stasis.TemporalAcceleratorBlock;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
@@ -48,7 +48,7 @@ public class AcceleratorLeverRenderer<T extends BlockEntity & AcceleratorLevers.
 
     static float target(BlockState st) {
         if (st.getBlock() instanceof TemporalAcceleratorBlock) return -45 + 90 * st.getValue(TemporalAcceleratorBlock.STEP) / 18f;
-        if (st.getBlock() instanceof ChronalAcceleratorBlock) return -45 + 90 * st.getValue(ChronalAcceleratorBlock.STEP) / 18f;
+        if (st.getBlock() instanceof RoomMachineBlock r) return -45 + 90 * st.getValue(r.stepProperty()) / (float) r.maxStep();
         return 0;
     }
 

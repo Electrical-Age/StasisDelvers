@@ -89,7 +89,7 @@ public final class StasisEvents {
     static boolean slowSkips(net.minecraft.world.entity.Entity en) {
         if (en.level().isClientSide()) return clientSlowSkips(en);
         if (!(en.level() instanceof net.minecraft.server.level.ServerLevel level) || en instanceof net.minecraft.world.entity.player.Player
-            || !Stasis.stops(level) || en.typeHolder().is(Stasis.UNBOUND) || en.isPassenger() || en instanceof QuernVehicle) return false;
+            || !Stasis.gated(level) || en.typeHolder().is(Stasis.UNBOUND) || en.isPassenger() || en instanceof QuernVehicle) return false;
         double rate = Stasis.rateAt(level, en.blockPosition());
         Boolean launch = Launches.ticksNow(en, rate, level.getGameTime());   // (a thrown thing eases down: Launches)
         if (launch != null) return !launch;
@@ -106,7 +106,7 @@ public final class StasisEvents {
     static boolean clientSlowSkips(net.minecraft.world.entity.Entity en) {
         var level = en.level();
         if (en instanceof net.minecraft.world.entity.player.Player || en.typeHolder().is(Stasis.UNBOUND) || en.isPassenger()
-            || en.getInterpolation() != net.minecraft.world.entity.InterpolationHandler.NO_OP || !Stasis.stops(level)) return false;
+            || en.getInterpolation() != net.minecraft.world.entity.InterpolationHandler.NO_OP || !Stasis.gated(level)) return false;
         double rate = Stasis.rateAt(level, en.blockPosition());
         Boolean launch = Launches.ticksNow(en, rate, level.getGameTime());
         if (launch != null) return !launch;
@@ -211,7 +211,7 @@ public final class StasisEvents {
             e.setSpawnCancelled(true);
             return;
         }
-        if (e.getLevel().getLevel() instanceof ServerLevel level && Stasis.stops(level)
+        if (e.getLevel().getLevel() instanceof ServerLevel level && Stasis.gated(level)
             && !Stasis.spawnsHere(level, net.minecraft.core.BlockPos.containing(e.getX(), e.getY(), e.getZ()))
             && (!e.getEntity().typeHolder().is(Stasis.UNBOUND)
                 || why != EntitySpawnReason.NATURAL && !unboundRoom(level, e.getX(), e.getZ())))   // (natural ones: counted in spawnCheck)
@@ -260,7 +260,7 @@ public final class StasisEvents {
      */
     static void keepFriendlyInside(net.neoforged.neoforge.event.tick.EntityTickEvent.Post e) {
         if (!(e.getEntity() instanceof net.minecraft.world.entity.Mob mob) || mob instanceof net.minecraft.world.entity.monster.Enemy) return;
-        if (!(mob.level() instanceof ServerLevel level) || !Stasis.stops(level) || mob.isPassenger() || mob.isLeashed()) return;
+        if (!(mob.level() instanceof ServerLevel level) || !Stasis.gated(level) || mob.isPassenger() || mob.isLeashed()) return;
         var now = mob.blockPosition();
         var was = net.minecraft.core.BlockPos.containing(mob.xo, mob.yo, mob.zo);
         if (now.equals(was) || Stasis.isRunning(level, now) || !Stasis.isRunning(level, was)) return;
@@ -279,7 +279,7 @@ public final class StasisEvents {
         var en = e.getEntity();
         if (en.typeHolder().is(Stasis.UNBOUND) && !(en instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon)
             && !(en instanceof net.minecraft.world.entity.boss.wither.WitherBoss) && !(en instanceof net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull)
-            && en.level() instanceof ServerLevel level && Stasis.stops(level) && !Stasis.isRunning(level, en.blockPosition()))
+            && en.level() instanceof ServerLevel level && Stasis.gated(level) && !Stasis.isRunning(level, en.blockPosition()))
             e.setCanGrief(false);
     }
 

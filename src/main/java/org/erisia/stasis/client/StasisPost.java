@@ -176,11 +176,13 @@ public final class StasisPost {
      * A level where time runs but a lance's return rifts hang (spreading mode: the Nether until the spread is complete,
      * the End until it stills; AdventurAgent: the return rift at a Nether pad wasn't drawn, though it worked as a door).
      * The post chain runs there for them alone, with all the land running: their black, fringe, mist and eye, as a rift
-     * in the overworld's running land, and nothing grey.
+     * in the overworld's running land, and nothing grey. A chronal damper's room there (the Nether; Baughn 2026-12-05)
+     * needs the same: all the land running but the stopped room, grey.
      */
     static boolean returnsOnly(net.minecraft.world.level.Level level) {
+        if (Stasis.stops(level)) return false;
         int seed = ClientFields.deepSeed();
-        return !Stasis.stops(level) && seed != 0 && org.erisia.stasis.StaticDeeps.hasReturns(seed);
+        return seed != 0 && org.erisia.stasis.StaticDeeps.hasReturns(seed) || org.erisia.stasis.Rooms.anySlow(level);
     }
 
     private static List<org.erisia.stasis.StaticDeeps.Deep> nearCache = List.of();
@@ -318,21 +320,24 @@ public final class StasisPost {
             d[sh + 3] = (float) ((rem.frozeAt() / 20.0) % (1048576 / 20.0));
         }
         d[24] = n;
-        // riftstone rooms (Rooms): up to MAX_ROOMS boxes, nearest first, walls included (they light up with the room),
-        // relative to floor(camera): [32] count, [33 + 6i] min x y z, max x y z (exclusive)
+        // riftstone rooms (Rooms): up to MAX_ROOMS boxes, nearest first, relative to floor(camera): [32] count, [33 + 6i]
+        // min x y z, max x y z (exclusive). An accelerator's: walls included (they light up with the room). A stopped
+        // damper's: its cells' box alone, grey whatever runs round it, marked by a max x half a block short (the
+        // shader's integer block test reads it the same). A slowed damper's isn't drawn: it looks as the land round it.
         var rooms = new java.util.ArrayList<>(org.erisia.stasis.Rooms.all(mc.level));
+        rooms.removeIf(r -> r.slow() && r.rate() > 0);
         rooms.sort(java.util.Comparator.comparingDouble(r -> sq(r.x0() + r.sx() / 2.0 - cam.x) + sq(r.y0() + r.sy() / 2.0 - cam.y) + sq(r.z0() + r.sz() / 2.0 - cam.z)));
         int nr = Math.min(MAX_ROOMS, rooms.size());
         d[ROOM_BASE] = nr;
         for (int i = 0; i < nr; i++) {
             var r = rooms.get(i);
-            int o = ROOM_BASE + 1 + 6 * i;
-            d[o] = (float) (r.x0() - 1 - fx);
-            d[o + 1] = (float) (r.y0() - 1 - fy);
-            d[o + 2] = (float) (r.z0() - 1 - fz);
-            d[o + 3] = (float) (r.x0() + r.sx() + 1 - fx);
-            d[o + 4] = (float) (r.y0() + r.sy() + 1 - fy);
-            d[o + 5] = (float) (r.z0() + r.sz() + 1 - fz);
+            int o = ROOM_BASE + 1 + 6 * i, wall = r.slow() ? 0 : 1;
+            d[o] = (float) (r.x0() - wall - fx);
+            d[o + 1] = (float) (r.y0() - wall - fy);
+            d[o + 2] = (float) (r.z0() - wall - fz);
+            d[o + 3] = (float) (r.x0() + r.sx() + wall - fx - (r.slow() ? 0.5 : 0));
+            d[o + 4] = (float) (r.y0() + r.sy() + wall - fy);
+            d[o + 5] = (float) (r.z0() + r.sz() + wall - fz);
         }
         // the client's render distance in blocks (terrain ends, and vanilla's render-distance fog with it, there)
         float view = mc.options.getEffectiveRenderDistance() * 16f;
