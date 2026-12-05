@@ -104,7 +104,6 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
 
         @Override
         protected void onEnergyChanged(int previousAmount) {
-            if (energy > previousAmount) inTick += energy - previousAmount;
             setChanged();
         }
     }
@@ -140,15 +139,17 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
     }
 
     /**
-     * Ticks of a setting's draw the store must hold to start the room or move it to a costlier setting, and the input
-     * (FE a tick, averaged over about as long: `input`) must carry that draw too. Without them, an input between two
-     * settings' draws flipped the room between them (review 2026-12-05): every tick, or with the buffer alone every
-     * ~20 s; a packet, a re-mesh and a relight each time, and for a damper a player's freezing grace renewed on each stop.
+     * Ticks of a setting's draw the store must hold to start the room or move it to a costlier setting. And after power
+     * ran short (it fell back below its setting, or stopped), it waits HOLD_TICKS before it starts or steps up again,
+     * twice as long after each shortage (up to MAX_HOLD_TICKS) until the lever moves. Without these, an input between
+     * two settings' draws flipped the room between them every tick (review 2026-12-05): a packet, a re-mesh and a
+     * relight each time, and for a damper a player's freezing grace renewed on every stop. (Measuring the input instead
+     * failed: a full store takes only what the room uses, so the supply can't be seen.)
      */
-    static final int STEP_UP_TICKS = 40;
-    /** FE come in this tick (memory only), and the input's moving average (FE a tick, over ~STEP_UP_TICKS). */
-    private int inTick;
-    double input;
+    static final int STEP_UP_TICKS = 40, HOLD_TICKS = 1200, MAX_HOLD_TICKS = 12000;
+    /** The shortage hold-off (memory only: a reload starts afresh), and the setting it was for. */
+    private long holdUntil;
+    private int holdTicks, holdStep = -1;
 
     /** FE a tick at a rate. */
     int feAt(double rate) {
@@ -157,24 +158,33 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
 
     void serverTick(ServerLevel sl) {
         if (ticks++ % 40 == 0) refill(sl);
-        input += (inTick - input) / STEP_UP_TICKS;
-        inTick = 0;
+        if (step() != holdStep) {   // (the lever moved: a fresh try)
+            holdStep = step();
+            holdTicks = 0;
+            holdUntil = 0;
+        }
+        long now = sl.getGameTime();
         boolean nextOn = false;
         double next = 1;
+        double nowW = on ? drawW(running) : -1;
         if (shape != null) {
             // the setting, else the next one toward plain time the store carries (the lowest step that still holds a room);
-            // starting, or a costlier setting than now, only with STEP_UP_TICKS of it in store
-            double nowW = on ? drawW(running) : -1;
+            // starting, or a costlier setting than now, only with STEP_UP_TICKS of it in store and no shortage hold-off
             for (int s = step(); s >= block().lowestStep(); s--) {
                 double r = block().rate(s);
                 int fe = feAt(r);
-                if (drawW(r) > nowW && (store.amount() < fe * STEP_UP_TICKS || input < fe)) continue;
+                if (drawW(r) > nowW && (store.amount() < fe * STEP_UP_TICKS || now < holdUntil)) continue;
                 if (store.take(fe)) {
                     nextOn = true;
                     next = r;
                     break;
                 }
             }
+        }
+        // power ran short: it ran, and now runs cheaper than before but not at its setting, or not at all (with a room)
+        if (on && shape != null && step() >= block().lowestStep() && (!nextOn || drawW(next) < nowW && next != want())) {
+            holdTicks = holdTicks == 0 ? HOLD_TICKS : Math.min(MAX_HOLD_TICKS, holdTicks * 2);
+            holdUntil = now + holdTicks;
         }
         if (nextOn != on || nextOn && next != running) {
             on = nextOn;
@@ -184,7 +194,7 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
     }
 
     /** Fill again (and publish if the room changed). */
-    void refill(ServerLevel sl) {
+    public void refill(ServerLevel sl) {
         Rooms.Room before = shape;
         fill(sl);
         store.size();
@@ -205,12 +215,11 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
     /** Testing: set what the store holds (FE). */
     public void testSetStore(int fe) {
         store.size();
-        if (fe > store.amount()) inTick += fe - store.amount();   // (counts as input)
         store.load(fe);
     }
 
     /** Testing (/stasis room charge): fill the store. */
-    void testFill() {
+    public void testFill() {
         store.size();
         store.fill();
     }
@@ -222,7 +231,8 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
         double low = block().rate(block().lowestStep());
         return String.format("Room of %d blocks (%.0f%% refined walls, max %d): %s, %s at %s", shape.volume(), refined * 100,
             maxVolume(refined), on ? "running at " + RoomMachineBlock.rateText(running)
-                : store.amount() >= feAt(low) * STEP_UP_TICKS && input >= feAt(low) ? "starting" : input >= 0.5 ? "charging" : "no power", mods.eln.api.Meters.watts(drawW(want())),
+                : store.amount() < feAt(low) * STEP_UP_TICKS ? "no power" : level != null && level.getGameTime() < holdUntil
+                ? String.format("power ran short, trying again in %d s", (holdUntil - level.getGameTime()) / 20) : "starting", mods.eln.api.Meters.watts(drawW(want())),
             RoomMachineBlock.rateText(want()))
             + String.format(", store %.0f s", store.amount() / Math.max(1e-9, drawW(want()) * TowerBlockEntity.FE_PER_J));
     }

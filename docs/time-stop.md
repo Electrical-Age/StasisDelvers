@@ -116,8 +116,9 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
 - Draw `2 W x volume x f(rate) x (1 - 0.5 x refined share)`, f = log10(1/rate) for 0.1..1 (0.1x pays an accelerator's
   1x) and 2 stopped (Baughn: "0.6 to 0.1 is the same as 0.6 to 1, and 0.1 to 0 doubles it again"). Short of power it
   steps back toward plain time, then lets the room go. Both machines start, or move to a costlier setting, only with
-  `STEP_UP_TICKS` (2 s) of that setting's draw in store and an input (moving average) that carries it: an input
-  between two draws holds the cheaper one.
+  `STEP_UP_TICKS` (2 s) of that setting's draw in store, and after a shortage not for `HOLD_TICKS` (60 s, doubling per
+  shortage up to 10 min, reset by the lever; memory only): an input between two draws holds the cheaper one for
+  minutes, not a flip every tick. (Measuring the input fails: a full store takes only what the room uses.)
 - The rule: `rateAt` = `Rooms.cap(undamped rate)`: the damper's rate caps every answer (running spread land, spawn,
   grace, fields, an accelerator's room on the same cells), in levels that never stop too (the Nether). `speedAt` is 1
   inside; `heldOff` doesn't count it (a field round it still does); two dampers on one room: the slower wins. `sectionState` is MIXED for any section a damper's room touches, before every

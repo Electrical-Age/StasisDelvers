@@ -2034,12 +2034,12 @@ public final class StasisGameTests {
             return () -> {
                 c.check("stopped, then 0.1x, 0.25x, 0.5x as the input fell, each held (no flipping), then let go",
                     changes.equals(java.util.List.of(-1.0, 0.0, 0.1, 0.25, 0.5, -1.0)) || changes.equals(java.util.List.of(0.0, 0.1, 0.25, 0.5, -1.0)), changes.toString());
-                c.check("the click says why (the input fading: charging, or no power)", damper.status().contains("no power") || damper.status().contains("charging"), damper.status());
+                c.check("the click says why", damper.status().contains("no power"), damper.status());
                 level.setBlock(h.absolutePos(at), Blocks.AIR.defaultBlockState(), 3);
             };
         }, false));
-        // an input steady between two settings' draws (4 FE a tick: stopped costs 5, 0.1x 3) holds 0.1x for good, though
-        // the store fills past 2 s of stopped's draw: the input must carry a costlier setting too (review 2026-12-05)
+        // an input steady between two settings' draws (4 FE a tick: stopped costs 5, 0.1x 3) holds 0.1x, though the store
+        // fills past 2 s of stopped's draw: after a shortage it waits 60 s (doubling) before it steps up (review 2026-12-05)
         CASES.put("chronal_damper_holds_between_draws", new Spec(320, (h, c) -> {
             ServerLevel level = h.getLevel();
             riftstoneRoom(h);
@@ -2069,6 +2069,62 @@ public final class StasisGameTests {
                 c.check("0.1x held for 15 s, no step up to stopped", changes.equals(java.util.List.of(0.1)), changes.toString());
                 c.check("though the store passed 2 s of stopped's draw (200 FE)", storeSeen[0] > 200, "" + storeSeen[0]);
                 level.setBlock(h.absolutePos(at), Blocks.AIR.defaultBlockState(), 3);
+            };
+        }, false));
+        // a full store starts a room again after the door was opened and shut, steps up when the lever goes up, and
+        // /stasis room charge (testFill) starts one (review 2026-12-05: a full store takes no input, so nothing may wait
+        // on measuring one)
+        CASES.put("chronal_damper_restarts", new Spec(180, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            riftstoneRoom(h);
+            BlockPos at = new BlockPos(9, 2, 3);
+            h.setBlock(at, org.erisia.stasis.StasisRegistry.CHRONAL_DAMPER.get().defaultBlockState());
+            BlockPos abs = h.absolutePos(at);
+            var damper = (org.erisia.stasis.RoomMachineBlockEntity) level.getBlockEntity(abs);
+            h.setBlock(new BlockPos(11, 2, 1), org.erisia.stasis.StasisRegistry.RIFTSTONE_DOOR.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER));
+            h.setBlock(new BlockPos(11, 3, 1), org.erisia.stasis.StasisRegistry.RIFTSTONE_DOOR.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+            BlockPos in = h.absolutePos(new BlockPos(11, 2, 3));
+            java.util.function.DoubleSupplier rate = () -> {
+                var room = org.erisia.stasis.Rooms.at(level, in.getX(), in.getY(), in.getZ());
+                return room == null ? -1 : room.rate();
+            };
+            java.util.function.Consumer<Boolean> door = open -> {
+                for (int y = 2; y <= 3; y++) {
+                    BlockPos dp = new BlockPos(11, y, 1);
+                    h.setBlock(dp, h.getBlockState(dp).setValue(net.minecraft.world.level.block.DoorBlock.OPEN, open));
+                }
+            };
+            double[] seen = new double[5];
+            h.runAfterDelay(3, () -> {
+                damper.refill(level);
+                damper.testFill();   // (what /stasis room charge does)
+            });
+            h.runAfterDelay(10, () -> {
+                seen[0] = rate.getAsDouble();
+                door.accept(true);
+            });
+            h.runAfterDelay(55, () -> {
+                seen[1] = rate.getAsDouble();
+                door.accept(false);
+            });
+            h.runAfterDelay(100, () -> {
+                seen[2] = rate.getAsDouble();
+                level.setBlock(abs, level.getBlockState(abs).setValue(org.erisia.stasis.ChronalDamperBlock.STEP, 1), 3);
+                damper.testFill();
+            });
+            h.runAfterDelay(110, () -> {
+                seen[3] = rate.getAsDouble();
+                level.setBlock(abs, level.getBlockState(abs).setValue(org.erisia.stasis.ChronalDamperBlock.STEP, 4), 3);
+            });
+            h.runAfterDelay(120, () -> seen[4] = rate.getAsDouble());
+            return () -> {
+                c.check("charged by the command: stopped", seen[0] == 0.0, "" + seen[0]);
+                c.check("door open: no room", seen[1] == -1, "" + seen[1]);
+                c.check("door shut, store full: stopped again", seen[2] == 0.0, seen[2] + "; " + damper.status());
+                c.check("lever down to 0.5x, back up to stopped at a full store", seen[3] == 0.5 && seen[4] == 0.0, seen[3] + " " + seen[4] + "; " + damper.status());
+                level.setBlock(abs, Blocks.AIR.defaultBlockState(), 3);
             };
         }, false));
         // a damper's room in a level that never stops (the Nether; Baughn 2026-12-05): stopped inside, running round it;
