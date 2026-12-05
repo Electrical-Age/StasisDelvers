@@ -2034,7 +2034,40 @@ public final class StasisGameTests {
             return () -> {
                 c.check("stopped, then 0.1x, 0.25x, 0.5x as the input fell, each held (no flipping), then let go",
                     changes.equals(java.util.List.of(-1.0, 0.0, 0.1, 0.25, 0.5, -1.0)) || changes.equals(java.util.List.of(0.0, 0.1, 0.25, 0.5, -1.0)), changes.toString());
-                c.check("the click says why", damper.status().contains("no power"), damper.status());
+                c.check("the click says why (the input fading: charging, or no power)", damper.status().contains("no power") || damper.status().contains("charging"), damper.status());
+                level.setBlock(h.absolutePos(at), Blocks.AIR.defaultBlockState(), 3);
+            };
+        }, false));
+        // an input steady between two settings' draws (4 FE a tick: stopped costs 5, 0.1x 3) holds 0.1x for good, though
+        // the store fills past 2 s of stopped's draw: the input must carry a costlier setting too (review 2026-12-05)
+        CASES.put("chronal_damper_holds_between_draws", new Spec(320, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            riftstoneRoom(h);
+            BlockPos at = new BlockPos(9, 2, 3);
+            h.setBlock(at, org.erisia.stasis.StasisRegistry.CHRONAL_DAMPER.get().defaultBlockState());
+            var damper = (org.erisia.stasis.RoomMachineBlockEntity) level.getBlockEntity(h.absolutePos(at));
+            BlockPos in = h.absolutePos(new BlockPos(11, 2, 3));
+            java.util.List<Double> changes = new java.util.ArrayList<>();
+            int[] storeSeen = new int[1];
+            for (int t = 2; t < 315; t++) {
+                int tt = t;
+                h.runAfterDelay(t, () -> {
+                    if (tt == 2) damper.testSetStore(1000);
+                    if (tt == 10) damper.testSetStore(0);
+                    if (tt >= 10)
+                        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                            damper.energy().insert(4, tx);
+                            tx.commit();
+                        }
+                    var room = org.erisia.stasis.Rooms.at(level, in.getX(), in.getY(), in.getZ());
+                    double r = room == null ? -1 : room.rate();
+                    if (tt > 12 && (changes.isEmpty() || changes.get(changes.size() - 1) != r)) changes.add(r);
+                    if (tt > 12) storeSeen[0] = Math.max(storeSeen[0], damper.energy().getAmountAsInt());
+                });
+            }
+            return () -> {
+                c.check("0.1x held for 15 s, no step up to stopped", changes.equals(java.util.List.of(0.1)), changes.toString());
+                c.check("though the store passed 2 s of stopped's draw (200 FE)", storeSeen[0] > 200, "" + storeSeen[0]);
                 level.setBlock(h.absolutePos(at), Blocks.AIR.defaultBlockState(), 3);
             };
         }, false));

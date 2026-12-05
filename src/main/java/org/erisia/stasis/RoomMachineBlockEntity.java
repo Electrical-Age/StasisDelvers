@@ -104,6 +104,7 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
 
         @Override
         protected void onEnergyChanged(int previousAmount) {
+            if (energy > previousAmount) inTick += energy - previousAmount;
             setChanged();
         }
     }
@@ -139,11 +140,15 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
     }
 
     /**
-     * Ticks of a setting's draw the store must hold to start the room or move it to a costlier setting. Without it, an
-     * input between two settings' draws flipped the room between them every tick (review 2026-12-05): a packet, a
-     * re-mesh and a relight each time, and for a damper a player's freezing grace renewed on every stop.
+     * Ticks of a setting's draw the store must hold to start the room or move it to a costlier setting, and the input
+     * (FE a tick, averaged over about as long: `input`) must carry that draw too. Without them, an input between two
+     * settings' draws flipped the room between them (review 2026-12-05): every tick, or with the buffer alone every
+     * ~20 s; a packet, a re-mesh and a relight each time, and for a damper a player's freezing grace renewed on each stop.
      */
     static final int STEP_UP_TICKS = 40;
+    /** FE come in this tick (memory only), and the input's moving average (FE a tick, over ~STEP_UP_TICKS). */
+    private int inTick;
+    double input;
 
     /** FE a tick at a rate. */
     int feAt(double rate) {
@@ -152,6 +157,8 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
 
     void serverTick(ServerLevel sl) {
         if (ticks++ % 40 == 0) refill(sl);
+        input += (inTick - input) / STEP_UP_TICKS;
+        inTick = 0;
         boolean nextOn = false;
         double next = 1;
         if (shape != null) {
@@ -161,7 +168,7 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
             for (int s = step(); s >= block().lowestStep(); s--) {
                 double r = block().rate(s);
                 int fe = feAt(r);
-                if (drawW(r) > nowW && store.amount() < fe * STEP_UP_TICKS) continue;
+                if (drawW(r) > nowW && (store.amount() < fe * STEP_UP_TICKS || input < fe)) continue;
                 if (store.take(fe)) {
                     nextOn = true;
                     next = r;
@@ -198,6 +205,7 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
     /** Testing: set what the store holds (FE). */
     public void testSetStore(int fe) {
         store.size();
+        if (fe > store.amount()) inTick += fe - store.amount();   // (counts as input)
         store.load(fe);
     }
 
@@ -214,7 +222,7 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
         double low = block().rate(block().lowestStep());
         return String.format("Room of %d blocks (%.0f%% refined walls, max %d): %s, %s at %s", shape.volume(), refined * 100,
             maxVolume(refined), on ? "running at " + RoomMachineBlock.rateText(running)
-                : store.amount() >= feAt(low) * STEP_UP_TICKS ? "starting" : "no power", mods.eln.api.Meters.watts(drawW(want())),
+                : store.amount() >= feAt(low) * STEP_UP_TICKS && input >= feAt(low) ? "starting" : input >= 0.5 ? "charging" : "no power", mods.eln.api.Meters.watts(drawW(want())),
             RoomMachineBlock.rateText(want()))
             + String.format(", store %.0f s", store.amount() / Math.max(1e-9, drawW(want()) * TowerBlockEntity.FE_PER_J));
     }

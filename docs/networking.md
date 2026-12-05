@@ -5,7 +5,7 @@ All payloads are in `src/main/java/org/erisia/stasis/StasisNet.java`: records wi
 (`RegisterPayloadHandlersEvent`).
 
 ## Protocol version
-- `e.registrar(BuildInfo.channelVersion("21"))`: "21+<build commit>" (the commit baked in by build.gradle: a client jar built from another commit is refused at login instead of joining with shifted block states; Baughn 2026-10-25) (21: `bolt` carries `hush`; 20: `death_point`; 19: `fields` carries the fields bound to entities; 18: `console_rate`; 17: `rooms`; 16: `field_speeds`; 15: `gate_rifts` carries the lanced rifts' breach steps; 14: the lance's return rifts). Bump it whenever a payload is added, removed or changes its codec. Mismatched peers
+- `e.registrar(BuildInfo.channelVersion("22"))`: "22+<build commit>" (the commit baked in by build.gradle: a client jar built from another commit is refused at login instead of joining with shifted block states; Baughn 2026-10-25) (22: `rooms` carry a chronal damper's rate under 1; 21: `bolt` carries `hush`; 20: `death_point`; 19: `fields` carries the fields bound to entities; 18: `console_rate`; 17: `rooms`; 16: `field_speeds`; 15: `gate_rifts` carries the lanced rifts' breach steps; 14: the lance's return rifts). Bump it whenever a payload is added, removed or changes its codec. Mismatched peers
   are then refused at login instead of failing mid-game.
   - 9 added `dig_stilled`.
   - 10 removed the unused `chunk_clocks`.

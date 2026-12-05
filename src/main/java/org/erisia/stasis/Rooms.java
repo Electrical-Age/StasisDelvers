@@ -184,12 +184,13 @@ public final class Rooms {
         // where a room appears or goes in stopped land, or a damper's room stops or starts again, the flames inside light
         // or go dark (Flames)
         boolean shape = room == null || old == null || !room.sameShape(old);
-        if (shape && (Stasis.stops(level) || stopNow || stopBefore) || stopNow != stopBefore) {
-            Room r = room != null ? room : old;
-            int[] ys = {r.y0(), r.y0() + r.sy() - 1};
-            for (int cx = r.x0() >> 4; cx <= (r.x0() + r.sx() - 1) >> 4; cx++)
-                for (int cz = r.z0() >> 4; cz <= (r.z0() + r.sz() - 1) >> 4; cz++) Flames.relightChunk(level, cx, cz, ys);
-        }
+        if (shape && (Stasis.stops(level) || stopNow || stopBefore) || stopNow != stopBefore)
+            for (Room r : new Room[]{room, old}) {   // (both boxes, as the client does: a shrunk room's old cells too)
+                if (r == null || r == old && room != null && r.sameShape(room)) continue;
+                int[] ys = {r.y0(), r.y0() + r.sy() - 1};
+                for (int cx = r.x0() >> 4; cx <= (r.x0() + r.sx() - 1) >> 4; cx++)
+                    for (int cz = r.z0() >> 4; cz <= (r.z0() + r.sz() - 1) >> 4; cz++) Flames.relightChunk(level, cx, cz, ys);
+            }
     }
 
     /** Testing: a room put (or taken, null) without a machine. */
