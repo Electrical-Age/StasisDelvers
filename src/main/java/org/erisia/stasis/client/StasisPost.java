@@ -321,9 +321,10 @@ public final class StasisPost {
         }
         d[24] = n;
         // riftstone rooms (Rooms): up to MAX_ROOMS boxes, nearest first, relative to floor(camera): [32] count, [33 + 6i]
-        // min x y z, max x y z (exclusive). An accelerator's: walls included (they light up with the room). A stopped
-        // damper's: its cells' box alone, grey whatever runs round it, marked by a max x half a block short (the
-        // shader's integer block test reads it the same). A slowed damper's isn't drawn: it looks as the land round it.
+        // min x y z, max x y z (exclusive), walls included. An accelerator's lights up in colour with its walls. A stopped
+        // damper's goes grey with its walls, whatever runs round it (AdventurAgent: seen through riftstone glass, the
+        // glass is the nearest surface, so a cells-only box left the room in colour), marked by a max x half a block
+        // short (the shader's integer block test reads it the same). A slowed damper's isn't drawn.
         var rooms = new java.util.ArrayList<>(org.erisia.stasis.Rooms.all(mc.level));
         rooms.removeIf(r -> r.slow() && r.rate() > 0);
         rooms.sort(java.util.Comparator.comparingDouble(r -> sq(r.x0() + r.sx() / 2.0 - cam.x) + sq(r.y0() + r.sy() / 2.0 - cam.y) + sq(r.z0() + r.sz() / 2.0 - cam.z)));
@@ -331,7 +332,7 @@ public final class StasisPost {
         d[ROOM_BASE] = nr;
         for (int i = 0; i < nr; i++) {
             var r = rooms.get(i);
-            int o = ROOM_BASE + 1 + 6 * i, wall = r.slow() ? 0 : 1;
+            int o = ROOM_BASE + 1 + 6 * i, wall = 1;
             d[o] = (float) (r.x0() - wall - fx);
             d[o + 1] = (float) (r.y0() - wall - fy);
             d[o + 2] = (float) (r.z0() - wall - fz);

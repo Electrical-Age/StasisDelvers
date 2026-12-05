@@ -59,7 +59,10 @@ public final class AcceleratorLevers {
                 + (TemporalAcceleratorBlock.coreBeside(sl, pos) != null ? "" : " (not against a tower core)");
         } else {
             var be = sl.getBlockEntity(pos) instanceof RoomMachineBlockEntity a ? a : null;
-            if (be != null) be.refill(sl);
+            if (be != null) {   // (the room as it stands at the new setting, not the tick before: AdventurAgent)
+                be.refill(sl);
+                be.serverTick(sl);
+            }
             msg = room.title() + ": " + (room.lowestStep() > step ? "off" : RoomMachineBlock.rateText(room.rate(step))) + ". " + (be == null ? "" : be.status());
         }
         e.getEntity().sendOverlayMessage(Component.literal(msg));

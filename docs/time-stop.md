@@ -127,7 +127,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   freezing (`frozenUnheld`), slow-skips, spawn vetoes, friendly mobs kept in, griefing, bucket stilling, pathing,
   `dueTick`, client entity freezing, particles, hanging rain, the suit gauge. Level-wide features stay on `stops`.
 - `Rooms.put` gives players a room stopped over them the freezing grace, and relights flames when a room stops or starts.
-  The client re-meshes on the same change. The shader: a stopped damper's room is sent as its cells' box with max x half
+  The client re-meshes on the same change. The shader: a stopped damper's room is sent as its box with walls, max x half
   a block short (the marker); it greys whatever runs round it, after the spread. Slowed rooms aren't drawn. In a level
   that doesn't stop, a damper turns the post chain on as `returnsOnly` (all land running but the room).
 - Tests: `chronal_damper_room`, `chronal_damper_power_fallback`, `chronal_damper_other_level`.

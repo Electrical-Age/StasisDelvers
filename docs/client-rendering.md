@@ -101,8 +101,8 @@ through hooks set in `StasisClient`.
     collapse, failing, column, seed, age, remnant time; +10..13 the shield (amber, dropout, side, remnant eddy clock);
     +14..17 the stretch (e, s, w, n); +18 an acceleration field's rate (0 otherwise: its shield shimmers that much faster
     and turns gold). Slots 32-129: riftstone rooms (`ROOM_BASE`: count, then 6 a room, up to 16): an accelerator's box with its walls (in
-    colour), a stopped chronal damper's cells' box without walls and with max x half a block short (the marker: grey
-    whatever runs round it). In a level that doesn't stop, a damper turns the chain on (`returnsOnly`).
+    colour), a stopped chronal damper's box with its walls and max x half a block short (the marker: grey whatever
+    runs round it; through riftstone glass the glass is the surface seen). In a level that doesn't stop, a damper turns the chain on (`returnsOnly`).
     Slots 130-161 and 1722-1807 (the old 13-field blocks, after Distant Horizons' 1700-1721) are free.
 - Fields get slots nearest the camera first (`StasisPost.gap`: blocks to the shell), live before frozen remnants;
   fields whose centre chunk the client hasn't loaded are left out (Baughn: their shields drew through terrain that

@@ -28,7 +28,7 @@
 // [251] how far rifts are drawn on the sky (ReportConfig.riftRange); [244..246] the nearest lance beam's start (the boom's tip) - floor(camera), [247..249] its end (the rift's eye), [250] on;
 // [1600] possessed eye count (<= 16), [1601 + 3i ..] eye i - floor(camera);
 // [32] riftstone room count (<= 16), [33 + 6i ..] room i's box, walls included, - floor(camera): min x y z, max x y z
-//      (a stopped damper's room: its cells only, max x half a block short)
+//      (a stopped damper's room: max x half a block short; it greys, walls included)
 // (exclusive); [260 + 5i ..] bolt point i: NDC x, y, depth, half width (NDC), intensity (0 breaks the line); [4799] bolt
 // segment group count, [4800 + 4g ..] group g's (segments 8g .. 8g + 7) NDC box with the glow: min x, y, max x, y; [4096 + 19i ..] field i
 // (i < 32, nearest first, live before remnants): centre - floor(camera) (3), radius, collapse, failing,
