@@ -15,9 +15,10 @@ import java.util.Map;
  * chronal accelerator's flood fill reached inside walls of riftstone. Time runs inside a working room (Stasis.rateAt
  * floors it at 1, in stopped land too) at the room's rate (Stasis.speedAt). A chronal damper's room (rate under 1;
  * Baughn 2026-12-05, λ-Nero's inversion of the accelerator) is the other way round: rateAt is capped at its rate, 0 when
- * stopped, in running land and in levels that never stop too, and it wins over an accelerator on the same cells. Kept apart from the fields, as the lulls
+ * stopped, in running land and in levels that never stop too, and it wins over an accelerator on the same cells.
+ * Kept apart from the fields, as the lulls
  * are: a room is a set of blocks, not a sphere (a deliberate change from "a field of a new kind", 2026-10-23). Not
- * saved: each accelerator registers its room again once it has run its fill after a load. Synced to clients
+ * saved: each machine registers its room again once it has run its fill after a load. Synced to clients
  * (StasisNet.RoomsSync) so their rule agrees.
  */
 public final class Rooms {
@@ -25,7 +26,7 @@ public final class Rooms {
     }
 
     /**
-     * A room: its accelerator's position (the key), the cells' box (min corner, size), one bit per cell (x fastest,
+     * A room: its machine's position (the key), the cells' box (min corner, size), one bit per cell (x fastest,
      * then z, then y), and the rate it runs at: 1 or more for an accelerator's, under 1 (0: stopped) for a damper's.
      */
     public record Room(long key, int x0, int y0, int z0, int sx, int sy, int sz, long[] bits, double rate) {
@@ -94,11 +95,27 @@ public final class Rooms {
         return found;
     }
 
-    /** rate capped by the damper's room holding the block, if any (one read when the level has no damper). */
+    /**
+     * rate capped by the slowest damper's room holding the block, if any (one read when the level has none; nothing with
+     * the mod switched off, StasisConfig.enabled).
+     */
     public static double cap(Level level, int x, int y, int z, double rate) {
-        if (!of(level).slow()) return rate;
-        Room r = at(level, x, y, z);
-        return r != null && r.slow() ? Math.min(rate, r.rate()) : rate;
+        State s = of(level);
+        if (!s.slow() || !StasisConfig.enabled) return rate;
+        Room[] rs = s.columns().get(ChunkPos.pack(x >> 4, z >> 4));
+        if (rs == null) return rate;
+        for (Room r : rs) if (r.slow() && r.rate() < rate && r.contains(x, y, z)) rate = r.rate();
+        return rate;
+    }
+
+    /** Does an accelerator's room (not a damper's) hold the block? Its cells run, in stopped land too. */
+    public static boolean runs(Level level, int x, int y, int z) {
+        State s = of(level);
+        if (s.rooms().isEmpty()) return false;
+        Room[] rs = s.columns().get(ChunkPos.pack(x >> 4, z >> 4));
+        if (rs == null) return false;
+        for (Room r : rs) if (!r.slow() && r.contains(x, y, z)) return true;
+        return false;
     }
 
     /** Does a room touch this chunk column? */
@@ -139,7 +156,7 @@ public final class Rooms {
         return false;
     }
 
-    /** An accelerator's room formed, changed or stopped (null): the rule, the clients and the light follow. */
+    /** A machine's room (an accelerator's or a damper's) formed, changed or went (null): the rule, the clients and the light follow. */
     static void put(ServerLevel level, long key, Room room) {
         State s = of(level);
         Room old = null;
@@ -167,7 +184,7 @@ public final class Rooms {
         // where a room appears or goes in stopped land, or a damper's room stops or starts again, the flames inside light
         // or go dark (Flames)
         boolean shape = room == null || old == null || !room.sameShape(old);
-        if (shape && Stasis.stops(level) || stopNow != stopBefore) {
+        if (shape && (Stasis.stops(level) || stopNow || stopBefore) || stopNow != stopBefore) {
             Room r = room != null ? room : old;
             int[] ys = {r.y0(), r.y0() + r.sy() - 1};
             for (int cx = r.x0() >> 4; cx <= (r.x0() + r.sx() - 1) >> 4; cx++)
@@ -180,7 +197,7 @@ public final class Rooms {
         put(level, key, room);
     }
 
-    /** Level unload: forget its rooms (their accelerators register them again when they run). */
+    /** Level unload: forget its rooms (their machines register them again when they run). */
     static void unload(Level level) {
         if (!server.containsKey(level)) return;
         Map<Level, State> m = new IdentityHashMap<>(server);

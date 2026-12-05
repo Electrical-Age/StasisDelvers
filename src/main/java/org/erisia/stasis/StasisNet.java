@@ -492,7 +492,7 @@ public final class StasisNet {
 
     static void register(IEventBus modBus) {
         modBus.addListener(RegisterPayloadHandlersEvent.class, e -> {
-            var r = e.registrar(BuildInfo.channelVersion("21"));   // (+ the build commit: a mismatched pack is refused at login)  21: bolt carries hush (an overcharged tower's outward bolts don't cut the sound); 20: death_point (the recovery compass follows a possessed body); 19: fields carry the fields bound to entities (quern vehicles); 18: console_rate (the accelerator slider); 17: rooms (riftstone rooms); 16: field_speeds (acceleration fields' achieved rates); 15: gate_rifts carries the lanced rifts' breach steps; 14: gate_rifts carries the lance's return rifts; 13: spread_state carries the End event (fog); 12: the End's stillness and the storms' origin
+            var r = e.registrar(BuildInfo.channelVersion("22"));   // (+ the build commit: a mismatched pack is refused at login)  22: rooms carry a chronal damper's rate under 1; 21: bolt carries hush (an overcharged tower's outward bolts don't cut the sound); 20: death_point (the recovery compass follows a possessed body); 19: fields carry the fields bound to entities (quern vehicles); 18: console_rate (the accelerator slider); 17: rooms (riftstone rooms); 16: field_speeds (acceleration fields' achieved rates); 15: gate_rifts carries the lanced rifts' breach steps; 14: gate_rifts carries the lance's return rifts; 13: spread_state carries the End event (fog); 12: the End's stillness and the storms' origin
             r.playToServer(DigStilled.TYPE, DigStilled.CODEC, (p, ctx) -> {
                 if (ctx.player() instanceof ServerPlayer sp) StilledLiquids.dig(sp);
             });

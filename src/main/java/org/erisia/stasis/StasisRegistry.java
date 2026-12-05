@@ -174,7 +174,7 @@ public final class StasisRegistry {
         WildResonatorBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_GREEN).strength(3f, 9f)
             .requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.AMETHYST).lightLevel(st -> 4));
     public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.BlockItem> WILD_RESONATOR = ITEMS.registerSimpleBlockItem(WILD_RESONATOR_BLOCK);
-    /** Refined riftstone (λ-Nero): chronal casing that lets a riftstone room grow bigger and cost less (ChronalAcceleratorBlockEntity). */
+    /** Refined riftstone (λ-Nero): chronal casing that lets a riftstone room grow bigger and cost less (RoomMachineBlockEntity). */
     public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> REFINED_RIFTSTONE = BLOCKS.registerSimpleBlock("refined_riftstone",
         p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_PURPLE).strength(3f, 12f).requiresCorrectToolForDrops()
             .sound(net.minecraft.world.level.block.SoundType.DEEPSLATE_BRICKS));

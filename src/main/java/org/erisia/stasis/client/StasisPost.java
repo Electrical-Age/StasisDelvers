@@ -182,7 +182,7 @@ public final class StasisPost {
     static boolean returnsOnly(net.minecraft.world.level.Level level) {
         if (Stasis.stops(level)) return false;
         int seed = ClientFields.deepSeed();
-        return seed != 0 && org.erisia.stasis.StaticDeeps.hasReturns(seed) || org.erisia.stasis.Rooms.anySlow(level);
+        return seed != 0 && org.erisia.stasis.StaticDeeps.hasReturns(seed) || Stasis.gated(level);
     }
 
     private static List<org.erisia.stasis.StaticDeeps.Deep> nearCache = List.of();

@@ -138,15 +138,31 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
         return W_PER_BLOCK * shape.volume() * drawFactor(rate) * (1 - 0.5 * refined);
     }
 
+    /**
+     * Ticks of a setting's draw the store must hold to start the room or move it to a costlier setting. Without it, an
+     * input between two settings' draws flipped the room between them every tick (review 2026-12-05): a packet, a
+     * re-mesh and a relight each time, and for a damper a player's freezing grace renewed on every stop.
+     */
+    static final int STEP_UP_TICKS = 40;
+
+    /** FE a tick at a rate. */
+    int feAt(double rate) {
+        return (int) Math.ceil(drawW(rate) / 20 * TowerBlockEntity.FE_PER_J);
+    }
+
     void serverTick(ServerLevel sl) {
         if (ticks++ % 40 == 0) refill(sl);
         boolean nextOn = false;
         double next = 1;
         if (shape != null) {
-            // the setting, else the next one toward plain time the store carries (the lowest step that still holds a room)
+            // the setting, else the next one toward plain time the store carries (the lowest step that still holds a room);
+            // starting, or a costlier setting than now, only with STEP_UP_TICKS of it in store
+            double nowW = on ? drawW(running) : -1;
             for (int s = step(); s >= block().lowestStep(); s--) {
                 double r = block().rate(s);
-                if (store.take((int) Math.ceil(drawW(r) / 20 * TowerBlockEntity.FE_PER_J))) {
+                int fe = feAt(r);
+                if (drawW(r) > nowW && store.amount() < fe * STEP_UP_TICKS) continue;
+                if (store.take(fe)) {
                     nextOn = true;
                     next = r;
                     break;
@@ -179,6 +195,12 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
         return new Rooms.Room(r.key(), r.x0(), r.y0(), r.z0(), r.sx(), r.sy(), r.sz(), r.bits(), rate);
     }
 
+    /** Testing: set what the store holds (FE). */
+    public void testSetStore(int fe) {
+        store.size();
+        store.load(fe);
+    }
+
     /** Testing (/stasis room charge): fill the store. */
     void testFill() {
         store.size();
@@ -188,10 +210,11 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
     /** What a click shows: the room and its draw, or why there's none. */
     public String status() {
         if (shape == null) return why;
+        if (step() < block().lowestStep()) return String.format("Room of %d blocks: off", shape.volume());
         double low = block().rate(block().lowestStep());
         return String.format("Room of %d blocks (%.0f%% refined walls, max %d): %s, %s at %s", shape.volume(), refined * 100,
             maxVolume(refined), on ? "running at " + RoomMachineBlock.rateText(running)
-                : store.amount() >= drawW(low) / 20 * TowerBlockEntity.FE_PER_J ? "starting" : "no power", mods.eln.api.Meters.watts(drawW(want())),
+                : store.amount() >= feAt(low) * STEP_UP_TICKS ? "starting" : "no power", mods.eln.api.Meters.watts(drawW(want())),
             RoomMachineBlock.rateText(want()))
             + String.format(", store %.0f s", store.amount() / Math.max(1e-9, drawW(want()) * TowerBlockEntity.FE_PER_J));
     }

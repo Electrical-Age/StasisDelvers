@@ -263,10 +263,7 @@ public final class Stasis {
                 }
             }
         // a working accelerator's riftstone room runs (Rooms; λ-Nero), in stopped land too (a damper's: rateAt caps it)
-        if (rate < 1.0) {
-            Rooms.Room room = Rooms.at(level, x, y, z);
-            if (room != null && !room.slow()) rate = 1.0;
-        }
+        if (rate < 1.0 && Rooms.runs(level, x, y, z)) rate = 1.0;
         // no field holds a rift (Baughn): a stopped, dark hole through it
         if (rate > 0 && StaticDeeps.inRift(level, x, y, z)) return 0.0;
         return rate;
@@ -283,8 +280,7 @@ public final class Stasis {
     static boolean heldOff(Level level, int x, int y, int z, int except) {
         int cx = x >> 4, cz = z >> 4;
         if (inSpawn(level, cx, cz) || Lulls.rateAt(level, x, z) > 0) return true;
-        Rooms.Room room = Rooms.at(level, x, y, z);
-        if (room != null) return !room.slow();   // (an accelerator's room holds; a damper's never runs faster than round it)
+        if (Rooms.runs(level, x, y, z)) return true;   // (an accelerator's room holds; a damper's doesn't, nor hides a field)
         Field[] fs = index(level).columns.get(ChunkPos.pack(cx, cz));
         if (fs == null) return false;
         for (Field f : fs) if (f.id() != except && f.containsBlock(x, y, z)) return true;
