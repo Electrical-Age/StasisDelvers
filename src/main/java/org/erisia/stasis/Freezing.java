@@ -136,7 +136,8 @@ public final class Freezing {
         }
         s.counted++;
         Suits.tick(p);
-        boolean stopped = p.isAlive() && !Stasis.isRunning(level, p.blockPosition());
+        // (a field wagon's train carries its riders through stopped land: Baughn 2026-12-06, compat/trainmod)
+        boolean stopped = p.isAlive() && !Stasis.isRunning(level, p.blockPosition()) && !org.erisia.stasis.compat.trainmod.Trains.carries(p);
         boolean grace = level.getGameTime() < s.graceUntil;
         boolean suited = false;
         // in an eddy (a pocket drifting through a weak field) an unsuited player is held, never made a statue: the

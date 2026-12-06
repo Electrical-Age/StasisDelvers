@@ -581,8 +581,16 @@ public final class Stasis {
         if (!gated(level)) return false;
         // (a train is one body: frozen if any of its cars would be by its own place, unless a field wagon holds it)
         if (org.erisia.stasis.compat.trainmod.Trains.isCar(e))
-            return org.erisia.stasis.compat.trainmod.Trains.frozen(level, e, c -> frozenByPlace(level, c));
+            return org.erisia.stasis.compat.trainmod.Trains.state(level, e, c -> frozenByPlace(level, c))
+                == org.erisia.stasis.compat.trainmod.Trains.State.FROZEN;
         return frozenByPlace(level, e);
+    }
+
+    /** Is this train car's consist held by a field wagon this tick (judged now if it wasn't yet)? Its cars run 1x. */
+    public static boolean heldTrain(Entity e) {
+        return e.level() instanceof ServerLevel level && gated(level) && org.erisia.stasis.compat.trainmod.Trains.isCar(e)
+            && org.erisia.stasis.compat.trainmod.Trains.state(level, e, c -> frozenByPlace(level, c))
+            == org.erisia.stasis.compat.trainmod.Trains.State.HELD;
     }
 
     /** Would this entity stand still by its own place and kind alone (frozenUnheld before any train rule)? */

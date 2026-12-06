@@ -356,6 +356,10 @@ public final class StasisRegistry {
         DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.ATTACHMENT_TYPES, StasisDelvers.MODID);
     public static final java.util.function.Supplier<net.neoforged.neoforge.attachment.AttachmentType<Boolean>> FROZEN = ATTACHMENTS.register("frozen",
         () -> net.neoforged.neoforge.attachment.AttachmentType.builder(() -> false).sync(net.minecraft.network.codec.ByteBufCodecs.BOOL).build());
+    /** A train car a field wagon holds through stopped or slow time (compat/trainmod/Trains): synced for its St. Elmo's
+     *  fire (client/HeldTrains), not saved (judged every tick). */
+    public static final java.util.function.Supplier<net.neoforged.neoforge.attachment.AttachmentType<Boolean>> HELD = ATTACHMENTS.register("held",
+        () -> net.neoforged.neoforge.attachment.AttachmentType.builder(() -> false).sync(net.minecraft.network.codec.ByteBufCodecs.BOOL).build());
     /**
      * Thrown things (an item a player drops or throws, a snowball, an arrow) start at the thrower's rate and ease to the
      * place's over Launches.EASE ticks (Baughn 2026-11-10): {game tick thrown, thrower's rate}. Synced so the client

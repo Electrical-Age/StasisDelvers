@@ -302,13 +302,17 @@ public final class StasisGameTests {
                 b.setPos(stopped);
                 c.check("one car in stopped land: the whole train is frozen", (org.erisia.stasis.compat.trainmod.Trains.forget() && Stasis.isFrozen(a)) && Stasis.isFrozen(b),
                     "a " + Stasis.isFrozen(a) + ", b " + Stasis.isFrozen(b));
-                java.util.function.Predicate<net.minecraft.world.entity.Entity> wagon = e -> e == a;
-                org.erisia.stasis.compat.trainmod.Trains.HOLDERS.add(wagon);
+                org.erisia.stasis.compat.trainmod.Trains.Hold wagon = (lv, members) -> members.contains(a);
+                org.erisia.stasis.compat.trainmod.Trains.HOLDS.add(wagon);
                 try {
-                    c.check("a car that holds the train (a field wagon): none frozen", (org.erisia.stasis.compat.trainmod.Trains.forget() && !Stasis.isFrozen(a)) && !Stasis.isFrozen(b), "");
+                    c.check("a car that holds the train (a field wagon): none frozen, both flagged held",
+                        (org.erisia.stasis.compat.trainmod.Trains.forget() && !Stasis.isFrozen(a)) && !Stasis.isFrozen(b)
+                            && org.erisia.stasis.compat.trainmod.Trains.held(a) && org.erisia.stasis.compat.trainmod.Trains.held(b), "");
                 } finally {
-                    org.erisia.stasis.compat.trainmod.Trains.HOLDERS.remove(wagon);
+                    org.erisia.stasis.compat.trainmod.Trains.HOLDS.remove(wagon);
                 }
+                c.check("the hold gone: frozen again, not held", (org.erisia.stasis.compat.trainmod.Trains.forget() && Stasis.isFrozen(a))
+                    && !org.erisia.stasis.compat.trainmod.Trains.held(b), "");
                 c.check("Grip Gloves hold no train car (too large: only a field wagon holds a train)",
                     !org.erisia.stasis.Grip.holdable(a), "");
                 a.discard();
