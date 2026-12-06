@@ -1,0 +1,20 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "trainmod"
+    }
+  ],
+  "result": {
+    "id": "trainmod:searchlight_signal",
+    "count": 1
+  },
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:iron_ingot",
+    "minecraft:copper_ingot",
+    "minecraft:redstone_torch",
+    "minecraft:glass_pane",
+    "#stasisdelvers:rift_crystals"
+  ]
+}

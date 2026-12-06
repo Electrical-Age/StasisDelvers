@@ -300,6 +300,7 @@ public final class StasisEvents {
             Stasis.invalidate(level);
             Rooms.unload(level);
             org.erisia.stasis.compat.trainmod.Trains.unload(level);
+            UnboundTicks.levelUnload(level);
         }
     }
 

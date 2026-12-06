@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "trainmod"
+    }
+  ],
+  "result": {
+    "id": "trainmod:catenary_single",
+    "count": 2
+  },
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "I": "minecraft:iron_ingot",
+    "R": "#stasisdelvers:rift_crystals"
+  },
+  "pattern": [
+    "IIC",
+    "IR ",
+    "I  "
+  ],
+  "type": "minecraft:crafting_shaped"
+}

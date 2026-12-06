@@ -37,7 +37,8 @@ public abstract class ServerLevelMixin {
      */
     @Inject(method = "isPositionTickingWithEntitiesLoaded", at = @At("RETURN"), cancellable = true)
     private void stasis$columnTicks(long chunkKey, CallbackInfoReturnable<Boolean> cir) {
-        if (cir.getReturnValueZ() && !Stasis.mayRunInColumn(self(), chunkKey)) cir.setReturnValue(false);
+        if (cir.getReturnValueZ() && !Stasis.mayRunInColumn(self(), chunkKey) && !org.erisia.stasis.UnboundTicks.column(self(), chunkKey))
+            cir.setReturnValue(false);   // (a column with a signal lamp's tick in it: UnboundTicks; its other blocks wait below)
     }
 
     /**
@@ -46,12 +47,21 @@ public abstract class ServerLevelMixin {
      */
     public <T> ScheduledTick<T> createTick(BlockPos pos, T type, int tickDelay, TickPriority priority) {
         ServerLevel l = self();
-        return new ScheduledTick<>(type, pos, Stasis.dueTick(l, pos, tickDelay), priority, l.nextSubTickCount());
+        return new ScheduledTick<>(type, pos, due(l, pos, type, tickDelay), priority, l.nextSubTickCount());
     }
 
     public <T> ScheduledTick<T> createTick(BlockPos pos, T type, int tickDelay) {
         ServerLevel l = self();
-        return new ScheduledTick<>(type, pos, Stasis.dueTick(l, pos, tickDelay), l.nextSubTickCount());
+        return new ScheduledTick<>(type, pos, due(l, pos, type, tickDelay), l.nextSubTickCount());
+    }
+
+    /** The due tick: by the place's running ticks (Stasis.dueTick), or vanilla's for an unbound tick (UnboundTicks). */
+    private static long due(ServerLevel l, BlockPos pos, Object type, int tickDelay) {
+        if (org.erisia.stasis.UnboundTicks.is(type)) {
+            org.erisia.stasis.UnboundTicks.note(l, pos);
+            return l.getGameTime() + tickDelay;
+        }
+        return Stasis.dueTick(l, pos, tickDelay);
     }
 
     /**
@@ -61,7 +71,7 @@ public abstract class ServerLevelMixin {
      */
     @Inject(method = "tickBlock", at = @At("HEAD"), cancellable = true)
     private void stasis$tickBlock(BlockPos pos, Block type, CallbackInfo ci) {
-        if (!Stasis.ticksNow(self(), pos)) {
+        if (!Stasis.ticksNow(self(), pos) && !org.erisia.stasis.UnboundTicks.is(type)) {
             self().scheduleTick(pos, type, 1);
             ci.cancel();
         }

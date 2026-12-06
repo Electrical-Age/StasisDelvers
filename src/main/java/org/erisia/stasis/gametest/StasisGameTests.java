@@ -442,6 +442,36 @@ public final class StasisGameTests {
                 w.discard();
             };
         }));
+        // trainmod's signal lamps tick in stopped land (#stasisdelvers:unbound_ticks), and their recipe and the catenary's
+        // take a rift crystal (Baughn 2026-12-06, board #89); the wagon recipes load
+        CASES.put("train_signals_unbound", new Spec(4, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            var sig = BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath("trainmod", "searchlight_signal"));
+            c.check("trainmod's searchlight signal exists", sig.isPresent(), "");
+            if (sig.isEmpty()) return () -> {};
+            BlockPos at = new BlockPos(12, 1, 4);
+            h.setBlock(at.below(), Blocks.STONE);
+            h.setBlock(at, sig.get().defaultBlockState());
+            return () -> {
+                BlockPos abs = h.absolutePos(at);
+                c.check("the signal stands in stopped land", !Stasis.isRunning(level, abs), "");
+                c.check("its block ticks are unbound (tag)", org.erisia.stasis.UnboundTicks.is(sig.get()), "");
+                c.check("its column lets ticks through", org.erisia.stasis.UnboundTicks.column(level, net.minecraft.world.level.ChunkPos.pack(abs.getX() >> 4, abs.getZ() >> 4)), "");
+                c.check("a plain block's ticks aren't", !org.erisia.stasis.UnboundTicks.is(Blocks.REPEATER), "");
+                var recipes = level.getServer().getRecipeManager();
+                java.util.List<String> bad = new java.util.ArrayList<>();
+                for (String n : java.util.List.of("searchlight_signal", "catenary_single", "catenary_double", "catenary_gantry")) {
+                    var r = recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath("trainmod", n)));
+                    boolean crystal = r.isPresent() && r.get().value().placementInfo().ingredients().stream()
+                        .anyMatch(i -> i.test(new ItemStack(org.erisia.stasis.StasisRegistry.RIFT_CRYSTAL_SMALL.get())));
+                    if (!crystal) bad.add(n);
+                }
+                c.check("signal and catenary recipes take a rift crystal", bad.isEmpty(), "without: " + bad);
+                for (String n : java.util.List.of("field_wagon", "field_wagon_dock"))
+                    if (recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath(StasisDelvers.MODID, n))).isEmpty()) bad.add(n);
+                c.check("the wagon and dock recipes load", bad.isEmpty(), "missing " + bad);
+            };
+        }));
         // Baughn 2026-11-08: the wither isn't stopped by stasis, nor are its skulls
         CASES.put("wither_unbound", new Spec(10, (h, c) -> {
             var w = h.spawn(EntityTypes.WITHER, new Vec3(12.5, 2.0, 4.5));

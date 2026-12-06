@@ -1,0 +1,6 @@
+{
+  "values": [
+    {"id": "trainmod:searchlight_signal", "required": false},
+    {"id": "trainmod:color_position_signal", "required": false}
+  ]
+}
