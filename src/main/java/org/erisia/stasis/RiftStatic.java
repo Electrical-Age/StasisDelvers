@@ -48,7 +48,7 @@ public class RiftStatic extends RiftFauna {
     }
 
     /** How many Static feed on this player's suit now (within REACH, at most 3; Freezing multiplies the draw by 1 + this). */
-    public static int feeding(ServerLevel level, Player p) {
+    public static int feeding(ServerLevel level, net.minecraft.world.entity.Entity p) {
         int n = level.getEntitiesOfClass(RiftStatic.class, p.getBoundingBox().inflate(REACH), s -> s.isAlive() && s.distanceToSqr(p) <= REACH * REACH).size();
         return Math.min(3, n);
     }

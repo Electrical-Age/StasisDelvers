@@ -74,6 +74,48 @@ public final class Freezing {
      * the countdown both use it (the countdown divided by the base draw alone, so it read 2x to 48x too long exactly
      * where a statue is nearest: review of 2026-11-09).
      */
+    /** The stopped-land weather at a place: the static zone (0 none, 1 outer, 2 rift), strata mist, a storm (1 mist,
+     *  2 rift) and whether it counts as a deep (drain x2, the Delver hold). */
+    record Hazard(int zone, boolean strataMist, int storm, boolean deep) {
+    }
+
+    /**
+     * The hazard at pos, as a player there meets it (Freezing.tick; a field wagon's train pays the same: trainDrain).
+     * In a deep (Deeps): suits drain twice as fast. An open lance gate holds its rift small and its disc is a door; a
+     * return rift is a door home (Lance, spared): no statue there, nor the eye's touch (the outer zone's rules instead).
+     * Strata weather (Pockets): a rift pocket is a rift; mist and its violet warning count as the static outer zone (x2
+     * drain, and a Delver-only freeze ends as a statue: a mist spell lasts too long to hold someone). The worse of the
+     * static zone and the pocket wins. Storms (stage 3): a storm rift is a rift, storm mist a drifting deep.
+     */
+    static Hazard hazard(ServerLevel level, net.minecraft.core.BlockPos pos, boolean stopped, boolean eddy, java.util.function.BooleanSupplier spared) {
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        int zone = stopped ? StaticDeeps.zone(level, x, y, z) : 0;
+        if (zone == 2 && spared.getAsBoolean()) zone = 1;
+        boolean strataMist = false;
+        if (stopped && zone < 2) {
+            Pockets.Weather w = Pockets.at(level, x, y, z);
+            if (w != null && w.state() == Pockets.State.RIFT) zone = 2;
+            else if (w != null && w.state() != Pockets.State.CLEAR && zone == 0) strataMist = true;
+        }
+        int storm = stopped && zone < 2 ? Storms.at(level, x, y, z) : 0;
+        if (storm == 2) zone = 2;
+        boolean deep = stopped && !eddy && (zone > 0 || strataMist || storm == 1 || Deeps.at(level, x, y, z) > Deeps.THRESHOLD);
+        return new Hazard(zone, strataMist, storm, deep);
+    }
+
+    /**
+     * A field wagon's draw factor for one car (Baughn 2026-12-06: running through a hazard drains it faster, as a suit
+     * there drains: the static zone x3, a deep, mist or storm x2, each Static within reach adding the draw again). 1 where
+     * time runs or the car meets no hazard.
+     */
+    public static int trainDrain(ServerLevel level, net.minecraft.world.entity.Entity car) {
+        var pos = car.blockPosition();
+        boolean stopped = !Stasis.isRunning(level, pos);
+        if (!stopped) return 1;
+        Hazard hz = hazard(level, pos, true, Stasis.isRunningSteady(level, pos), () -> false);
+        return drainFactor(hz.zone(), hz.deep(), 0, RiftStatic.feeding(level, car));
+    }
+
     static int drainFactor(int zone, boolean deep, int missing, int statics) {
         return (zone == 1 ? 3 : deep ? 2 : 1) * (1 + missing) * (1 + statics);
     }
@@ -143,25 +185,11 @@ public final class Freezing {
         // in an eddy (a pocket drifting through a weak field) an unsuited player is held, never made a statue: the
         // pocket moves on within seconds (Baughn)
         boolean eddy = stopped && Stasis.isRunningSteady(level, p.blockPosition());
-        boolean strataMist = false;
         // in a deep (Deeps): suits drain twice as fast; a Delver suit only slows the freeze (a quarter rate), and a
         // full freeze there holds the player for a minute instead of making a statue (the deep is passing weather)
-        int zone = stopped ? StaticDeeps.zone(level, p.getBlockX(), p.getBlockY(), p.getBlockZ()) : 0;
-        // an open lance gate holds its rift small and its disc is a door; a return rift is a door home (Lance): no statue
-        // there, nor the eye's touch (the outer zone's rules instead)
-        if (zone == 2 && Lance.spares(level, p)) zone = 1;
-        // strata weather (Pockets): a rift pocket is a rift; mist and its violet warning count as the static outer zone
-        // (x2 drain, and a Delver-only freeze ends as a statue: a mist spell lasts too long to hold someone). The worse
-        // of the static zone and the pocket wins.
-        if (stopped && zone < 2) {
-            Pockets.Weather w = Pockets.at(level, p.getBlockX(), p.getBlockY(), p.getBlockZ());
-            if (w != null && w.state() == Pockets.State.RIFT) zone = 2;
-            else if (w != null && w.state() != Pockets.State.CLEAR && zone == 0) strataMist = true;
-        }
-        // storms (stage 3): storm rift is a rift, storm mist a drifting deep (passing weather: the Delver hold)
-        int storm = stopped && zone < 2 ? Storms.at(level, p.getBlockX(), p.getBlockY(), p.getBlockZ()) : 0;
-        if (storm == 2) zone = 2;
-        boolean deep = stopped && !eddy && (zone > 0 || strataMist || storm == 1 || Deeps.at(level, p.getBlockX(), p.getBlockY(), p.getBlockZ()) > Deeps.THRESHOLD);
+        Hazard hz = hazard(level, p.blockPosition(), stopped, eddy, () -> Lance.spares(level, p));
+        int zone = hz.zone(), storm = hz.storm();
+        boolean strataMist = hz.strataMist(), deep = hz.deep();
         // only a drifting deep stops this spot: running spread land (Baughn 2026-10-19), passing weather
         boolean spreadDeep = deep && zone == 0 && !strataMist && storm == 0 && Stasis.spreadRuns(level, p.getBlockX(), p.getBlockZ());
         // a hold lasts while the deep is over the player (Baughn: it crosses in a minute at worst), 2 min at most

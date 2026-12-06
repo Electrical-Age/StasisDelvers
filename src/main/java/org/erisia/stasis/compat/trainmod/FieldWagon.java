@@ -125,7 +125,10 @@ public final class FieldWagon {
             have += energy(s);
         }
         if (stores == null) return false;
-        double need = W_PER_CAR * members.size() / 20;
+        // 40 W a car, times each car's hazard factor (Freezing.trainDrain, judged once a second per car: the static zone,
+        // deeps, mist, storms and Static drain a held train as they drain a suit; Baughn 2026-12-06, 1579204397827760242)
+        double need = 0;
+        for (Entity m : members) need += W_PER_CAR * drainOf(level, m) / 20;
         if (have < need || have <= 0) return false;
         for (CompoundTag s : stores) {
             double e = energy(s);
@@ -138,6 +141,19 @@ public final class FieldWagon {
             for (var p : Trains.riders(members))
                 p.sendOverlayMessage(Component.translatable("message.stasisdelvers.field_wagon.low"));
         return true;
+    }
+
+    /** Each car's hazard factor, refreshed once a second (the hazard lookups are too dear for every car every tick). */
+    private static final java.util.Map<Entity, long[]> DRAIN = new java.util.WeakHashMap<>();
+
+    static int drainOf(ServerLevel level, Entity car) {
+        long now = level.getGameTime();
+        long[] d = DRAIN.get(car);
+        if (d == null || now - d[1] >= 20 || now < d[1]) {
+            d = new long[]{org.erisia.stasis.Freezing.trainDrain(level, car), now};
+            DRAIN.put(car, d);
+        }
+        return (int) d[0];
     }
 
     /** The wagon's behaviour: a click shows its charge; its batteries are heavy. */

@@ -344,6 +344,11 @@ public final class StasisGameTests {
                 c.check("a mob riding the held train isn't frozen (a conductor rides its time)", mob.getVehicle() == b && !Stasis.isFrozen(mob), "");
                 c.check("the wagon paid 40 W x 2 cars a tick", e0 - e1 >= perTick * (ticks - 1) - 1e-6 && e0 - e1 <= perTick * (ticks + 3) + 1e-6,
                     String.format("%.1f J over %d ticks (%.1f J a tick expected)", e0 - e1, ticks, perTick));
+                c.check("no hazard where it stands: draw factor 1", org.erisia.stasis.Freezing.trainDrain(level, a) == 1, "");
+                var stat = h.spawn(org.erisia.stasis.StasisRegistry.RIFT_STATIC.get(), new Vec3(11.5, 1.0, 5.5));
+                int withStatic = org.erisia.stasis.Freezing.trainDrain(level, a);
+                stat.discard();
+                c.check("a Static beside the car drains the wagon faster, as it drains a suit (Baughn)", withStatic == 2, "factor " + withStatic);
                 rider.stopRiding();
                 c.check("only the pig aboard (a conductor stands for it): still held, not parked",
                     org.erisia.stasis.compat.trainmod.Trains.forget() && !Stasis.isFrozen(a), "");
