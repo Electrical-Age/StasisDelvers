@@ -265,6 +265,56 @@ public final class StasisGameTests {
                 c.check("the server marks it frozen for the client", cart.getData(org.erisia.stasis.StasisRegistry.FROZEN.get()), "");
             };
         }));
+        // jrddunbr's trainmod: a train is one body (Baughn 2026-12-06, board #89). Every car of a consist is frozen if
+        // any car of it stands in stopped land, unless a field wagon holds the train; Grip Gloves hold no train car
+        CASES.put("train_consist_one_body", new Spec(4, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+                .getOptional(net.minecraft.resources.Identifier.fromNamespaceAndPath("trainmod", "flatcar"));
+            c.check("trainmod is loaded (build.gradle copies it into run/mods)", type.isPresent(), "");
+            if (type.isEmpty()) return () -> {};
+            java.util.UUID ua = java.util.UUID.randomUUID(), ub = java.util.UUID.randomUUID();
+            java.util.function.BiFunction<java.util.UUID, net.minecraft.nbt.CompoundTag, net.minecraft.world.entity.Entity> car = (id, links) -> {
+                var tag = links.copy();
+                tag.putString("id", "trainmod:flatcar");
+                tag.store("UUID", net.minecraft.core.UUIDUtil.CODEC, id);
+                var e = net.minecraft.world.entity.EntityType.loadEntityRecursive(net.minecraft.world.level.storage.TagValueInput.create(
+                    net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), tag), level,
+                    net.minecraft.world.entity.EntitySpawnReason.COMMAND, x -> x);
+                return e;
+            };
+            var la = new net.minecraft.nbt.CompoundTag();
+            la.store("Rear", net.minecraft.core.UUIDUtil.CODEC, ub);
+            var lb = new net.minecraft.nbt.CompoundTag();
+            lb.store("Front", net.minecraft.core.UUIDUtil.CODEC, ua);
+            var a = car.apply(ua, la);
+            var b = car.apply(ub, lb);
+            Vec3 run = h.absoluteVec(new Vec3(3.5, 1.0, 4.5)), run2 = h.absoluteVec(new Vec3(1.5, 1.0, 4.5)),
+                stopped = h.absoluteVec(new Vec3(12.5, 1.0, 4.5));
+            a.setPos(run);
+            b.setPos(run2);
+            level.addFreshEntity(a);
+            level.addFreshEntity(b);
+            return () -> {
+                c.check("the API reads the consist (two coupled cars)", org.ja4.trainmod.api.RailcarType.consist(a)
+                    .map(k -> k.members().size()).orElse(0) == 2, "");
+                c.check("both cars in running land: neither frozen", !Stasis.isFrozen(a) && !Stasis.isFrozen(b), "");
+                b.setPos(stopped);
+                c.check("one car in stopped land: the whole train is frozen", (org.erisia.stasis.compat.trainmod.Trains.forget() && Stasis.isFrozen(a)) && Stasis.isFrozen(b),
+                    "a " + Stasis.isFrozen(a) + ", b " + Stasis.isFrozen(b));
+                java.util.function.Predicate<net.minecraft.world.entity.Entity> wagon = e -> e == a;
+                org.erisia.stasis.compat.trainmod.Trains.HOLDERS.add(wagon);
+                try {
+                    c.check("a car that holds the train (a field wagon): none frozen", (org.erisia.stasis.compat.trainmod.Trains.forget() && !Stasis.isFrozen(a)) && !Stasis.isFrozen(b), "");
+                } finally {
+                    org.erisia.stasis.compat.trainmod.Trains.HOLDERS.remove(wagon);
+                }
+                c.check("Grip Gloves hold no train car (too large: only a field wagon holds a train)",
+                    !org.erisia.stasis.Grip.holdable(a), "");
+                a.discard();
+                b.discard();
+            };
+        }));
         // Baughn 2026-11-08: the wither isn't stopped by stasis, nor are its skulls
         CASES.put("wither_unbound", new Spec(10, (h, c) -> {
             var w = h.spawn(EntityTypes.WITHER, new Vec3(12.5, 2.0, 4.5));

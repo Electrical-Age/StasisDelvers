@@ -578,7 +578,16 @@ public final class Stasis {
      *  pays for a mount only then.) */
     static boolean frozenUnheld(Entity e) {
         if (!(e.level() instanceof ServerLevel level) || e instanceof net.minecraft.world.entity.player.Player) return false;
-        if (!gated(level) || e.typeHolder().is(UNBOUND) || Possession.running(e) || PossessedStatue.running(e)) return false;   // (a Puppeteer's host: its bursts)
+        if (!gated(level)) return false;
+        // (a train is one body: frozen if any of its cars would be by its own place, unless a field wagon holds it)
+        if (org.erisia.stasis.compat.trainmod.Trains.isCar(e))
+            return org.erisia.stasis.compat.trainmod.Trains.frozen(level, e, c -> frozenByPlace(level, c));
+        return frozenByPlace(level, e);
+    }
+
+    /** Would this entity stand still by its own place and kind alone (frozenUnheld before any train rule)? */
+    private static boolean frozenByPlace(ServerLevel level, Entity e) {
+        if (e.typeHolder().is(UNBOUND) || Possession.running(e) || PossessedStatue.running(e)) return false;   // (a Puppeteer's host: its bursts)
         if (isRunning(level, e.blockPosition()) || Launches.easing(e, level.getGameTime())) return false;   // (thrown: eases to a halt)
         return !QuernVehicles.carried(level, e);
     }

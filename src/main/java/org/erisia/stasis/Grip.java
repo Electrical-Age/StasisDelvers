@@ -30,8 +30,15 @@ public final class Grip {
         return first.isEmpty() ? CuriosCompat.gloves(p, s -> true) : first;
     }
 
+    /** Can gloves hold this mount at all? Not a train car: locomotives are too large for Grip Gloves, and only a field
+     *  wagon holds a train (Baughn 2026-12-06, compat/trainmod/Trains). */
+    public static boolean holdable(Entity e) {
+        return !org.erisia.stasis.compat.trainmod.Trains.isCar(e);
+    }
+
     /** Is this entity held running by its rider's gloves? (Stasis.isFrozen: asked only once the entity would be frozen.) */
     static boolean holds(Entity e) {
+        if (!holdable(e)) return false;
         if (!e.isVehicle() || !(e.getFirstPassenger() instanceof ServerPlayer p) || p.isSpectator()) return false;
         ItemStack g = gloves(p);
         return !g.isEmpty() && ((GripGlovesItem) g.getItem()).getEnergy(g) > 0 && Suits.protectsWithoutDraw(p);
@@ -58,7 +65,7 @@ public final class Grip {
             }
         }
         Entity v = p.getVehicle();
-        if (v != null && !(v instanceof net.minecraft.world.entity.player.Player) && v.getFirstPassenger() == p
+        if (v != null && !(v instanceof net.minecraft.world.entity.player.Player) && holdable(v) && v.getFirstPassenger() == p
             && Stasis.frozenUnheld(v) && e > 0 && Suits.protectsWithoutDraw(p))
             e -= (v instanceof LivingEntity ? GripGlovesItem.LIVING_W : GripGlovesItem.THING_W) * Math.max(1, factor);
         item.setEnergy(g, e);
