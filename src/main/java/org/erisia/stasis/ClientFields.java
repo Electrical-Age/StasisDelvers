@@ -24,6 +24,29 @@ public final class ClientFields {
         return false;
     }
 
+    /**
+     * Where weather falling towards (x, y, z) meets the shields over it: just above the top of every sphere field
+     * holding the point (nested or overlapping ones too), or y itself outside them. The rain heard under a shield is
+     * the rain there (ClientLevelMixin).
+     */
+    public static double aboveShields(double x, double y, double z) {
+        return aboveShields(fields(), x, y, z);
+    }
+
+    static double aboveShields(List<Field> fs, double x, double y, double z) {
+        for (int i = 0; i < 8; i++) {
+            double top = Double.NEGATIVE_INFINITY;
+            for (Field f : fs) {
+                if (f.column() || !f.containsPoint(x, y, z)) continue;
+                double t = f.shieldTop(x, z);
+                top = Math.max(top, Double.isNaN(t) ? y : t);   // (NaN: on the rim, within rounding)
+            }
+            if (top == Double.NEGATIVE_INFINITY) break;
+            y = Math.max(y, top) + 0.5;
+        }
+        return y;
+    }
+
     public static List<Field> fields() {
         return fields;
     }

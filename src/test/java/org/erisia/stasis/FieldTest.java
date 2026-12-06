@@ -125,4 +125,18 @@ class FieldTest {
         assertEquals(1.0, f.rate());
         assertArrayEquals(new double[]{1, 1, 1, 1}, new double[]{f.stretch().e(), f.stretch().s(), f.stretch().w(), f.stretch().n()});
     }
+
+    /** Rain heard under a shield is the rain over it (ClientLevelMixin): the point found is above y and in no sphere field. */
+    @Property(tries = 300)
+    void aboveShieldsLeavesEveryShield(@ForAll("fields") Field a, @ForAll("fields") Field b,
+                                       @ForAll @DoubleRange(min = -20, max = 20) double x, @ForAll @DoubleRange(min = -20, max = 20) double y,
+                                       @ForAll @DoubleRange(min = -20, max = 20) double z) {
+        var fs = java.util.List.of(a, b);
+        double top = ClientFields.aboveShields(fs, x, y, z);
+        boolean under = (!a.column() && a.containsPoint(x, y, z)) || (!b.column() && b.containsPoint(x, y, z));
+        if (!under) assertEquals(y, top);
+        else assertTrue(top > y);
+        assertFalse(!a.column() && a.containsPoint(x, top, z), "still under a");
+        assertFalse(!b.column() && b.containsPoint(x, top, z), "still under b");
+    }
 }

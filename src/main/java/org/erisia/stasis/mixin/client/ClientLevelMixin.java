@@ -53,6 +53,11 @@ public abstract class ClientLevelMixin {
                                   float volume, float pitch, boolean delay,
                                   com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
         if (!Stasis.isRunning(level, pos.above())) return;   // (stopped land: the rain hangs still and silent)
+        // under a shield the sound is of rain on the shield: silent too when the rain over it hangs still (Dysnomia
+        // 12-06: in a field in stopped land, a roof inside it sounded of rain, vanilla's "rain above")
+        double px = pos.getX() + 0.5, py = pos.getY() + 1.5, pz = pos.getZ() + 0.5;
+        if (org.erisia.stasis.ClientFields.underShield(px, py, pz)
+            && !Stasis.isRunning(level, BlockPos.containing(px, org.erisia.stasis.ClientFields.aboveShields(px, py, pz), pz))) return;
         // under a field's shield the rain drums on it, muffled (Baughn)
         var cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera().position();
         if (org.erisia.stasis.ClientFields.underShield(cam.x, cam.y, cam.z)) {

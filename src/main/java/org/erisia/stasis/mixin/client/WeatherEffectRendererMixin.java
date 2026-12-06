@@ -44,11 +44,8 @@ public abstract class WeatherEffectRendererMixin {
     private static int stasis$shelter(int x, int z, int bottomY, int topY) {
         double cx = x + 0.5, cz = z + 0.5;
         for (var f : org.erisia.stasis.ClientFields.fields()) {
-            if (f.column()) continue;
-            // (in the field's unit-sphere space: booms stretch it along the ground, Field.Stretch)
-            double dx = cx - f.x(), dz = cz - f.z(), u = dx / f.ax(dx), w = dz / f.az(dz), q = u * u + w * w;
-            if (q >= 1) continue;
-            double h = f.radius() * Math.sqrt(1 - q), top = f.y() + h, bottom = f.y() - h;
+            double top = f.shieldTop(cx, cz), bottom = 2 * f.y() - top;
+            if (Double.isNaN(top)) continue;
             if (bottomY >= top || topY <= bottom) continue;   // (the column misses the sphere)
             bottomY = Math.min(topY, Math.max(bottomY, (int) Math.ceil(top)));
         }

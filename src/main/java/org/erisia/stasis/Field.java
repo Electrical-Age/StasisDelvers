@@ -154,6 +154,17 @@ public record Field(int id, double x, double y, double z, double radius, double 
         return radius * (column ? 1 : dz >= 0 ? stretch.s : stretch.n);
     }
 
+    /**
+     * The top of the shield over column (x, z), or NaN where the column misses it or for a column field (no shield):
+     * where weather falling there meets it (WeatherEffectRendererMixin, ClientFields.aboveShields). The bottom is
+     * 2 y - top. In the unit-sphere space: booms stretch it along the ground (Stretch).
+     */
+    public double shieldTop(double px, double pz) {
+        if (column) return Double.NaN;
+        double dx = px - x, dz = pz - z, u = dx / ax(dx), w = dz / az(dz), q = u * u + w * w;
+        return q >= 1 ? Double.NaN : y + radius * Math.sqrt(1 - q);
+    }
+
     /** The farthest the field reaches horizontally from its centre (bounds: chunk index, tickets, re-meshing). */
     public double reach() {
         return column ? radius : radius * stretch.max();
