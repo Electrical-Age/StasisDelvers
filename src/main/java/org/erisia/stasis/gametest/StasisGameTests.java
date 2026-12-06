@@ -452,7 +452,13 @@ public final class StasisGameTests {
             BlockPos at = new BlockPos(12, 1, 4);
             h.setBlock(at.below(), Blocks.STONE);
             h.setBlock(at, sig.get().defaultBlockState());
+            // a lit redstone lamp with no power in the same column: its turn-off tick must stay held (stopped land)
+            BlockPos lampAt = new BlockPos(13, 1, 4);
+            h.setBlock(lampAt, Blocks.REDSTONE_LAMP.defaultBlockState().setValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT, true));
+            level.scheduleTick(h.absolutePos(lampAt), Blocks.REDSTONE_LAMP, 1);
             return () -> {
+                c.check("another block's tick in the signal's column stays held (the lamp stays lit)",
+                    h.getBlockState(lampAt).getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT), "");
                 BlockPos abs = h.absolutePos(at);
                 c.check("the signal stands in stopped land", !Stasis.isRunning(level, abs), "");
                 c.check("its block ticks are unbound (tag)", org.erisia.stasis.UnboundTicks.is(sig.get()), "");

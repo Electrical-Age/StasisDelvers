@@ -71,7 +71,11 @@ public abstract class ServerLevelMixin {
      */
     @Inject(method = "tickBlock", at = @At("HEAD"), cancellable = true)
     private void stasis$tickBlock(BlockPos pos, Block type, CallbackInfo ci) {
-        if (!Stasis.ticksNow(self(), pos) && !org.erisia.stasis.UnboundTicks.is(type)) {
+        if (org.erisia.stasis.UnboundTicks.is(type)) {   // (a signal lamp: runs; a lamp gone lets its column close)
+            if (!self().getBlockState(pos).is(type)) org.erisia.stasis.UnboundTicks.forget(self(), pos);
+            return;
+        }
+        if (!Stasis.ticksNow(self(), pos)) {
             self().scheduleTick(pos, type, 1);
             ci.cancel();
         }

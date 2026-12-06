@@ -43,6 +43,13 @@ public final class UnboundTicks {
         COLUMNS.computeIfAbsent(level, l -> ConcurrentHashMap.newKeySet()).add(ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
     }
 
+    /** A tagged block's tick found it gone: its column closes (any other lamp there notes it again with its next tick:
+     *  lamps reschedule themselves). An open column re-checks every held tick in it each tick, so it shouldn't linger. */
+    public static void forget(Level level, BlockPos pos) {
+        Set<Long> s = COLUMNS.get(level);
+        if (s != null) s.remove(ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
+    }
+
     /** Does this column hold a tagged block (ServerLevelMixin's column gate lets it through)? */
     public static boolean column(Level level, long chunkKey) {
         Set<Long> s = COLUMNS.get(level);
