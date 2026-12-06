@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "trainmod"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "F": "stasisdelvers:refined_riftstone",
+    "I": "#c:ingots/iron",
+    "C": "eln:copper_cable"
+  },
+  "pattern": [
+    "FIF",
+    "ICI",
+    "FIF"
+  ],
+  "result": {
+    "count": 1,
+    "id": "stasisdelvers:field_wagon_dock"
+  }
+}

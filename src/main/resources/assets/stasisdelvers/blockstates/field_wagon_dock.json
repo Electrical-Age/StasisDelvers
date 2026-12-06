@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "stasisdelvers:block/field_wagon_dock"
+    },
+    "facing=east": {
+      "model": "stasisdelvers:block/field_wagon_dock",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stasisdelvers:block/field_wagon_dock",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stasisdelvers:block/field_wagon_dock",
+      "y": 270
+    }
+  }
+}

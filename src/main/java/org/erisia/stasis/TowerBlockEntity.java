@@ -25,7 +25,7 @@ public class TowerBlockEntity extends BlockEntity {
     public enum State { OFF, RUNNING, COLLAPSING }
 
     /** FE per J (Electrical Age's exporter ratio, 4/3). */
-    static final double FE_PER_J = 4.0 / 3.0;
+    public static final double FE_PER_J = 4.0 / 3.0;
     static final int COLLAPSE_TICKS = 15 * 20;
 
     State state = State.OFF;

@@ -60,6 +60,7 @@ public final class StasisClient {
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, StillEdge::tick);   // (the stilled land's edge, Baughn)
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent.class, StillEdge::draw);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, EndBarrierFx::tick);   // spreading mode's End wall
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, HeldTrains::tick);   // St. Elmo's fire on a field wagon's train
         // the End event: the End's fog pushed out so the island's breaking up can be seen (AdventurAgent)
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, EndEventFog::tick);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ViewportEvent.RenderFog.class, EndEventFog::fog);

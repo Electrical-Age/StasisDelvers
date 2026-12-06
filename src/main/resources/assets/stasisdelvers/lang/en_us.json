@@ -179,5 +179,9 @@
   "item.stasisdelvers.quern_poplar_boat": "Poplar Quern Boat",
   "entity.stasisdelvers.quern_poplar_boat": "Poplar Quern Boat",
   "item.stasisdelvers.quern_bamboo_raft": "Bamboo Quern Raft",
-  "entity.stasisdelvers.quern_bamboo_raft": "Bamboo Quern Raft"
+  "entity.stasisdelvers.quern_bamboo_raft": "Bamboo Quern Raft",
+  "item.stasisdelvers.field_wagon": "Field Wagon",
+  "entity.stasisdelvers.field_wagon": "Field Wagon",
+  "block.stasisdelvers.field_wagon_dock": "Field Wagon Dock",
+  "message.stasisdelvers.field_wagon.charge": "Field wagon: %1$s%% (%2$s of %3$s kJ)"
 }

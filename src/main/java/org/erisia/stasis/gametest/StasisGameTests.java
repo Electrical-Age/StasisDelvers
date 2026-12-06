@@ -319,6 +319,117 @@ public final class StasisGameTests {
                 b.discard();
             };
         }));
+        // the field wagon (Baughn 2026-12-06, Discord 1579185120760434723, 1579186289448591413): a charged wagon holds its
+        // whole train in stopped land, paying 40 W per car; empty, the train freezes where it stands
+        CASES.put("field_wagon_holds_train", new Spec(30, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            boolean loaded = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.fromNamespaceAndPath("stasisdelvers", "field_wagon")).isPresent();
+            c.check("the field wagon is registered (trainmod loaded)", loaded, "");
+            if (!loaded) return () -> {};
+            java.util.UUID ua = java.util.UUID.randomUUID(), ub = java.util.UUID.randomUUID();
+            Entity a = trainCar(level, "trainmod:flatcar", ua, null, ub), b = trainCar(level, "stasisdelvers:field_wagon", ub, ua, null);
+            a.setPos(h.absoluteVec(new Vec3(10.5, 1.0, 4.5)));
+            b.setPos(h.absoluteVec(new Vec3(13.5, 1.0, 4.5)));
+            level.addFreshEntity(a);
+            level.addFreshEntity(b);
+            c.check("the wagon's state can be read", org.erisia.stasis.compat.trainmod.FieldWagon.WAGON.state(b).isPresent(), "");
+            double e0 = 100_000;
+            org.erisia.stasis.compat.trainmod.FieldWagon.setEnergy(b, e0);
+            long t0 = level.getGameTime();
+            return () -> {
+                // (read first: each re-judgement below pays again)
+                double e1 = org.erisia.stasis.compat.trainmod.FieldWagon.energy(b);
+                long ticks = level.getGameTime() - t0;
+                double perTick = org.erisia.stasis.compat.trainmod.FieldWagon.W_PER_CAR * 2 / 20;
+                c.check("the API reads the consist (flatcar and wagon)", org.ja4.trainmod.api.RailcarType.consist(a)
+                    .map(k -> k.members().size()).orElse(0) == 2, "");
+                c.check("held in stopped land: neither car frozen", !Stasis.isFrozen(a) && !Stasis.isFrozen(b), "");
+                c.check("both cars flagged held", org.erisia.stasis.compat.trainmod.Trains.held(a) && org.erisia.stasis.compat.trainmod.Trains.held(b), "");
+                c.check("the wagon paid 40 W x 2 cars a tick", e0 - e1 >= perTick * (ticks - 1) - 1e-6 && e0 - e1 <= perTick * (ticks + 3) + 1e-6,
+                    String.format("%.1f J over %d ticks (%.1f J a tick expected)", e0 - e1, ticks, perTick));
+                org.erisia.stasis.compat.trainmod.FieldWagon.setEnergy(b, 1);
+                c.check("a wagon that can't pay a tick: both frozen, not held, nothing taken",
+                    org.erisia.stasis.compat.trainmod.Trains.forget() && Stasis.isFrozen(a) && Stasis.isFrozen(b)
+                        && !org.erisia.stasis.compat.trainmod.Trains.held(a) && org.erisia.stasis.compat.trainmod.FieldWagon.energy(b) == 1, "");
+                org.erisia.stasis.compat.trainmod.FieldWagon.setEnergy(b, 0);
+                c.check("an empty wagon: both frozen", org.erisia.stasis.compat.trainmod.Trains.forget() && Stasis.isFrozen(a) && Stasis.isFrozen(b), "");
+                a.discard();
+                b.discard();
+            };
+        }));
+        // a held train carries its riders through stopped land: no freeze (Freezing, Trains.carries)
+        CASES.put("field_wagon_rider_held", new Spec(10, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            boolean loaded = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.fromNamespaceAndPath("stasisdelvers", "field_wagon")).isPresent();
+            c.check("the field wagon is registered (trainmod loaded)", loaded, "");
+            if (!loaded) return () -> {};
+            java.util.UUID ua = java.util.UUID.randomUUID(), ub = java.util.UUID.randomUUID();
+            Entity a = trainCar(level, "trainmod:flatcar", ua, null, ub), b = trainCar(level, "stasisdelvers:field_wagon", ub, ua, null);
+            a.setPos(h.absoluteVec(new Vec3(10.5, 1.0, 4.5)));
+            b.setPos(h.absoluteVec(new Vec3(13.5, 1.0, 4.5)));
+            level.addFreshEntity(a);
+            level.addFreshEntity(b);
+            org.erisia.stasis.compat.trainmod.FieldWagon.setEnergy(b, 100_000);
+            org.erisia.stasis.compat.trainmod.Trains.forget();
+            Stasis.isFrozen(a);   // (judge it now: held before the rider's first tick)
+            ServerPlayer p = survivalPlayer(h, new Vec3(10.5, 1.0, 4.5), true);
+            boolean rode = p.startRiding(a, true, false);
+            return () -> {
+                c.check("the player rides the flatcar", rode && p.getVehicle() == a, "rode " + rode + ", vehicle " + p.getVehicle());
+                c.check("the rider is in stopped land", !Stasis.isRunning(level, p.blockPosition()), p.blockPosition().toShortString());
+                c.check("the train is held", org.erisia.stasis.compat.trainmod.Trains.forget() && !Stasis.isFrozen(a)
+                    && org.erisia.stasis.compat.trainmod.Trains.carries(p), "");
+                int before = Freezing.ticks(p);
+                for (int i = 0; i < 40; i++) Freezing.tick(p);
+                c.check("riding a held train: no freeze", p.isAlive() && before == 0 && Freezing.ticks(p) == 0,
+                    "ticks " + before + " -> " + Freezing.ticks(p));
+                org.erisia.stasis.compat.trainmod.FieldWagon.setEnergy(b, 0);
+                c.check("the wagon empty: the train freezes, and carries no one", org.erisia.stasis.compat.trainmod.Trains.forget()
+                    && Stasis.isFrozen(a) && !org.erisia.stasis.compat.trainmod.Trains.carries(p), "");
+                for (int i = 0; i < 40; i++) Freezing.tick(p);
+                c.check("riding a frozen train: the freeze starts", Freezing.ticks(p) > 0, "ticks " + Freezing.ticks(p));
+                p.stopRiding();
+                remove(h, p);
+                a.discard();
+                b.discard();
+            };
+        }));
+        // the Field Wagon Dock charges a wagon standing still beside it at 1.6 kW from its FE store, up to the wagon's 960 kJ
+        CASES.put("field_wagon_dock_charges", new Spec(100, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            boolean loaded = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.fromNamespaceAndPath("stasisdelvers", "field_wagon")).isPresent();
+            c.check("the field wagon is registered (trainmod loaded)", loaded, "");
+            if (!loaded) return () -> {};
+            BlockPos dockAt = new BlockPos(3, 1, 2);
+            h.setBlock(dockAt, org.erisia.stasis.compat.trainmod.FieldWagon.DOCK.get());
+            var dock = (org.erisia.stasis.compat.trainmod.FieldWagonDockBlockEntity) level.getBlockEntity(h.absolutePos(dockAt));
+            int full = (int) Math.ceil(org.erisia.stasis.compat.trainmod.FieldWagonDockBlockEntity.STORE_J * org.erisia.stasis.TowerBlockEntity.FE_PER_J);
+            dock.testSetStore(full);
+            Entity w = trainCar(level, "stasisdelvers:field_wagon", java.util.UUID.randomUUID(), null, null);
+            w.setPos(h.absoluteVec(new Vec3(3.5, 1.0, 4.5)));
+            level.addFreshEntity(w);
+            org.erisia.stasis.compat.trainmod.FieldWagon.setEnergy(w, 0);
+            long t0 = level.getGameTime();
+            double[] mid = new double[2];
+            h.runAtTickTime(60, () -> {
+                mid[0] = org.erisia.stasis.compat.trainmod.FieldWagon.energy(w);
+                mid[1] = level.getGameTime() - t0;
+                c.check("the dock stands in running land", Stasis.isRunning(level, h.absolutePos(dockAt)), "");
+                c.check("the wagon charged at 1.6 kW (1600 J a second)", mid[0] > 0 && mid[0] % 1600 == 0
+                    && mid[0] <= 1600 * (Math.floor(mid[1] / 20) + 1), String.format("%.0f J after %.0f ticks", mid[0], mid[1]));
+                c.check("the dock's store paid for it", Math.abs(full - dock.stored() - mid[0] * org.erisia.stasis.TowerBlockEntity.FE_PER_J) <= 3,
+                    (full - dock.stored()) + " FE");
+                org.erisia.stasis.compat.trainmod.FieldWagon.setEnergy(w, org.erisia.stasis.compat.trainmod.FieldWagon.CAPACITY - 500);
+            });
+            return () -> {
+                // (the raw tag: FieldWagon.energy reads clamped to the capacity)
+                double e = org.erisia.stasis.compat.trainmod.FieldWagon.WAGON.state(w)
+                    .map(t -> t.getDoubleOr(org.erisia.stasis.compat.trainmod.FieldWagon.ENERGY, -1)).orElse(-1.0);
+                c.check("charged to 960 kJ, not past", e == org.erisia.stasis.compat.trainmod.FieldWagon.CAPACITY,
+                    String.format("%.1f J", e));
+                w.discard();
+            };
+        }));
         // Baughn 2026-11-08: the wither isn't stopped by stasis, nor are its skulls
         CASES.put("wither_unbound", new Spec(10, (h, c) -> {
             var w = h.spawn(EntityTypes.WITHER, new Vec3(12.5, 2.0, 4.5));
@@ -7830,6 +7941,18 @@ public final class StasisGameTests {
     }
 
     /** A survival-mode player placed at a local position (the vanilla mock player is in creative). */
+    /** A trainmod car built from NBT (id: its entity type), coupled by UUID to front and rear (null: none). */
+    static Entity trainCar(ServerLevel level, String id, java.util.UUID uuid, java.util.UUID front, java.util.UUID rear) {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("id", id);
+        tag.store("UUID", net.minecraft.core.UUIDUtil.CODEC, uuid);
+        if (front != null) tag.store("Front", net.minecraft.core.UUIDUtil.CODEC, front);
+        if (rear != null) tag.store("Rear", net.minecraft.core.UUIDUtil.CODEC, rear);
+        return net.minecraft.world.entity.EntityType.loadEntityRecursive(net.minecraft.world.level.storage.TagValueInput.create(
+            net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), tag), level,
+            net.minecraft.world.entity.EntitySpawnReason.COMMAND, x -> x);
+    }
+
     static ServerPlayer survivalPlayer(GameTestHelper h, Vec3 local, boolean endGrace) {
         return survivalPlayer(h, local, endGrace, false);
     }

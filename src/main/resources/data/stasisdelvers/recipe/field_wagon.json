@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "trainmod"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "eln:capacity_oriented_battery",
+    "T": "stasisdelvers:stasis_tower",
+    "R": "stasisdelvers:rift_shard",
+    "F": "trainmod:flatcar"
+  },
+  "pattern": [
+    "RTR",
+    "BFB",
+    "B B"
+  ],
+  "result": {
+    "count": 1,
+    "id": "stasisdelvers:field_wagon"
+  }
+}
