@@ -583,6 +583,9 @@ public final class Stasis {
         if (org.erisia.stasis.compat.trainmod.Trains.isCar(e))
             return org.erisia.stasis.compat.trainmod.Trains.state(level, e, c -> frozenByPlace(level, c))
                 == org.erisia.stasis.compat.trainmod.Trains.State.FROZEN;
+        // (anything riding a held train rides its time: a conductor, a passenger mob; players by Freezing)
+        Entity root = e.getRootVehicle();
+        if (root != e && org.erisia.stasis.compat.trainmod.Trains.isCar(root) && heldTrain(root)) return false;
         return frozenByPlace(level, e);
     }
 

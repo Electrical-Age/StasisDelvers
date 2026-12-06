@@ -15,4 +15,9 @@ final class Consists {
         return RailcarType.consist(car).map(c -> c.members().stream().map(RailcarType.ConsistMember::entity).toList())
             .orElse(List.of());
     }
+
+    /** Is the whole consist standing still (trainmod's own test for loaders)? */
+    static boolean standing(Entity car) {
+        return RailcarType.stationaryForTransfer(car);
+    }
 }

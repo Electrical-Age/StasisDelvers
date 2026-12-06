@@ -274,21 +274,7 @@ public final class StasisGameTests {
             c.check("trainmod is loaded (build.gradle copies it into run/mods)", type.isPresent(), "");
             if (type.isEmpty()) return () -> {};
             java.util.UUID ua = java.util.UUID.randomUUID(), ub = java.util.UUID.randomUUID();
-            java.util.function.BiFunction<java.util.UUID, net.minecraft.nbt.CompoundTag, net.minecraft.world.entity.Entity> car = (id, links) -> {
-                var tag = links.copy();
-                tag.putString("id", "trainmod:flatcar");
-                tag.store("UUID", net.minecraft.core.UUIDUtil.CODEC, id);
-                var e = net.minecraft.world.entity.EntityType.loadEntityRecursive(net.minecraft.world.level.storage.TagValueInput.create(
-                    net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), tag), level,
-                    net.minecraft.world.entity.EntitySpawnReason.COMMAND, x -> x);
-                return e;
-            };
-            var la = new net.minecraft.nbt.CompoundTag();
-            la.store("Rear", net.minecraft.core.UUIDUtil.CODEC, ub);
-            var lb = new net.minecraft.nbt.CompoundTag();
-            lb.store("Front", net.minecraft.core.UUIDUtil.CODEC, ua);
-            var a = car.apply(ua, la);
-            var b = car.apply(ub, lb);
+            Entity a = trainCar(level, "trainmod:flatcar", ua, null, ub), b = trainCar(level, "trainmod:flatcar", ub, ua, null);
             Vec3 run = h.absoluteVec(new Vec3(3.5, 1.0, 4.5)), run2 = h.absoluteVec(new Vec3(1.5, 1.0, 4.5)),
                 stopped = h.absoluteVec(new Vec3(12.5, 1.0, 4.5));
             a.setPos(run);
@@ -304,13 +290,19 @@ public final class StasisGameTests {
                     "a " + Stasis.isFrozen(a) + ", b " + Stasis.isFrozen(b));
                 org.erisia.stasis.compat.trainmod.Trains.Hold wagon = (lv, members) -> members.contains(a);
                 org.erisia.stasis.compat.trainmod.Trains.HOLDS.add(wagon);
+                ServerPlayer rider = survivalPlayer(h, new Vec3(3.5, 1.0, 4.5), true);
                 try {
+                    c.check("a parked train (standing, nobody aboard) isn't held: frozen",
+                        org.erisia.stasis.compat.trainmod.Trains.forget() && Stasis.isFrozen(a) && !org.erisia.stasis.compat.trainmod.Trains.held(b), "");
+                    rider.startRiding(a, true, false);
                     c.check("a car that holds the train (a field wagon): none frozen, both flagged held",
                         (org.erisia.stasis.compat.trainmod.Trains.forget() && !Stasis.isFrozen(a)) && !Stasis.isFrozen(b)
                             && org.erisia.stasis.compat.trainmod.Trains.held(a) && org.erisia.stasis.compat.trainmod.Trains.held(b), "");
                 } finally {
                     org.erisia.stasis.compat.trainmod.Trains.HOLDS.remove(wagon);
                 }
+                rider.stopRiding();
+                remove(h, rider);
                 c.check("the hold gone: frozen again, not held", (org.erisia.stasis.compat.trainmod.Trains.forget() && Stasis.isFrozen(a))
                     && !org.erisia.stasis.compat.trainmod.Trains.held(b), "");
                 c.check("Grip Gloves hold no train car (too large: only a field wagon holds a train)",
@@ -335,6 +327,10 @@ public final class StasisGameTests {
             c.check("the wagon's state can be read", org.erisia.stasis.compat.trainmod.FieldWagon.WAGON.state(b).isPresent(), "");
             double e0 = 100_000;
             org.erisia.stasis.compat.trainmod.FieldWagon.setEnergy(b, e0);
+            ServerPlayer rider = survivalPlayer(h, new Vec3(10.5, 1.0, 4.5), true);
+            rider.startRiding(a, true, false);   // (aboard: a parked, empty train isn't held)
+            var mob = h.spawn(EntityTypes.PIG, new Vec3(13.5, 1.0, 4.5));
+            mob.startRiding(b, true, false);
             long t0 = level.getGameTime();
             return () -> {
                 // (read first: each re-judgement below pays again)
@@ -345,14 +341,24 @@ public final class StasisGameTests {
                     .map(k -> k.members().size()).orElse(0) == 2, "");
                 c.check("held in stopped land: neither car frozen", !Stasis.isFrozen(a) && !Stasis.isFrozen(b), "");
                 c.check("both cars flagged held", org.erisia.stasis.compat.trainmod.Trains.held(a) && org.erisia.stasis.compat.trainmod.Trains.held(b), "");
+                c.check("a mob riding the held train isn't frozen (a conductor rides its time)", mob.getVehicle() == b && !Stasis.isFrozen(mob), "");
                 c.check("the wagon paid 40 W x 2 cars a tick", e0 - e1 >= perTick * (ticks - 1) - 1e-6 && e0 - e1 <= perTick * (ticks + 3) + 1e-6,
                     String.format("%.1f J over %d ticks (%.1f J a tick expected)", e0 - e1, ticks, perTick));
+                rider.stopRiding();
+                double e2 = org.erisia.stasis.compat.trainmod.FieldWagon.energy(b);
+                c.check("nobody aboard and standing (parked): not held, frozen, nothing drawn",
+                    org.erisia.stasis.compat.trainmod.Trains.forget() && Stasis.isFrozen(a)
+                        && org.erisia.stasis.compat.trainmod.FieldWagon.energy(b) == e2, "");
+                rider.startRiding(a, true, false);
                 org.erisia.stasis.compat.trainmod.FieldWagon.setEnergy(b, 1);
                 c.check("a wagon that can't pay a tick: both frozen, not held, nothing taken",
                     org.erisia.stasis.compat.trainmod.Trains.forget() && Stasis.isFrozen(a) && Stasis.isFrozen(b)
                         && !org.erisia.stasis.compat.trainmod.Trains.held(a) && org.erisia.stasis.compat.trainmod.FieldWagon.energy(b) == 1, "");
                 org.erisia.stasis.compat.trainmod.FieldWagon.setEnergy(b, 0);
                 c.check("an empty wagon: both frozen", org.erisia.stasis.compat.trainmod.Trains.forget() && Stasis.isFrozen(a) && Stasis.isFrozen(b), "");
+                rider.stopRiding();
+                remove(h, rider);
+                mob.discard();
                 a.discard();
                 b.discard();
             };
@@ -386,8 +392,10 @@ public final class StasisGameTests {
                 org.erisia.stasis.compat.trainmod.FieldWagon.setEnergy(b, 0);
                 c.check("the wagon empty: the train freezes, and carries no one", org.erisia.stasis.compat.trainmod.Trains.forget()
                     && Stasis.isFrozen(a) && !org.erisia.stasis.compat.trainmod.Trains.carries(p), "");
+                c.check("the wagon let go in stopped land: its rider gets the grace period", Freezing.inGrace(p), "");
+                Freezing.endGrace(p);
                 for (int i = 0; i < 40; i++) Freezing.tick(p);
-                c.check("riding a frozen train: the freeze starts", Freezing.ticks(p) > 0, "ticks " + Freezing.ticks(p));
+                c.check("riding a frozen train after the grace: the freeze starts", Freezing.ticks(p) > 0, "ticks " + Freezing.ticks(p));
                 p.stopRiding();
                 remove(h, p);
                 a.discard();
@@ -7940,7 +7948,6 @@ public final class StasisGameTests {
         return (org.erisia.stasis.TowerBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(base));
     }
 
-    /** A survival-mode player placed at a local position (the vanilla mock player is in creative). */
     /** A trainmod car built from NBT (id: its entity type), coupled by UUID to front and rear (null: none). */
     static Entity trainCar(ServerLevel level, String id, java.util.UUID uuid, java.util.UUID front, java.util.UUID rear) {
         var tag = new net.minecraft.nbt.CompoundTag();
@@ -7953,6 +7960,7 @@ public final class StasisGameTests {
             net.minecraft.world.entity.EntitySpawnReason.COMMAND, x -> x);
     }
 
+    /** A survival-mode player placed at a local position (the vanilla mock player is in creative). */
     static ServerPlayer survivalPlayer(GameTestHelper h, Vec3 local, boolean endGrace) {
         return survivalPlayer(h, local, endGrace, false);
     }

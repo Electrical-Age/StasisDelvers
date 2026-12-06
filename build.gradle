@@ -106,6 +106,7 @@ test {
     testLogging { events 'failed'; exceptionFormat 'full' }
 }
 def copyEln = tasks.register('copyElnToRun', Copy) {
+    doFirst { delete fileTree('run/mods') { include 'trainmod-*.jar' } }   // (one trainmod: an older version left behind loads first)
     from elnJar
     from configurations.trainmodRun
     into file('run/mods')

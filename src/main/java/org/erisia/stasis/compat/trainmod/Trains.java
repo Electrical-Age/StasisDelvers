@@ -47,41 +47,54 @@ public final class Trains {
     /** The holds (the field wagon registers one when trainmod is loaded). */
     public static final List<Hold> HOLDS = new CopyOnWriteArrayList<>();
 
-    /** Each consist is judged once a tick, for all its cars (a 24-car train would read its consist 24 times). */
-    private static final Map<Entity, State> JUDGED = new IdentityHashMap<>();
-    private static long judgedAt = Long.MIN_VALUE;
-    private static Level judgedIn;
+    /** Each consist is judged once a tick, for all its cars (a 24-car train would read its consist 24 times), per level:
+     *  the judgement pays (a hold), so it must happen once a tick whoever asks. Weak keys: a closed world's level goes. */
+    private static final Map<Level, Judged> JUDGED = new java.util.WeakHashMap<>();
+
+    private static final class Judged {
+        long at = Long.MIN_VALUE;
+        final Map<Entity, State> states = new IdentityHashMap<>();
+    }
 
     /**
      * This car's consist this tick (Stasis.frozenUnheld for a railcar: FROZEN). Where every car runs at full rate: RUNS.
      * Where some car would freeze by its own place (byPlace) or stands in a slow field: HELD if a hold holds the train
      * (it then runs 1x everywhere: Baughn, "it's running its own field"), else FROZEN if some car would freeze, else
-     * RUNS (each car slowed by its own place, as before). A car whose consist can't be read (a coupled car missing,
-     * unloaded) is judged alone; trainmod holds such a train anyway. Server thread. The cars' HELD flag follows (synced:
-     * the St. Elmo's fire on a held train, client/HeldTrains).
+     * RUNS (each car slowed by its own place, as before). A parked train (standing, nobody aboard) isn't held: it
+     * freezes or slows like the land and draws nothing, until someone boards it. A car whose consist can't be read (a
+     * coupled car missing, unloaded) is judged alone; trainmod holds such a train anyway. Server thread. The cars' HELD
+     * flag follows (synced: the St. Elmo's fire on a held train, client/HeldTrains); riders a hold lets go of in stopped
+     * land get the grace period.
      */
     public static State state(ServerLevel level, Entity car, Predicate<Entity> byPlace) {
+        Judged j = JUDGED.computeIfAbsent(level, l -> new Judged());
         long now = level.getGameTime();
-        if (now != judgedAt || level != judgedIn) {
-            JUDGED.clear();
-            judgedAt = now;
-            judgedIn = level;
+        if (now != j.at) {
+            j.states.clear();
+            j.at = now;
         }
-        State known = JUDGED.get(car);
+        State known = j.states.get(car);
         if (known != null) return known;
         List<Entity> members = Consists.members(car);
         if (members.isEmpty()) members = List.of(car);
         boolean stopped = members.stream().anyMatch(byPlace);
+        // (rateAt with eddies: the rate the cars' own ticks follow, StasisEvents.slowSkips)
         boolean slowed = !stopped && members.stream().anyMatch(m -> {
             double r = org.erisia.stasis.Stasis.rateAt(level, m.blockPosition());
             return r > 0 && r < 1;
         });
-        State st = !stopped && !slowed ? State.RUNS : held(level, members) ? State.HELD : stopped ? State.FROZEN : State.RUNS;
+        List<net.minecraft.server.level.ServerPlayer> riders = riders(members);
+        boolean parked = riders.isEmpty() && Consists.standing(car);
+        State st = !stopped && !slowed ? State.RUNS
+            : !parked && held(level, members) ? State.HELD : stopped ? State.FROZEN : State.RUNS;
+        boolean wasHeld = false;
         for (Entity m : members) {
-            JUDGED.put(m, st);
+            j.states.put(m, st);
+            wasHeld |= m.getData(org.erisia.stasis.StasisRegistry.HELD.get());
             if (m.getData(org.erisia.stasis.StasisRegistry.HELD.get()) != (st == State.HELD))
                 m.setData(org.erisia.stasis.StasisRegistry.HELD.get(), st == State.HELD);
         }
+        if (wasHeld && st == State.FROZEN) org.erisia.stasis.Freezing.trainLetGo(level, riders);
         return st;
     }
 
@@ -94,6 +107,14 @@ public final class Trains {
     public static boolean carries(Entity rider) {
         Entity v = rider.getVehicle();
         return v != null && held(v);
+    }
+
+    /** The players riding any car of this consist. */
+    public static List<net.minecraft.server.level.ServerPlayer> riders(List<Entity> members) {
+        List<net.minecraft.server.level.ServerPlayer> out = new java.util.ArrayList<>();
+        for (Entity m : members)
+            for (Entity p : m.getIndirectPassengers()) if (p instanceof net.minecraft.server.level.ServerPlayer sp) out.add(sp);
+        return out;
     }
 
     /** Forgets this tick's judgements (a GameTest moving cars within a tick); true, to chain in a test's condition. */

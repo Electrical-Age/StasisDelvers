@@ -90,7 +90,7 @@ public final class StasisEvents {
         if (en.level().isClientSide()) return clientSlowSkips(en);
         if (!(en.level() instanceof net.minecraft.server.level.ServerLevel level) || en instanceof net.minecraft.world.entity.player.Player
             || !Stasis.gated(level) || en.typeHolder().is(Stasis.UNBOUND) || en.isPassenger() || en instanceof QuernVehicle) return false;
-        if (org.erisia.stasis.compat.trainmod.Trains.isCar(en) && Stasis.heldTrain(en)) return false;   // (a field wagon's train: 1x)
+        if (Stasis.heldTrain(en)) return false;   // (a field wagon's train: 1x)
         double rate = Stasis.rateAt(level, en.blockPosition());
         Boolean launch = Launches.ticksNow(en, rate, level.getGameTime());   // (a thrown thing eases down: Launches)
         if (launch != null) return !launch;

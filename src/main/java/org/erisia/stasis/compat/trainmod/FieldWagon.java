@@ -44,6 +44,9 @@ public final class FieldWagon {
     public static final double W_PER_CAR = 40;
     /** The store (J): 4 x EA's Capacity Oriented Battery, ~240 kJ each. */
     public static final double CAPACITY = 960_000;
+    /** The share of the store below which riders are warned. */
+    static final double LOW = 0.1;
+
     /** The car's state tag key for its charge (J, double). */
     public static final String ENERGY = "energy";
 
@@ -128,6 +131,11 @@ public final class FieldWagon {
             double e = energy(s);
             s.putDouble(ENERGY, Math.max(0, e - need * e / have));
         }
+        // (a warning as the store crosses 10 %: riders know to head for a field or a dock before it lets go)
+        double cap = CAPACITY * stores.size();
+        if (have >= LOW * cap && have - need < LOW * cap)
+            for (var p : Trains.riders(members))
+                p.sendOverlayMessage(Component.translatable("message.stasisdelvers.field_wagon.low"));
         return true;
     }
 
