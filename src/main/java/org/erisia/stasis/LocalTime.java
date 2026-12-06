@@ -84,6 +84,37 @@ public final class LocalTime {
         }
     }
 
+    /**
+     * The server's twin of Client.time without the 3-block edge blend: the time (absolute) a place shows, or NaN where
+     * the world's clock holds. For what must agree with the sky the player sees there (EA's solar panels:
+     * FieldDaylight.forEa). Main thread only. Stasis.isRunning (with eddies) as the client's, so both pick alike.
+     */
+    public static double timeAt(ServerLevel level, double x, double y, double z) {
+        BlockPos p = BlockPos.containing(x, y, z);
+        if (Stasis.spreadRuns(level, (int) Math.floor(x), (int) Math.floor(z)))
+            return Stasis.isRunning(level, p) ? Double.NaN : DEFAULT_TOD;
+        Field best = null;
+        double bw = 0;
+        for (Field f : FieldData.get(level).fields()) {
+            double w = weight(f, x, y, z);
+            if (w > bw) {
+                bw = w;
+                best = f;
+            }
+        }
+        if (best != null) return fieldClock(level, best);
+        return Stasis.isRunning(level, p) ? Double.NaN : DEFAULT_TOD;
+    }
+
+    /** How much a field's clock holds at a point: 0 outside, rising to 1 three blocks in, less as it collapses. */
+    static double weight(Field f, double x, double y, double z) {
+        double dx = x - f.x(), dy = f.column() ? 0 : y - f.y(), dz = z - f.z();
+        // blocks to the edge, along the line from the centre (stretched fields: Field.norm)
+        double d = Math.sqrt(dx * dx + dy * dy + dz * dz), n = f.norm(dx, dy, dz);
+        double edge = n < 1e-6 ? f.radius() : (1 - n) * d / n;
+        return Math.max(0, Math.min(1, edge / 3.0)) * (1 - f.collapse());
+    }
+
     /** For tests: a field's clock (NaN if none yet). */
     public static double clockOf(ServerLevel level, int id) {
         return FieldData.get(level).clocks.getOrDefault(id, Double.NaN);
@@ -128,11 +159,7 @@ public final class LocalTime {
             for (Field f : ClientFields.fields()) {
                 double[] c = FIELDS.get(f.id());
                 if (c == null) continue;
-                double dx = x - f.x(), dy = f.column() ? 0 : y - f.y(), dz = z - f.z();
-                // blocks to the edge, along the line from the centre (stretched fields: Field.norm)
-                double d = Math.sqrt(dx * dx + dy * dy + dz * dz), n = f.norm(dx, dy, dz);
-                double edge = n < 1e-6 ? f.radius() : (1 - n) * d / n;
-                double w = Math.max(0, Math.min(1, edge / 3.0)) * (1 - f.collapse());
+                double w = weight(f, x, y, z);
                 if (w > best) {
                     best = w;
                     inside = c[0] + (level.getGameTime() - c[2] + partial) * c[1];

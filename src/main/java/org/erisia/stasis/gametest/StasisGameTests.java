@@ -1765,6 +1765,26 @@ public final class StasisGameTests {
                     c.check("brightness follows (mixin)", day >= night && level.getMaxLocalRawBrightness(in.above(4))
                         == level.getMaxLocalRawBrightness(in.above(4), dd), night + " -> " + day);
                     c.check("outside: the level's darkening", org.erisia.stasis.FieldDaylight.skyDarken(level, out) == level.getSkyDarken());
+                    // EA's solar panels, light sensors and streetlights: the field's sun, slept-through nights included (Dysnomia 12-06)
+                    float[] eaDay = org.erisia.stasis.FieldDaylight.forEa(level, in);
+                    org.erisia.stasis.LocalTime.setFieldClock(level, f, 18000);
+                    float[] eaNight = org.erisia.stasis.FieldDaylight.forEa(level, in);
+                    c.check("EA in the field: noon's sun and light", eaDay != null && Math.abs(eaDay[0]) < 0.01F && (int) eaDay[1] == weather,
+                        eaDay == null ? "null" : eaDay[0] + "deg, darken " + eaDay[1]);
+                    c.check("EA in the field: midnight's", eaNight != null && Math.abs(eaNight[0] - 180) < 0.5F && (int) eaNight[1] == Math.min(15, 11 + weather),
+                        eaNight == null ? "null" : eaNight[0] + "deg, darken " + eaNight[1]);
+                    float vanilla = level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.SUN_ANGLE, in);
+                    float ours = org.erisia.stasis.FieldDaylight.sunAngleAt(level.getDefaultClockTime());
+                    c.check("sun angle as vanilla's track", Math.abs(ours - vanilla) < 0.01F,
+                        ours + " vs " + vanilla);
+                    float dawn = org.erisia.stasis.FieldDaylight.sunAngleAt(0), dusk = org.erisia.stasis.FieldDaylight.sunAngleAt(12000);
+                    c.check("sun track: noon overhead, midnight under, dawn and dusk mirror", org.erisia.stasis.FieldDaylight.sunAngleAt(6000) == 0
+                        && Math.abs(org.erisia.stasis.FieldDaylight.sunAngleAt(18000) - 180) < 0.01F && Math.abs(dawn + dusk - 360) < 0.01F && dusk > 60 && dusk < 90,
+                        "dawn " + dawn + ", dusk " + dusk);
+                    float[] eaOut = org.erisia.stasis.FieldDaylight.forEa(level, out);
+                    c.check("EA outside in stopped land: the grey's sunset, else the world's", org.erisia.stasis.Stasis.isRunning(level, out)
+                        ? eaOut == null : eaOut != null && Math.abs(eaOut[0] - org.erisia.stasis.FieldDaylight.sunAngleAt(org.erisia.stasis.LocalTime.DEFAULT_TOD)) < 0.01F,
+                        eaOut == null ? "null" : eaOut[0] + "deg");
                 }
                 h.setBlock(new BlockPos(4, 2, 4), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
                 t.setRemoved();   // (its field goes: tower_runs_a_field looks for none left)

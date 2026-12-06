@@ -73,6 +73,11 @@ public final class StasisDelvers {
         NeoForge.EVENT_BUS.addListener(RitualTime::tick);
         NeoForge.EVENT_BUS.addListener(RitualTime::left);
         NeoForge.EVENT_BUS.addListener(FieldSleep::noWorldSkip);
+        // EA's solar panels, light sensors and streetlights see a field's own sun (FieldDaylight.forEa)
+        modBus.addListener(net.neoforged.fml.event.lifecycle.InterModEnqueueEvent.class, e -> {
+            java.util.function.BiFunction<net.minecraft.world.level.Level, net.minecraft.core.BlockPos, float[]> daylight = FieldDaylight::forEa;
+            net.neoforged.fml.InterModComms.sendTo("eln", "daylight", () -> daylight);
+        });
         NeoForge.EVENT_BUS.addListener(StasisEvents::levelLoad);
         NeoForge.EVENT_BUS.addListener(StasisEvents::levelUnload);
         NeoForge.EVENT_BUS.addListener(NewChunkGrace::chunkLoad);
