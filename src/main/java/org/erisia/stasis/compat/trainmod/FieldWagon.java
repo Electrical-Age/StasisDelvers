@@ -131,9 +131,10 @@ public final class FieldWagon {
             double e = energy(s);
             s.putDouble(ENERGY, Math.max(0, e - need * e / have));
         }
-        // (a warning as the store crosses 10 %: riders know to head for a field or a dock before it lets go)
+        // (a warning as the store crosses 10 %, and every 10 s below it: riders know to head for a field or a dock
+        // before it lets go, boarding at 5 % too)
         double cap = CAPACITY * stores.size();
-        if (have >= LOW * cap && have - need < LOW * cap)
+        if (have - need < LOW * cap && (have >= LOW * cap || level.getGameTime() % 200 == 0))
             for (var p : Trains.riders(members))
                 p.sendOverlayMessage(Component.translatable("message.stasisdelvers.field_wagon.low"));
         return true;

@@ -414,9 +414,9 @@ public final class Freezing {
         graceIfStopped(level, wereSafe, message, false);
     }
 
-    /** A field wagon let go of its train in stopped land (spent): its riders get the grace period (compat/trainmod). */
+    /** A field wagon let go of its train in stopped land (spent, or the train no longer readable): its riders get the grace period (compat/trainmod). */
     public static void trainLetGo(ServerLevel level, java.util.List<ServerPlayer> riders) {
-        graceIfStopped(level, riders, "Your train's field wagon is spent: time stops here. Get to safety!");
+        graceIfStopped(level, riders, "Your train's field wagon has let go: time stops here. Get to safety!");
     }
 
     /** chat: send the message to chat, not the action bar (where the grace countdown would overwrite it at once). */

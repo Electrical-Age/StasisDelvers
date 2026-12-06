@@ -299,6 +299,7 @@ public final class StasisEvents {
         if (e.getLevel() instanceof ServerLevel level) {
             Stasis.invalidate(level);
             Rooms.unload(level);
+            org.erisia.stasis.compat.trainmod.Trains.unload(level);
         }
     }
 

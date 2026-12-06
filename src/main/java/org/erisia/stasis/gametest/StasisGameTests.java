@@ -345,11 +345,15 @@ public final class StasisGameTests {
                 c.check("the wagon paid 40 W x 2 cars a tick", e0 - e1 >= perTick * (ticks - 1) - 1e-6 && e0 - e1 <= perTick * (ticks + 3) + 1e-6,
                     String.format("%.1f J over %d ticks (%.1f J a tick expected)", e0 - e1, ticks, perTick));
                 rider.stopRiding();
+                c.check("only the pig aboard (a conductor stands for it): still held, not parked",
+                    org.erisia.stasis.compat.trainmod.Trains.forget() && !Stasis.isFrozen(a), "");
+                mob.stopRiding();
                 double e2 = org.erisia.stasis.compat.trainmod.FieldWagon.energy(b);
                 c.check("nobody aboard and standing (parked): not held, frozen, nothing drawn",
                     org.erisia.stasis.compat.trainmod.Trains.forget() && Stasis.isFrozen(a)
                         && org.erisia.stasis.compat.trainmod.FieldWagon.energy(b) == e2, "");
                 rider.startRiding(a, true, false);
+                mob.startRiding(b, true, false);
                 org.erisia.stasis.compat.trainmod.FieldWagon.setEnergy(b, 1);
                 c.check("a wagon that can't pay a tick: both frozen, not held, nothing taken",
                     org.erisia.stasis.compat.trainmod.Trains.forget() && Stasis.isFrozen(a) && Stasis.isFrozen(b)
