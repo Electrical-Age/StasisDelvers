@@ -141,7 +141,7 @@ public final class FieldWagon {
         public void interact(RailcarType.Interaction click) {
             double e = energy(click.state());
             click.player().sendOverlayMessage(Component.translatable("message.stasisdelvers.field_wagon.charge",
-                Math.round(100 * e / CAPACITY), Math.round(e / 1000), Math.round(CAPACITY / 1000)));
+                Math.round(100 * e / CAPACITY), mods.eln.api.Meters.joules(e), mods.eln.api.Meters.joules(CAPACITY)));
         }
 
         /** The rack-mount batteries (in empty boxcars, trainmod's unit). */

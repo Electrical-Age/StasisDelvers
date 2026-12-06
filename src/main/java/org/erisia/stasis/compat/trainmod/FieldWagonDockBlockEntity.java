@@ -57,8 +57,13 @@ public class FieldWagonDockBlockEntity extends BlockEntity {
         return store;
     }
 
+    /** Ticks it has run (not saved). */
+    private int ticks;
+
     void serverTick(ServerLevel level) {
-        if (level.getGameTime() % PERIOD != 0 || store.amount() <= 0) return;
+        // (its own count, not game time: in a slow field its ticks follow the field's schedule, and a game-time
+        // multiple could fall on skipped ticks every time; it charges at the field's share of 1.6 kW there)
+        if (++ticks % PERIOD != 0 || store.amount() <= 0) return;
         double budget = Math.min(CHARGE_W * PERIOD / 20, store.amount() / TowerBlockEntity.FE_PER_J);
         AABB box = new AABB(worldPosition).inflate(3, 0, 3).expandTowards(0, 2, 0);
         for (Entity car : FieldWagon.WAGON.find(level, box)) {

@@ -183,5 +183,5 @@
   "item.stasisdelvers.field_wagon": "Field Wagon",
   "entity.stasisdelvers.field_wagon": "Field Wagon",
   "block.stasisdelvers.field_wagon_dock": "Field Wagon Dock",
-  "message.stasisdelvers.field_wagon.charge": "Field wagon: %1$s%% (%2$s of %3$s kJ)"
+  "message.stasisdelvers.field_wagon.charge": "Field wagon: %1$s%% (%2$s of %3$s)"
 }
