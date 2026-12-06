@@ -16,6 +16,17 @@ repositories {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
+    // jrddunbr's trainmod: its release assets on GitHub (no maven repo), for compat/trainmod (optional at runtime)
+    exclusiveContent {
+        forRepository {
+            ivy {
+                url = 'https://github.com/'
+                patternLayout { artifact '[organisation]/[module]/releases/download/v[revision]/[module]-[revision](-[classifier]).[ext]' }
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup 'jrddunbr' }
+    }
 }
 
 neoForge {
@@ -64,6 +75,7 @@ neoForge {
 
 // Electrical Age 26.x (github Electrical-Age/ElectricalAge, branch ports/26.3): built locally. Compiled against,
 // and copied into run/mods so the dev runs load it as a real mod jar (with its jarJar'd Kotlin and commons-math).
+configurations { trainmodRun { transitive = false } }
 def elnJar = file(project.findProperty('eln_jar') ?: '/var/lib/mclab/agent/eln/develop/build/libs/eln-26.3-0.1.0-port.jar')
 dependencies {
     compileOnly files(elnJar)
@@ -76,6 +88,8 @@ dependencies {
     compileOnly 'maven.modrinth:jade:dVB8U7Td'   // Jade 26.3.5+neoforge: compat/jade, the stilled-liquid shovel hint (optional)
     compileOnly 'maven.modrinth:sophisticated-backpacks:5XF9M3Vp'   // 26.3-3.26.18.2236: compat/backpacks, the shovel swap on stopped liquid (optional)
     compileOnly 'maven.modrinth:sophisticated-core:bAA0Uo4S'   // 26.3-1.5.24.2448 (its upgrade API)
+    compileOnly 'jrddunbr:trainmod:0.8.4:api'   // compat/trainmod: its public railcar API (consists, railcar types)
+    trainmodRun 'jrddunbr:trainmod:0.8.4'   // the full jar, copied into run/mods for the GameTests (trains in stopped land)
 
     // the mod requires eln, so the unit-test game loads it too
     testImplementation files(elnJar)
@@ -93,6 +107,7 @@ test {
 }
 def copyEln = tasks.register('copyElnToRun', Copy) {
     from elnJar
+    from configurations.trainmodRun
     into file('run/mods')
 }
 tasks.matching { it.name.startsWith('run') }.configureEach { dependsOn copyEln }

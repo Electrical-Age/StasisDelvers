@@ -45,3 +45,11 @@ config="${mod_id}.xaero.mixins.json"
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
+
+# jrddunbr's trainmod (optional): trains in stopped land move as one body, held only by a field wagon (compat/trainmod)
+[[dependencies.${mod_id}]]
+    modId="trainmod"
+    type="optional"
+    versionRange="[0.8.4,)"
+    ordering="AFTER"
+    side="BOTH"
