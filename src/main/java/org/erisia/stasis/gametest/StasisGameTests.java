@@ -3298,6 +3298,19 @@ public final class StasisGameTests {
                 for (var st : net.minecraft.world.level.block.Block.getDrops(org.erisia.stasis.StasisRegistry.RIFT_CRYSTAL_SMALL.get().defaultBlockState(), level, pos, null, null, tool))
                     if (st.is(org.erisia.stasis.StasisRegistry.RIFT_DUST.get())) dust += st.getCount();
                 c.check("a small bud gives dust", dust == 1, String.valueOf(dust));
+                // silk touch: every bud and the cluster drop themselves, as amethyst does; the budding block nothing (nero
+                // 1579984039002251315: the trainmod recipes take #stasisdelvers:rift_crystals, which nothing gave)
+                var silk = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
+                silk.enchant(level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                    .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
+                for (var b : java.util.List.of(org.erisia.stasis.StasisRegistry.RIFT_CRYSTAL_SMALL, org.erisia.stasis.StasisRegistry.RIFT_CRYSTAL_MEDIUM,
+                    org.erisia.stasis.StasisRegistry.RIFT_CRYSTAL_LARGE, org.erisia.stasis.StasisRegistry.RIFT_CRYSTAL_CLUSTER)) {
+                    var drops = net.minecraft.world.level.block.Block.getDrops(b.get().defaultBlockState(), level, pos, null, null, silk);
+                    c.check("silk touch: " + b.getId().getPath() + " drops itself", drops.size() == 1 && drops.get(0).is(b.get().asItem()) && drops.get(0).getCount() == 1,
+                        drops.toString());
+                }
+                var budding = net.minecraft.world.level.block.Block.getDrops(org.erisia.stasis.StasisRegistry.BUDDING_RIFT_CRYSTAL.get().defaultBlockState(), level, pos, null, null, silk);
+                c.check("silk touch: the budding block drops nothing (as budding amethyst)", budding.isEmpty(), budding.toString());
             } finally {
                 org.erisia.stasis.Pockets.TEST.remove(box);
             }
