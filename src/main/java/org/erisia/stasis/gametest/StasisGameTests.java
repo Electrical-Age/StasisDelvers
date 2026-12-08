@@ -3272,7 +3272,8 @@ public final class StasisGameTests {
                     org.erisia.stasis.Pockets.TEST_STRATA.remove(box);
                 }
             }, inField));
-        // grades: a cluster broken in a violet pocket gives charged shards, otherwise shards; small buds give dust
+        // grades: a cluster broken in a violet pocket gives charged shards, otherwise shards; small buds give dust; with
+        // silk touch every crystal drops itself (in a violet pocket too), the budding block nothing
         CASES.put("rift_crystal_grades", new Spec(1, (h, c) -> () -> {
             var level = h.getLevel();
             var pos = h.absolutePos(new net.minecraft.core.BlockPos(12, 2, 4));
@@ -3309,6 +3310,10 @@ public final class StasisGameTests {
                     c.check("silk touch: " + b.getId().getPath() + " drops itself", drops.size() == 1 && drops.get(0).is(b.get().asItem()) && drops.get(0).getCount() == 1,
                         drops.toString());
                 }
+                org.erisia.stasis.Pockets.TEST.put(box, new org.erisia.stasis.Pockets.Weather(org.erisia.stasis.Pockets.State.VIOLET, 0.8f, 10));
+                var violetSilk = net.minecraft.world.level.block.Block.getDrops(cluster, level, pos, null, null, silk);
+                c.check("silk touch in a violet pocket: the cluster still drops itself", violetSilk.size() == 1
+                    && violetSilk.get(0).is(org.erisia.stasis.StasisRegistry.RIFT_CRYSTAL_CLUSTER.get().asItem()), violetSilk.toString());
                 var budding = net.minecraft.world.level.block.Block.getDrops(org.erisia.stasis.StasisRegistry.BUDDING_RIFT_CRYSTAL.get().defaultBlockState(), level, pos, null, null, silk);
                 c.check("silk touch: the budding block drops nothing (as budding amethyst)", budding.isEmpty(), budding.toString());
             } finally {
