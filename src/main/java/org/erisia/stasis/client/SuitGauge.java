@@ -24,8 +24,8 @@ public final class SuitGauge {
 
     static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
-    /** {the emptiest time-suit piece's charge share (2 if none), the number of pieces}: what the gauge shows (bug
-     *  reports read it too, so the two agree). */
+    /** {the emptiest time-suit piece's charge share (2 if none), the number of pieces}: what the gauge shows where time
+     *  stops (bug reports read it too, and the gauge's own reading as gauge_share, so they agree). */
     static double[] share(net.minecraft.world.entity.player.Player player) {
         return share(player, false);
     }

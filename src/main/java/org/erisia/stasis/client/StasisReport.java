@@ -312,6 +312,11 @@ public final class StasisReport {
         o.addProperty("suit_complete", sh[1] >= 4);
         o.addProperty("suit_pieces", (int) sh[1]);
         o.addProperty("suit_min_share", sh[1] > 0 ? sh[0] : null);
+        // (what the HUD gauge shows: outside stopped land only the Stasis armour's E-Coal charge, dimmed)
+        boolean dimmed = !SuitGauge.protecting(net.minecraft.client.Minecraft.getInstance());
+        double[] gauge = SuitGauge.share(pl, dimmed);
+        o.addProperty("gauge_dimmed", dimmed);
+        o.addProperty("gauge_share", gauge[1] > 0 ? gauge[0] : null);
         o.addProperty("arm_suited", SuitArm.localPlayerSuited());
         return o;
     }
