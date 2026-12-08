@@ -14,7 +14,9 @@ import org.erisia.stasis.Suits;
  * (the two slimmer when both show). Near a rift core it flickers purple, more
  * the nearer (the strain on reality, StasisPost slot 1596). Where a rift is about to take the player (a strata pocket's
  * violet warning) its frame pulses amber; in a rift, where the suit is being overwhelmed (Freezing.holdRift), it flashes
- * red (nero 1575819813941420035: the suit should be seen to struggle).
+ * red (nero 1575819813941420035: the suit should be seen to struggle). Where time can't stop (the Nether), a Stasis
+ * armour's E-Coal part still spends its charge on every hit, so the gauge shows there too, dimmed, for those pieces
+ * only (lashtear 1579694494591361165, Baughn A 1579803379306074227); plain time suits do nothing there and stay hidden.
  */
 public final class SuitGauge {
     private SuitGauge() {
@@ -25,11 +27,16 @@ public final class SuitGauge {
     /** {the emptiest time-suit piece's charge share (2 if none), the number of pieces}: what the gauge shows (bug
      *  reports read it too, so the two agree). */
     static double[] share(net.minecraft.world.entity.player.Player player) {
+        return share(player, false);
+    }
+
+    /** As share(player), counting only the pieces that absorb damage (Stasis armour: E-Coal) if armourOnly. */
+    static double[] share(net.minecraft.world.entity.player.Player player, boolean armourOnly) {
         double share = 2;
         int pieces = 0;
         for (EquipmentSlot s : ARMOR) {
             ItemStack st = player.getItemBySlot(s);
-            if (!Suits.isSuitPiece(st)) continue;
+            if (!Suits.isSuitPiece(st) || armourOnly && !(st.getItem() instanceof org.erisia.stasis.StasisArmorItem)) continue;
             var b = (mods.eln.item.electricalinterface.IItemEnergyBattery) st.getItem();
             pieces++;
             share = Math.min(share, b.getEnergy(st) / Math.max(1, b.getEnergyMax(st)));
@@ -40,15 +47,20 @@ public final class SuitGauge {
     /** The suit gauge shows now (EA's battery belt bar then sits under it: BatteryBeltItem.hudAbove). */
     public static boolean showing() {
         var mc = Minecraft.getInstance();
-        // (in a level that doesn't stop, only where a damper's room stops time round the player)
-        return mc.player != null && mc.level != null && share(mc.player)[1] > 0
-            && (Stasis.stops(mc.level) || Stasis.gated(mc.level) && !Stasis.isRunning(mc.level, mc.player.blockPosition()));
+        return mc.player != null && mc.level != null && share(mc.player, !protecting(mc))[1] > 0;
+    }
+
+    /** Whether the time protection matters where the player is: a level that stops time, or (in one that doesn't) where
+     *  a damper's room stops it round the player. Elsewhere the gauge shows only the armour's E-Coal charge, dimmed. */
+    static boolean protecting(Minecraft mc) {
+        return Stasis.stops(mc.level) || Stasis.gated(mc.level) && !Stasis.isRunning(mc.level, mc.player.blockPosition());
     }
 
     static void render(GuiGraphicsExtractor g, DeltaTracker dt) {
         if (!showing()) return;
         var mc = Minecraft.getInstance();
-        double[] sp = share(mc.player);
+        boolean dim = !protecting(mc);
+        double[] sp = share(mc.player, dim);
         double share = sp[0];
         int pieces = (int) sp[1];
         // EA's battery belt bar under it (client BeltHud; Baughn 2026-10-27: the two stacked, slimmer)
@@ -56,6 +68,10 @@ public final class SuitGauge {
         boolean both = !belt.isEmpty() && !Double.isNaN(mods.eln.item.belt.BatteryBeltItem.batteryShare(belt));
         int w = g.guiWidth(), h = g.guiHeight();
         int x = w / 2 + 96, bw = 40, bh = both ? 3 : 5, y = both ? h - 26 : h - 22;
+        if (dim) {   // (only the E-Coal charge: no rifts or strain here, and no time protection to be incomplete)
+            bar(g, x, y, bw, bh, share, false, colour(share) & 0x00FFFFFF | 0x80000000);
+            return;
+        }
         float strain = StasisPost.lastStrain;
         boolean flick = strain > 0.05f && Math.random() < strain * 0.6;
         int rift = riftHere(mc);
