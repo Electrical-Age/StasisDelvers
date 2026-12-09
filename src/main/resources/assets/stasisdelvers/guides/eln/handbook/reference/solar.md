@@ -106,10 +106,10 @@ A wall-mounted step-down converter between a panel string and a battery. It hold
 
 The display glows while it converts. Jade also shows panel and battery watts at volts; sneak for the settings.
 
-* **Over its input rating it burns**, with no 1.3× margin—within seconds just over, faster the further over. It measures across its panel terminals, so whenever output is held back by a full bank, current limit, or rated power, your string sits near its **open-circuit** voltage.
+* **Over its input rating it burns**, with no 1.3× margin, sooner the further over: a volt over takes a minute or more, 10 V over several seconds to half a minute, 50 V over a few seconds. It measures across its panel terminals, so whenever output is held back by a full bank, current limit, or rated power, your string sits near its **open-circuit** voltage.
 * **Wired backwards:** nothing flows.
 
-![A string of three 2x3 panels in series wired to an Advanced MPPT controller's panel terminals, and a 48 V bank of four blocks on its battery terminals](solar-wiring.png)
+![A string of three 2x3 panels in series wired to an Advanced MPPT controller's panel terminals, and a 48 V battery on its battery terminals](solar-wiring.png)
 
 ## String design
 
@@ -129,7 +129,7 @@ Maximum 2x3 panels in one series string:
 | 10 °C | 114.0 V | 2 | 3 | 4 | 6 | 11 |
 | 20 °C | 110.4 V | 2 | 3 | 4 | 6 | 11 |
 
-* **Two 2x3 panels** a string for the MPPT Charge Controller and **five** for the Advanced one stand any cold.
+* **Two 2x3 panels** a string for the MPPT Charge Controller and **five** for the Advanced one stand any cold. The −20 °C row holds for the highest peaks too, which reach about −25 °C.
 * Five in a string is over 520 V when cold: it needs the **1 kV Cable**.
 * More power: wire strings in parallel to add current without adding volts, up to the controller's rating, then add controllers.
 * **Parallel strings must match.** They all sit at one voltage. A shorter string beside a longer one gives little, or nothing once the voltage passes its open circuit. That does it no harm: above open circuit a panel takes no current.

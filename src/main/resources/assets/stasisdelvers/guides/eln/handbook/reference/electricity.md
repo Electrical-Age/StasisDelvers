@@ -67,7 +67,7 @@ There is no standalone **Low Voltage Cable** item: all power cable is laid from 
 * **Toolbag:** Optional storage for kits; swaps between them from a radial menu.
 * **Repairing burnt cable:** Right-click a burnt cable run with a matching kit to mend it. This spends that run's length from the kit.
 
-Each power cable has an **insulation tier** (48 V, 230 V, 400 V, 1 kV or 11 kV), a **copper cross-section** and a **colour**. At nominal current, a cable warms ~90 °C over ambient; at **1.2× nominal current**, it reaches **150 °C** (30 s thermal time constant) and burns, sooner in hot biomes, igniting nearby flammables. Cables and devices burn past **1.3× nominal voltage** within seconds, and reverse polarity below **−0.2× nominal** burns connected gear. Crafted kits use the presets below; a **Wire Drawing Machine** draws any other specification, and a brush recolours a placed cable.
+Each power cable has an **insulation tier** (48 V, 230 V, 400 V, 1 kV or 11 kV), a **copper cross-section** and a **colour**. At nominal current, a cable warms ~90 °C over ambient; at **1.2× nominal current**, it reaches **150 °C** (30 s thermal time constant) and burns, sooner in hot biomes, igniting nearby flammables. Cables and devices burn past **1.3× nominal voltage**, sooner the further past: 5% of nominal past that mark takes about 5 s, 25% about 1 s, and reverse polarity below **−0.2× nominal** burns connected gear. Crafted kits use the presets below; a **Wire Drawing Machine** draws any other specification, and a brush recolours a placed cable.
 
 | Kit | Insulation / burns at 1.3× | Copper | Rated current / burns at 1.2× | Power | R per block | Colour |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

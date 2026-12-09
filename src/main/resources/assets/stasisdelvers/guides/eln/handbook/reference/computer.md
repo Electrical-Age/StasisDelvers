@@ -79,7 +79,7 @@ Click the desk itself for its menus: **Desk** opens the Shell (Alt-S) or a new o
 the choice is kept as Prefs keeps it).
 
 * **Ed:** The editor (above), on a new file on RAM:.
-* **Guide:** The disk's manual, `System/Dynamo.guide`, as hypertext: click a link to follow it, **Retrace** to go back the way you came, **<** and **>** to page through the nodes, **Up** and **Dn** to scroll. Its Project menu opens another guide. A guide is plain text: `@node NAME "Title"` ... `@endnode` around each page, links written `@{"label" link NAME}` in the text, lines indented by two spaces kept as they are. `(guide)` in the Shell opens it.
+* **Guide:** The disk's manual, `System/Dynamo.guide`, as hypertext: click a link to follow it, **Retrace** to go back the way you came, **`<`** and **`>`** to page through the nodes, **Up** and **Dn** to scroll. Its Project menu opens another guide. A guide is plain text: `@node NAME "Title"` ... `@endnode` around each page, links written `@{"label" link NAME}` in the text, lines indented by two spaces kept as they are. `(guide)` in the Shell opens it.
 * **Prefs:** The text mode, the **pen set** (the colours of the desk, the bar, window titles and buttons: Grid Blue, Amber or Paper), the clock's 12 or 24 hours, and the **station name** the computer gives on the bus (BBS signs posts with it). A choice shows at once; **Save** keeps it on the disk in `System/prefs.jdn` and the desk puts it back at every start, **Use** keeps it until power-off, **Cancel** puts back what was there. From Janet: `(ui/pens "Amber")`, `(ui/clock 12)`, `(bus/name)`, `(prefs/load)`, `(prefs/apply p)`, `(prefs/save p)`.
 
 * **Calculator:** Click keys or type digits, `+ - * / %`, Enter and Backspace (`C` clears). Tape on the right keeps past sums.

@@ -51,7 +51,7 @@ Shown on the desk's screen and in the block overlay, except where marked *screen
 
 A pulse load asks for high power over a few seconds (`E = P × t`). A plant that cannot hold line voltage above 360 V under the full 5 kW needs local energy storage, such as capacitors, to carry the burst.
 
-Energy stored in any capacitor is `E = ½ × C × U²`. Only the share between the starting voltage and the load's cut-off voltage is usable during a pulse.
+Energy stored in any capacitor is `E = 0.5 × C × U²`. Only the share between the starting voltage and the load's cut-off voltage is usable during a pulse.
 
 ### Capacitor Bank
 
