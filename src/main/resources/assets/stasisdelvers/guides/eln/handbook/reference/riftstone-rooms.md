@@ -18,12 +18,15 @@ item_ids:
 
 ## The room
 
-* **Walls:** Riftstone, Refined Riftstone, Riftstone Glass, Riftstone Doors (**only while shut**), and the accelerators and dampers themselves. Anything else is a hole: vanilla glass, other doors, trapdoors, cables.
+* **Walls:** Riftstone, Refined Riftstone, Riftstone Glass, shut Riftstone Doors, and the accelerators and dampers themselves. Anything else is a hole: vanilla glass, other doors, trapdoors, cables.
 * **Floor and ceiling** count as wall too: the room is a closed box, every side.
 * **The machine** sits in the wall and takes the room on one of its sides. It can face open air on the other.
-* **Size:** at most **16 blocks** inside along each axis. Everything inside counts toward the volume, furniture and machines too.
+* **Size:** at most **16 blocks** inside along each axis. Everything inside counts towards the volume, furniture and machines too.
 * **Volume cap:** **512 blocks** with plain walls. Each refined block in the walls raises it, up to **1728** with every wall block refined. Glass, doors and the machine aren't refined, so in practice the cap is a little under that.
+* **What counts for the share:** only wall blocks that touch the inside by a face. The box's edges and corners don't count either way, so plain riftstone there costs nothing.
 * **Checks:** every **2 s**, and on every lever click. Breaking a wall block ends the room at the next check.
+
+Clicking the lever shows the room's state on the action bar; there is no Jade line. Every click moves the lever, so to check a room without changing it, click once and click back.
 
 | Message | Meaning |
 |---|---|
@@ -45,7 +48,7 @@ The machine glows while it holds its room.
 
 ## The Chronal Accelerator
 
-* Everything in the room runs at its rate: crops, furnaces, machines, mobs.
+* Everything in the room runs at its rate: crops, furnaces, mobs, and EA machines too, which draw that much more power.
 * **In stopped land** the room runs, even at 1x. Outside its walls the land stays stopped.
 * **In a tower's field** the room takes whichever is faster, the field or the room.
 * **Players** inside run at most 3x. A full time suit or a chronal anchor keeps you at 1x.
@@ -56,11 +59,15 @@ The machine glows while it holds its room.
 * Its rate is a **ceiling** on the room, wherever the room is: running land, inside a tower's field, the Nether.
 * **In stopped land** it does nothing: the room is stopped already.
 * **EA machines** in a slowed room run at their normal speed. In a stopped room they stop.
-* **Players** in a slowed room move slowly; a full time suit, or a charged suit chest piece, keeps you at 1x. A **stopped** room is stopped land to anyone in it: an unsuited player starts to freeze. When it stops over you, you get **10 s** and *Time stops in this room. Get out, or wear a suit!*
+* **Players** in a slowed room move slowly. A full time suit keeps you at 1x, and so does any suit that would keep you going in stopped land (a chest piece, every worn piece charged).
+* A **stopped** room acts as stopped land. That same suit keeps you going and draws its charge, as outside; a chronal anchor doesn't help. An unsuited player starts to freeze. If it stops while you are inside, you get **10 s** and *Time stops in this room. Get out, or wear a suit!*
 
 ## Power
 
-Forge Energy, from any side: put an EA **Energy Exporter** against the machine, outside the wall. EA gear in stopped land is frozen, so feed it from where time runs.
+Forge Energy, from any side: put an EA **Energy Exporter** against the machine, outside the wall. The exporter gives 4/3 FE for every joule, the rate the machine counts in, so the watts below are what it takes from your EA line.
+
+* **In stopped land** EA gear outside the room is frozen: cables, machines and exporters alike. Only a lance's yard is spared. Set the machine's wall where the exporter behind it stands inside a tower's field, or in a lance's yard.
+* **Machines inside** run with the room, but a cable through the wall is a hole. Power them from inside: carry in charged batteries (a mined battery keeps its charge), or generate in there.
 
 `Draw (W) = 2 × room volume × factor × (1 − ½ × refined share of the walls)`
 
@@ -71,22 +78,24 @@ Forge Energy, from any side: put an EA **Energy Exporter** against the machine, 
 | 5x | 25 | | 0.1x | 1 |
 | 10x | 100 | | stopped | 2 |
 
+An accelerator's factor is its rate squared (1.5x: 2.25; 3x: 9). A damper's is log10(1 ÷ rate) between 0.1x and 1x, and 2 when stopped.
+
 * Example, an 18-block room with plain walls: accelerator 36 W at 1x, 144 W at 2x, 3.6 kW at 10x; damper 72 W stopped, 36 W at 0.1x.
 * Refined walls halve the draw when every wall block is refined.
-* **Store:** 10 s of its top setting (at least 1000 FE). It keeps its charge when the world is saved.
+* **Store:** holds 10 s at its top setting, minimum 1000 FE. Charge persists across saves.
 * **Starting**, or moving to a dearer setting, needs **2 s** of that setting's draw in store.
-* **Short of power** it steps toward plain time (an accelerator down toward 1x, a damper toward 0.5x), then lets the room go. Then it waits **60 s** before it tries again, doubling with each shortage up to **10 min**. Moving the lever ends the wait.
+* **Short of power:** steps towards plain time—an accelerator down towards 1x, a damper towards 0.5x—then drops the room. It waits **60 s** before retrying, doubling on each shortage up to **10 min**. Moving the lever clears the wait.
 
 ## Pairing rooms
 
 * **Each room keeps its own time.** Riftstone walls are walls to both machines, so a damper's room built **inside** or **beside** an accelerated room has its own blocks and its own rate. Time doesn't leak through a shut wall.
 * A slow store room inside a fast workshop: the workshop's accelerator in its outer wall, the store's damper in the store's own wall.
-* **Two machines on the same room:** the damper wins. Two dampers: the slower wins. Don't put two accelerators on one room: both draw power and you won't get the faster one.
+* **Two machines on the same room:** the damper wins. Two dampers: the slower wins. Don't put two accelerators on one room: both draw power, and the room runs at whichever last changed (formed, or had its lever moved), not the faster.
 
 ## Doors and airlocks
 
 * **Time is by the block you stand in.** There is no blending at a wall: one step through the door and you are wholly in the other time.
-* **An open door ends the room.** At the next check (within 2 s) the whole room goes out, not just the doorway: everything inside takes the land's time again.
+* **An open door ends the room.** At the next check, within 2 s, the whole room drops—not just the doorway—and everything inside returns to the land's time.
   * An accelerated room in stopped land **freezes**, and anyone unsuited in it starts to freeze **with no warning**.
   * A damper's room in running land runs again.
 * **Shut the door** and the room comes back within 2 s, if its store holds 2 s of draw.
@@ -94,7 +103,7 @@ Forge Energy, from any side: put an EA **Energy Exporter** against the machine, 
   * Shut the outer door before you open the inner one. While the inner door is open, the vestibule **joins the room** and the room stays up.
   * The joined room must still fit: 16 blocks across, under the volume cap, and the machine pays for the extra blocks. If it can't, the room steps down or goes out.
   * **Never open both doors at once.**
-  * While the inner door is open you are inside the room's time in the vestibule. Into a stopped damper's room, wear a suit.
+  * Opening the inner door puts the vestibule in the room's time. Wear a suit before entering a stopped room.
 
 ---
 

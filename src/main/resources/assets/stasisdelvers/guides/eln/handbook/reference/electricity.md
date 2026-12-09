@@ -67,7 +67,7 @@ There is no standalone **Low Voltage Cable** item: all power cable is laid from 
 * **Toolbag:** Optional storage for kits; swaps between them from a radial menu.
 * **Repairing burnt cable:** Right-click a burnt cable run with a matching kit to mend it. This spends that run's length from the kit.
 
-Each power cable has an **insulation tier** (48 V, 230 V, 400 V or 11 kV), a **copper cross-section** and a **colour**. At nominal current, a cable warms ~90 °C over ambient; at **1.2× nominal current**, it reaches **150 °C** (30 s thermal time constant) and burns, sooner in hot biomes, igniting nearby flammables. Cables and devices burn past **1.3× nominal voltage** within seconds, and reverse polarity below **−0.2× nominal** burns connected gear. Crafted kits use the presets below; a **Wire Drawing Machine** draws any other specification, and a brush recolours a placed cable.
+Each power cable has an **insulation tier** (48 V, 230 V, 400 V, 1 kV or 11 kV), a **copper cross-section** and a **colour**. At nominal current, a cable warms ~90 °C over ambient; at **1.2× nominal current**, it reaches **150 °C** (30 s thermal time constant) and burns, sooner in hot biomes, igniting nearby flammables. Cables and devices burn past **1.3× nominal voltage** within seconds, and reverse polarity below **−0.2× nominal** burns connected gear. Crafted kits use the presets below; a **Wire Drawing Machine** draws any other specification, and a brush recolours a placed cable.
 
 | Kit | Insulation / burns at 1.3× | Copper | Rated current / burns at 1.2× | Power | R per block | Colour |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -75,6 +75,7 @@ Each power cable has an **insulation tier** (48 V, 230 V, 400 V or 11 kV), a **c
 | **Low Voltage** | 48 V / 62.4 V | 2.5 mm² | 20.8 A / 25 A | 1 kW | 0.023 Ω | brown |
 | **Medium Voltage** | 230 V / 299 V | 1.5 mm² | 13 A / 15.7 A | 3 kW | 0.038 Ω | black |
 | **High Voltage** | 400 V / 520 V | 1.5 mm² | 13 A / 15.7 A | 5.2 kW | 0.038 Ω | grey |
+| **1kV** (for [solar strings](solar.md#the-1-kv-cable)) | 1 kV / 1.3 kV | 1.5 mm² | 13 A / 15.7 A | 13 kW | 0.038 Ω | red and black twist |
 | **Very High Voltage** | 11 kV / 14.3 kV | 0.5 mm² | 3 A / 3.6 A | 33 kW | 0.115 Ω | red |
 
 **Copper ampacity by cross-section:** 0.5 mm² 3 A, 0.75 mm² 6 A, 1 mm² 10 A, 1.5 mm² 13 A, 2.5 mm² 21 A, 4 mm² 28 A, 6 mm² 36 A, 10 mm² 50 A, 16 mm² 66 A, 25 mm² 88 A, 35 mm² 109 A, 50 mm² 133 A, 70 mm² 170 A, 95 mm² 205 A. Resistance falls inversely with cross-section, so the same power at a higher voltage loses less per block. Thicker copper lays a wider cable; a thinner cable may branch off a thicker one of the same insulation.
