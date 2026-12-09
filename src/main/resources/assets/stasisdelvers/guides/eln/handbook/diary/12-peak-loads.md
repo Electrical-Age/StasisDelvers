@@ -40,6 +40,6 @@ Once I tamed the charging current and gave the desk enough capacitance to ride o
 
 ---
 
-Previous: [The Real Steam Plant: The Day the Valve Sang](09-steam-plant.md)
+Previous: [The Real Steam Plant: The Day the Valve Sang](09-steam-plant.md) · Next: [The Array on the Knoll: Sun Inside the Bubble](14-solar.md)
 
 [Reference index](../reference.md) · [Back to the contents](../index.md)

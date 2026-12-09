@@ -1,0 +1,101 @@
+---
+navigation:
+  title: Riftstone Rooms
+  parent: reference.md
+  position: 15
+  icon: stasisdelvers:chronal_accelerator
+item_ids:
+  - stasisdelvers:chronal_accelerator
+  - stasisdelvers:chronal_damper
+  - stasisdelvers:refined_riftstone
+  - stasisdelvers:riftstone_glass
+  - stasisdelvers:riftstone_door
+---
+
+# Riftstone Rooms: the Accelerator and the Damper
+
+*A sealed room of riftstone keeps its own time. A **Chronal Accelerator** in its wall runs it fast, even in stopped land. A **Chronal Damper** runs it slow, or stops it, even where everything else runs.*
+
+## The room
+
+* **Walls:** Riftstone, Refined Riftstone, Riftstone Glass, Riftstone Doors (**only while shut**), and the accelerators and dampers themselves. Anything else is a hole: vanilla glass, other doors, trapdoors, cables.
+* **Floor and ceiling** count as wall too: the room is a closed box, every side.
+* **The machine** sits in the wall and takes the room on one of its sides. It can face open air on the other.
+* **Size:** at most **16 blocks** inside along each axis. Everything inside counts toward the volume, furniture and machines too.
+* **Volume cap:** **512 blocks** with plain walls. Each refined block in the walls raises it, up to **1728** with every wall block refined. Glass, doors and the machine aren't refined, so in practice the cap is a little under that.
+* **Checks:** every **2 s**, and on every lever click. Breaking a wall block ends the room at the next check.
+
+| Message | Meaning |
+|---|---|
+| `No sealed riftstone room against it` | A hole, an open door, wider than 16, or more than 1728 blocks. |
+| `Room of N blocks: too big for its walls (max M; ...)` | Refine more of the walls, or make it smaller. |
+| `Room of N blocks (P% refined walls, max M): running at 2.0x, ...` | Working. The line also gives its draw, its rate and how many seconds its store holds. |
+
+The machine glows while it holds its room.
+
+## The lever
+
+* **Right-click:** one step up. Past the top it goes round to the bottom.
+* **Sneak + right-click:** one step down.
+
+| Machine | Steps | Starts at |
+|---|---|---|
+| **Chronal Accelerator** | 1x to **10x**, in half steps | 2x |
+| **Chronal Damper** | off, 0.5x, 0.25x, 0.1x, **stopped** | stopped |
+
+## The Chronal Accelerator
+
+* Everything in the room runs at its rate: crops, furnaces, machines, mobs.
+* **In stopped land** the room runs, even at 1x. Outside its walls the land stays stopped.
+* **In a tower's field** the room takes whichever is faster, the field or the room.
+* **Players** inside run at most 3x. A full time suit or a chronal anchor keeps you at 1x.
+* It does nothing in a rift.
+
+## The Chronal Damper
+
+* Its rate is a **ceiling** on the room, wherever the room is: running land, inside a tower's field, the Nether.
+* **In stopped land** it does nothing: the room is stopped already.
+* **EA machines** in a slowed room run at their normal speed. In a stopped room they stop.
+* **Players** in a slowed room move slowly; a full time suit, or a charged suit chest piece, keeps you at 1x. A **stopped** room is stopped land to anyone in it: an unsuited player starts to freeze. When it stops over you, you get **10 s** and *Time stops in this room. Get out, or wear a suit!*
+
+## Power
+
+Forge Energy, from any side: put an EA **Energy Exporter** against the machine, outside the wall. EA gear in stopped land is frozen, so feed it from where time runs.
+
+`Draw (W) = 2 × room volume × factor × (1 − ½ × refined share of the walls)`
+
+| Accelerator | factor | | Damper | factor |
+|---|---:|---|---|---:|
+| 1x | 1 | | 0.5x | 0.3 |
+| 2x | 4 | | 0.25x | 0.6 |
+| 5x | 25 | | 0.1x | 1 |
+| 10x | 100 | | stopped | 2 |
+
+* Example, an 18-block room with plain walls: accelerator 36 W at 1x, 144 W at 2x, 3.6 kW at 10x; damper 72 W stopped, 36 W at 0.1x.
+* Refined walls halve the draw when every wall block is refined.
+* **Store:** 10 s of its top setting (at least 1000 FE). It keeps its charge when the world is saved.
+* **Starting**, or moving to a dearer setting, needs **2 s** of that setting's draw in store.
+* **Short of power** it steps toward plain time (an accelerator down toward 1x, a damper toward 0.5x), then lets the room go. Then it waits **60 s** before it tries again, doubling with each shortage up to **10 min**. Moving the lever ends the wait.
+
+## Pairing rooms
+
+* **Each room keeps its own time.** Riftstone walls are walls to both machines, so a damper's room built **inside** or **beside** an accelerated room has its own blocks and its own rate. Time doesn't leak through a shut wall.
+* A slow store room inside a fast workshop: the workshop's accelerator in its outer wall, the store's damper in the store's own wall.
+* **Two machines on the same room:** the damper wins. Two dampers: the slower wins. Don't put two accelerators on one room: both draw power and you won't get the faster one.
+
+## Doors and airlocks
+
+* **Time is by the block you stand in.** There is no blending at a wall: one step through the door and you are wholly in the other time.
+* **An open door ends the room.** At the next check (within 2 s) the whole room goes out, not just the doorway: everything inside takes the land's time again.
+  * An accelerated room in stopped land **freezes**, and anyone unsuited in it starts to freeze **with no warning**.
+  * A damper's room in running land runs again.
+* **Shut the door** and the room comes back within 2 s, if its store holds 2 s of draw.
+* **The airlock:** a small vestibule, walled, floored and roofed in riftstone or riftstone glass, with a riftstone door to the room and a riftstone door out.
+  * Shut the outer door before you open the inner one. While the inner door is open, the vestibule **joins the room** and the room stays up.
+  * The joined room must still fit: 16 blocks across, under the volume cap, and the machine pays for the extra blocks. If it can't, the room steps down or goes out.
+  * **Never open both doors at once.**
+  * While the inner door is open you are inside the room's time in the vestibule. Into a stopped damper's room, wear a suit.
+
+---
+
+[Reference index](../reference.md) · [Back to the contents](../index.md)
