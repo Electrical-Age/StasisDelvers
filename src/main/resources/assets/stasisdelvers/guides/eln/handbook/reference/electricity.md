@@ -88,7 +88,7 @@ Each power cable has an **insulation tier** (48 V, 230 V, 400 V, 1 kV or 11 kV),
 
 ## DC-DC converters
 
-A **Transformer (DC-DC)** couples two voltage tiers. Each winding slot accepts either a **Cable Kit** (1 turn per block, up to 64) or a **Winding** from a Wire Drawing Machine (up to 1000 turns); its wire determines its current rating and insulation, and a cable kit counts as its preset cross-section. The voltage ratio equals the turns ratio (`U_out / U_in = N_out / N_in`).
+A **Transformer (DC-DC)** couples two voltage tiers. Each winding slot takes a **Winding** only, from a Wire Drawing Machine (up to 1000 turns) or [wound by hand](transformer.md#windings); cable kits are refused. Its wire determines its current rating and insulation. The voltage ratio equals the turns ratio (`U_out / U_in = N_out / N_in`).
 
 * **Core window:** Total `turns × mm²` across both windings must stay within the core's window, or the converter disconnects until corrected:
   * **Cheap** (solid iron): window **150**, max **4 V/turn**.
