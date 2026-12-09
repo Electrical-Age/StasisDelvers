@@ -116,6 +116,8 @@ Panels in series add their voltages. Rate a string on its **coldest panel in ful
 
 `open-circuit voltage of a cold panel × panels in the string` must stay under **both** the controller's input rating **and** the trip voltage of every cable in the string (1.3× its tier).
 
+A cable's insulation counts its volts **to ground**. Ground one end of a string (a Ground Cable on its −) and the other end stands at the whole string's voltage, so rate every cable on the full string. The controller counts the volts across its panel terminals.
+
 | 2x3 panel at | Open circuit | 230 V cable (trips 299 V) | MPPT (350 V) | 400 V cable (trips 520 V) | Advanced MPPT (700 V) | 1 kV cable (trips 1.3 kV) |
 |---|---:|---:|---:|---:|---:|---:|
 | −20 °C | 124.7 V | 2 | 2 | 4 | 5 | 10 |
@@ -136,7 +138,7 @@ Its own tier, between 400 V and 11 kV, made for panel strings. The **1kV Cable K
 ## The field sun
 
 * Panels, light sensors and streetlights read the sun **where they stand**. Inside a tower's field that is the **field's own clock**, not the world's: the field's day is the day the panels see.
-* A new field's clock starts at sunset, then runs at the field's rate and gains on the world's time until it catches up.
+* A new field's clock starts at sunset. It then runs at twice the field's rate while it is behind the world's time and half while it is ahead, until the two agree.
 * Everyone inside a field sleeping moves that field's clock to morning, and its panels get morning sun while the world outside is still dark.
 * In stopped land the panel is frozen with everything else; its sun stands at the grey's sunset.
 
