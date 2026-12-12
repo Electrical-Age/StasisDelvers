@@ -27,18 +27,19 @@ item_ids:
 * **What counts for the share:** only wall blocks that touch the inside by a face. The box's edges and corners don't count either way, so plain riftstone there costs nothing. Riftstone, glass or doors standing inside the room are wall too: they count in the share, not the volume.
 * **Checks:** every **2 s**, and on every lever click. Breaking a wall block ends the room at the next check.
 
-Clicking the lever shows the room's state on the action bar, after the new setting: `Chronal accelerator: 2.0x.` or `Chronal damper: 0.5x.`. There is no Jade line. Every click moves the lever and the room takes the new setting at once. To read a room without leaving it changed: at the bottom setting, sneak-click (it stays put); at the top, sneak-click then click; anywhere else, click then sneak-click. In between, the room runs a step off for a moment.
+Clicking the lever shows the setting and the room's state on the action bar. There is no Jade line. Every click moves the lever. To read a room without leaving it changed: sneak-click at the bottom setting, where it stays put; sneak-click then click at the top; click then sneak-click anywhere else. Between the two clicks, the setting is a step off for a moment.
 
 | Message | Meaning |
 |---|---|
-| `No sealed riftstone room against it` | A hole, an open door, wider than 16, or more than 1728 blocks. |
-| `Room of N blocks: too big for its walls (max M; ...)` | Refine more of the walls, or make it smaller. |
-| `Room of N blocks (P% refined walls, max M): running at 2.0x, ...` | Working. Then its draw at its setting, and how many seconds its store holds. |
-| `...: time stopped, ...` | A damper's room, stopped. |
-| `...: no power, ...` | Its store doesn't hold 2 s of its lowest setting. |
-| `...: power ran short, trying again in N s, ...` | Waiting after a shortage. |
-| `...: starting, ...` | It has the power and is about to start. |
-| `Room of N blocks: off` | A damper at off. |
+| `Set to 0.5x — no sealed riftstone room against it.` | A hole, an open door, wider than 16, or more than 1728 blocks. Starts with `Off —` when off. |
+| `Set to 0.5x — room of N blocks: too big for its walls (max M; ...).` | Refine more of the walls, or make it smaller. |
+| `Running at 2.0x in N blocks — W, S s stored.` | Working at its setting, then its draw and how long its store holds at that draw. |
+| `Set to 0.5x, now at 0.75x in N blocks — needs W, S s stored.` | Stepping towards the new setting, one step at a time. |
+| `Time stopped in N blocks — W, S s stored.` | A damper holding the room stopped. |
+| `Set to 0.5x, no power — needs W.` | Its store holds less than 2 s of its lowest setting. |
+| `Set to 0.5x, power ran short — retrying in N s, needs W.` | Waiting after a shortage. |
+| `Set to 0.5x, starting in N blocks — W, S s stored.` | It has power and is about to start. |
+| `Off — N-block room.` | A damper at off. |
 
 The machine glows while it holds its room.
 

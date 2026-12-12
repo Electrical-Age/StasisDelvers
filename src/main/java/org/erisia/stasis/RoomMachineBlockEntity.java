@@ -224,17 +224,31 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
         store.fill();
     }
 
-    /** What a click shows: the room and its draw, or why there's none. */
+    /**
+     * What a click shows, as one sentence: the setting the lever now holds and what the room does with it, or why there's
+     * no room. One sentence, not the setting followed by a status that repeated it ("stopped ... at stopped"; Baughn chose
+     * this, consolidation 2026-12-12 D8; wording by Neon). The machine's name and the walls' refined share are left out:
+     * the player is looking at the machine, and the draw already shows what refined walls save.
+     */
     public String status() {
-        if (shape == null) return why;
-        if (step() < block().lowestStep()) return String.format("Room of %d blocks: off", shape.volume());
+        String set = RoomMachineBlock.rateText(want());
+        if (shape == null) return (step() < block().lowestStep() ? "Off" : "Set to " + set) + " \u2014 " + Character.toLowerCase(why.charAt(0)) + why.substring(1) + ".";
+        int vol = shape.volume();
+        if (step() < block().lowestStep()) return String.format("Off \u2014 %d-block room.", vol);
+        String draw = mods.eln.api.Meters.watts(drawW(want()));
+        String stored = String.format("%.0f s stored", store.amount() / Math.max(1e-9, drawW(want()) * TowerBlockEntity.FE_PER_J));
+        if (on) {
+            if (running <= 0 && want() <= 0) return String.format("Time stopped in %d blocks \u2014 %s, %s.", vol, draw, stored);
+            if (running == want()) return String.format("Running at %s in %d blocks \u2014 %s, %s.", set, vol, draw, stored);
+            // (stepping towards the setting: the draw is the setting's, so it says "needs"; a room only steps from plain
+            // time, so running is never stopped here)
+            return String.format("Set to %s, now at %s in %d blocks \u2014 needs %s, %s.", set, RoomMachineBlock.rateText(running), vol, draw, stored);
+        }
         double low = block().rate(block().lowestStep());
-        return String.format("Room of %d blocks (%.0f%% refined walls, max %d): %s, %s at %s", shape.volume(), refined * 100,
-            maxVolume(refined), on ? (running <= 0 ? "time stopped" : "running at " + RoomMachineBlock.rateText(running))
-                : store.amount() < feAt(low) * STEP_UP_TICKS ? "no power" : level != null && level.getGameTime() < holdUntil
-                ? String.format("power ran short, trying again in %d s", (holdUntil - level.getGameTime()) / 20) : "starting", mods.eln.api.Meters.watts(drawW(want())),
-            RoomMachineBlock.rateText(want()))
-            + String.format(", store %.0f s", store.amount() / Math.max(1e-9, drawW(want()) * TowerBlockEntity.FE_PER_J));
+        if (store.amount() < feAt(low) * STEP_UP_TICKS) return String.format("Set to %s, no power \u2014 needs %s.", set, draw);
+        if (level != null && level.getGameTime() < holdUntil)
+            return String.format("Set to %s, power ran short \u2014 retrying in %d s, needs %s.", set, (holdUntil - level.getGameTime()) / 20, draw);
+        return String.format("Set to %s, starting in %d blocks \u2014 %s, %s.", set, vol, draw, stored);
     }
 
     public static int maxVolumeForTests(double refined) {

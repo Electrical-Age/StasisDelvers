@@ -2192,6 +2192,7 @@ public final class StasisGameTests {
             boolean[] unpowered = new boolean[1], stopped = new boolean[1], cows = new boolean[1], lit = new boolean[1], doorGone = new boolean[1];
             double[] seen = new double[6];
             int[] cowTicks = new int[2];
+            String[] said = new String[1];
             h.runAfterDelay(5, () -> {
                 unpowered[0] = org.erisia.stasis.Rooms.at(level, in.getX(), in.getY(), in.getZ()) == null && Stasis.rateAt(level, in) == 1.0;
                 try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
@@ -2211,6 +2212,7 @@ public final class StasisGameTests {
                 seen[1] = damper.drawW(0);
                 seen[2] = damper.drawW(0.1);
                 seen[3] = damper.drawW(0.5);
+                said[0] = damper.status();
                 level.setBlock(abs, level.getBlockState(abs).setValue(org.erisia.stasis.ChronalDamperBlock.STEP, 1), 3);   // (0.5x)
             });
             h.runAfterDelay(70, () -> {
@@ -2228,6 +2230,8 @@ public final class StasisGameTests {
                 c.check("no power: no room, time runs (the field)", unpowered[0]);
                 c.check("powered: an 18-block room", seen[0] == 18, "volume " + seen[0] + "; " + damper.status());
                 c.check("stopped inside (rateAt, steady, no speed-up), running outside", stopped[0], damper.status());
+                // (the click's one sentence, no setting repeated: consolidation 2026-12-12 D8)
+                c.check("the click says it in one sentence", said[0].startsWith("Time stopped in 18 blocks \u2014 ") && said[0].endsWith(" s stored."), said[0]);
                 c.check("the damper is lit while it holds the room", lit[0]);
                 c.check("a cow inside is frozen, one outside isn't", cows[0]);
                 c.check("draw: stopped 72 W, 0.1x 36 W, 0.5x ~10.8 W (18 blocks, plain walls)",

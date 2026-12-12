@@ -63,7 +63,7 @@ public final class AcceleratorLevers {
                 be.refill(sl);
                 be.serverTick(sl);
             }
-            msg = room.title() + ": " + (room.lowestStep() > step ? "off" : RoomMachineBlock.rateText(room.rate(step))) + ". " + (be == null ? "" : be.status());
+            msg = be != null ? be.status() : room.title() + ": " + (room.lowestStep() > step ? "off" : RoomMachineBlock.rateText(room.rate(step)));
         }
         e.getEntity().sendOverlayMessage(Component.literal(msg));
     }
