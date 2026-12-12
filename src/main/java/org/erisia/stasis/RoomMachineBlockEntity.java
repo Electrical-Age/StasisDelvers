@@ -240,8 +240,8 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
         if (on) {
             if (running <= 0 && want() <= 0) return String.format("Time stopped in %d blocks \u2014 %s, %s.", vol, draw, stored);
             if (running == want()) return String.format("Running at %s in %d blocks \u2014 %s, %s.", set, vol, draw, stored);
-            // (stepping towards the setting: the draw is the setting's, so it says "needs"; a room only steps from plain
-            // time, so running is never stopped here)
+            // (short of power for its setting: serverTick runs it at the nearest cheaper setting its store carries. The
+            // draw is the setting's, so it says "needs"; a damper only falls back towards plain time, so never stopped here)
             return String.format("Set to %s, now at %s in %d blocks \u2014 needs %s, %s.", set, RoomMachineBlock.rateText(running), vol, draw, stored);
         }
         double low = block().rate(block().lowestStep());

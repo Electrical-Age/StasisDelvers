@@ -32,9 +32,9 @@ Clicking the lever shows the setting and the room's state on the action bar. The
 | Message | Meaning |
 |---|---|
 | `Set to 0.5x — no sealed riftstone room against it.` | A hole, an open door, wider than 16, or more than 1728 blocks. Starts with `Off —` when off. |
-| `Set to 0.5x — room of N blocks: too big for its walls (max M; ...).` | Refine more of the walls, or make it smaller. |
+| `Set to 0.5x — room of N blocks: too big for its walls (max M; ...).` | Refine more of the walls, or make it smaller. `Off —` when off. |
 | `Running at 2.0x in N blocks — W, S s stored.` | Working at its setting, then its draw and how long its store holds at that draw. |
-| `Set to 0.5x, now at 0.75x in N blocks — needs W, S s stored.` | Stepping towards the new setting, one step at a time. |
+| `Set to 3.0x, now at 2.0x in N blocks — needs W, S s stored.` | Short of power for its setting: it runs at the nearest setting its store carries. |
 | `Time stopped in N blocks — W, S s stored.` | A damper holding the room stopped. |
 | `Set to 0.5x, no power — needs W.` | Its store holds less than 2 s of its lowest setting. |
 | `Set to 0.5x, power ran short — retrying in N s, needs W.` | Waiting after a shortage. |
