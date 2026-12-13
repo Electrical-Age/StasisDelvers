@@ -24,8 +24,8 @@ import java.util.List;
  * The desaturation of stopped land and the freeze warning: a post effect (assets/stasisdelvers/post_effect/stasis.json)
  * that reads the depth buffer. It learns where the fields are from SLOTS floats in the StasisData uniform block,
  * written every frame (the layout is in shaders/post/stasis.fsh). They were a texture of packed floats until
- * StasisDelvers#1 (rbb30) measured its per-pixel fetch and unpack as most of the pass's GPU cost. Requested through the player's active post effects while the
- * player is in a dimension where time stops.
+ * StasisDelvers#1 (rbb30) measured its per-pixel fetch and unpack as most of the pass's GPU cost. Requested through
+ * the player's active post effects while the player is in a dimension where time stops.
  */
 public final class StasisPost {
     private StasisPost() {
@@ -582,7 +582,9 @@ public final class StasisPost {
         d[256] = BoltRenderer.fill(d, 260, 150, fwd, cam);
         BoltRenderer.groups(d, 260, (int) d[256]);
         last = d;
-        upload(mc, d);
+        // (only while the effect is on: elsewhere nothing reads the slots, and loading the chain in every world would
+        // compile it there too, and a failed compile triggers resource-pack recovery)
+        if (mc.player != null && mc.player.getActivePostEffects().contains(EFFECT)) upload(mc, d);
     }
 
     static final String BLOCK = "StasisData";

@@ -430,7 +430,7 @@ public final class StasisReport {
         }
         o.add("static_deep_blocks", statics);
         o.addProperty("raw_b64", Base64.getEncoder().encodeToString(raw.array()));
-        o.addProperty("raw_format", "4096 float32 little-endian, slot i = pixel (i % 1024, i / 1024)");
+        o.addProperty("raw_format", "5120 float32 little-endian, slot i = D[i / 4][i % 4] of the StasisData block");
         return o;
     }
 

@@ -22,7 +22,7 @@ public final class ReportConfig {
         CHAT_SYSTEM_ONLY = b.comment("With includeChat: only system lines (server and client messages), no player chat. The game log's chat",
                 "lines are left out then (the log can't tell system lines from player chat).")
             .define("chatSystemOnly", false);
-        INCLUDE_POST_DATA = b.comment("Bug reports include a summary of the stasis effect's data texture (small).")
+        INCLUDE_POST_DATA = b.comment("Bug reports include a summary of the stasis effect's per-frame data (small).")
             .define("includePostData", true);
         b.pop();
         b.push("view");

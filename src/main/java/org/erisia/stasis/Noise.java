@@ -2,7 +2,7 @@ package org.erisia.stasis;
 
 /** Hashes and smooth 3D value noise in [0, 1], written identically in GLSL (shaders/post/stasis.fsh: hash32, vnoise32,
  *  fbm32): ints wrap the same way, and float maths agrees closely. Seeds are 24-bit (exact as floats in the shader's
- *  data texture). Public for the client's look-only hashes too (jitter, sparkles, streaks: consolidation 2026-11-28, S5),
+ *  data slots). Public for the client's look-only hashes too (jitter, sparkles, streaks: consolidation 2026-11-28, S5),
  *  so there is one hash in the mod. */
 public final class Noise {
     private Noise() {

@@ -117,12 +117,12 @@ through hooks set in `StasisClient`.
 - `FIELD_BASE`/`FIELD_STRIDE`/`MAX_FIELDS` are duplicated in `stasis.fsh` (`const int`). Change both sides together.
 - `DEEP_BASE`/`DEEP_STRIDE`/`MAX_DEEPS`/`GROUND_BASE` are duplicated in `stasis.fsh` (`const int ...`, and
   `STATIC_GROUND = 2048 + 64 * MAX_DEEPS`). Change both sides together.
-- `StasisReport` decodes the texture for bug reports (`raw_format`; slots 196-199 as `spread_on_p_window`, and the
+- `StasisReport` dumps the last frame's slots for bug reports (`raw_format`; slots 196-199 as `spread_on_p_window`, and the
   client's spread state under `basics.spread`). Keep it in step too.
 
 ## Spreading mode in the shader (docs/spreading-mode.md)
 - `StasisPost.spreadFrame` uploads a 256x256-cell rank window (`SPREAD_WINDOW`, 8192 blocks square: Distant Horizons' far terrain) from the client's
-  `SpreadTiles`, one rank per texel as int bits (`setPixelABGR`, decoded like the data slots; MISSING =
+  `SpreadTiles`, one rank per texel as int bits (`setPixelABGR`, decoded in the shader; MISSING =
   `Integer.MAX_VALUE` where no tile came). Re-centred when the camera is 12 cells off centre, refilled when the
   tiles change (`SpreadTiles.generation`). Slot 196 is 0 outside spreading mode, off the overworld and once complete.
 - `stasis.fsh spreadStilled` is `SpreadMap.stilledSplit`: the same bilinear in exact 32-bit integers (rank × 1024
