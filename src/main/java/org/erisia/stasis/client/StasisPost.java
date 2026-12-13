@@ -1,6 +1,11 @@
 package org.erisia.stasis.client;
 
 import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import net.minecraft.client.renderer.LevelTargetBundle;
+import net.minecraft.client.renderer.PostChain;
+import net.minecraft.client.renderer.PostPass;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -17,9 +22,9 @@ import java.util.List;
 
 /**
  * The desaturation of stopped land and the freeze warning: a post effect (assets/stasisdelvers/post_effect/stasis.json)
- * that reads the depth buffer. It learns where the fields are from a 1024x4 texture of packed floats (slot i at
- * (i % 1024, i / 1024)), refreshed every frame (the layout is in shaders/post/stasis.fsh; its size also in
- * post_effect/stasis.json). Requested through the player's active post effects while the
+ * that reads the depth buffer. It learns where the fields are from SLOTS floats in the StasisData uniform block,
+ * written every frame (the layout is in shaders/post/stasis.fsh). They were a texture of packed floats until
+ * StasisDelvers#1 (rbb30) measured its per-pixel fetch and unpack as most of the pass's GPU cost. Requested through the player's active post effects while the
  * player is in a dimension where time stops.
  */
 public final class StasisPost {
@@ -27,10 +32,11 @@ public final class StasisPost {
     }
 
     public static final Identifier EFFECT = Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "stasis");
-    /** Post chains look textures up at textures/effect/&lt;path&gt;.png. */
-    static final Identifier DATA = Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "textures/effect/fielddata.png");
-    static DynamicTexture texture;
-    /** Data texture size: 1024 x 5 (GL 3.3 only promises 1024-wide textures). */
+    /** init() has run (the textures the chain binds exist). */
+    static boolean ready;
+    /** The last frame's slots (StasisReport). */
+    static float[] last;
+    /** The slot count: 1024 x 5 (once a texture's rows; the shader's block is vec4 D[1280], 20 KB). */
     static final int WIDTH = 1024, ROWS = 5, SLOTS = WIDTH * ROWS;
     /**
      * Fields: at most MAX_FIELDS (stasis.fsh; was 13 in shared slots: Baughn asked for more, as rift querns come in
@@ -144,8 +150,7 @@ public final class StasisPost {
 
     /** On the render thread (texture creation asserts it): the first frame. */
     static void init() {
-        texture = new DynamicTexture(() -> "stasisdelvers field data", WIDTH, ROWS, true);
-        Minecraft.getInstance().getTextureManager().register(DATA, texture);
+        ready = true;
         spreadTexture = new DynamicTexture(() -> "stasisdelvers spread ranks", SPREAD_WINDOW, SPREAD_WINDOW, true);
         Minecraft.getInstance().getTextureManager().register(SPREAD, spreadTexture);
         StrataMask.init();
@@ -162,8 +167,8 @@ public final class StasisPost {
         var mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         List<Identifier> effects = mc.player.getActivePostEffects();
-        // only once the data texture exists: the chain binds it when it loads
-        boolean want = texture != null && (Stasis.stops(mc.level) || returnsOnly(mc.level));
+        // only once its textures exist: the chain binds them when it loads
+        boolean want = ready && (Stasis.stops(mc.level) || returnsOnly(mc.level));
         if (want != effects.contains(EFFECT)) {
             List<Identifier> l = new ArrayList<>(effects);
             if (want) l.add(EFFECT);
@@ -211,7 +216,7 @@ public final class StasisPost {
     static void frame(FrameGraphSetupEvent e) {
         var mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        if (texture == null) init();
+        if (!ready) init();
         var camState = e.getCameraState();
         float[] d = new float[SLOTS];
         Matrix4f vp = viewProjection(camState).invert();
@@ -576,10 +581,39 @@ public final class StasisPost {
         Matrix4f fwd = viewProjection(camState);
         d[256] = BoltRenderer.fill(d, 260, 150, fwd, cam);
         BoltRenderer.groups(d, 260, (int) d[256]);
-        var img = texture.getPixels();
-        if (img == null) return;
-        for (int i = 0; i < SLOTS; i++) img.setPixelABGR(i % WIDTH, i / WIDTH, Float.floatToRawIntBits(d[i]));
-        texture.upload();
+        last = d;
+        upload(mc, d);
+    }
+
+    static final String BLOCK = "StasisData";
+    private static java.nio.ByteBuffer staging;
+
+    /**
+     * Writes the slots into each Stasis pass's StasisData block. post_effect/stasis.json declares the group with one
+     * placeholder vec4 (so the pipeline binds it), and PostPass makes a 16-byte buffer from that: the first time a pass
+     * is seen, its buffer is swapped for a full-size writable one (the pass closes it with the chain, on a reload).
+     * Done here, before the frame graph runs the chain, every frame.
+     */
+    static void upload(Minecraft mc, float[] d) {
+        PostChain chain = mc.getShaderManager().getPostChain(EFFECT, LevelTargetBundle.MAIN_TARGETS);
+        if (chain == null) return;
+        if (staging == null) staging = java.nio.ByteBuffer.allocateDirect(SLOTS * 4).order(java.nio.ByteOrder.nativeOrder());
+        staging.clear();
+        staging.asFloatBuffer().put(d);
+        var device = RenderSystem.getDevice();
+        var encoder = device.createCommandEncoder();
+        for (PostPass pass : chain.passes) {
+            GpuBuffer buf = pass.customUniforms.get(BLOCK);
+            if (buf == null) continue;
+            if (buf.size() < SLOTS * 4L) {
+                GpuBuffer full = device.createBuffer(() -> "stasisdelvers field data", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, SLOTS * 4L);
+                pass.customUniforms.put(BLOCK, full);
+                buf.close();
+                buf = full;
+            }
+            staging.position(0).limit(SLOTS * 4);
+            encoder.writeToBuffer(buf.slice(), staging);
+        }
     }
 
     /**

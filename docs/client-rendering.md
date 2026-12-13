@@ -1,4 +1,4 @@
-# Client rendering: post chain, data texture, frozen visuals, tower meshes
+# Client rendering: post chain, data slots, frozen visuals, tower meshes
 
 Java paths are relative to `src/main/java/org/erisia/stasis/client/`. Asset paths are relative to
 `src/main/resources/assets/stasisdelvers/`. Everything here is client-only; common code reaches it only
@@ -11,7 +11,8 @@ through hooks set in `StasisClient`.
     a running level with a lance's return rifts, spreading mode's Nether and End before they still; AdventurAgent).
     There slot 22 is on, the spawn rectangle (slots 25-28) covers the world so all the land runs, and only the return
     rifts go into the static-deep slots.
-  - `frame` (`FrameGraphSetupEvent`) packs the data texture every frame.
+  - `frame` (`FrameGraphSetupEvent`) fills the data slots every frame, and `upload` writes them into each pass's
+    `StasisData` uniform block (see "Data slot layout").
 - `StrataMask.java`: a 64³-cell strata mask (4-block cells, 256 blocks) built on a background thread when the
   camera enters another 32-block cell. It is a 512x512 texture (`stasisdelvers:stratamask`) with its corner in
   data slots 184-187.
@@ -70,16 +71,20 @@ through hooks set in `StasisClient`.
   terrain is desaturated where the smoothed mask is set, with a pale border band, except inside a field's ellipsoid
   (3D). The flat polygons are hidden while that works. The map's scene is shifted by multiples of 10000 blocks for
   precision, so the script passes the shift as a uniform.
-- Inputs: `minecraft:main` colour and depth, `stasisdelvers:fielddata` (1024x4 float, `textures/effect/fielddata.png`
-  registered as a `DynamicTexture`), `stasisdelvers:mistnoise` (`textures/effect/mistnoise.png`), and for the full
+- Inputs: `minecraft:main` colour and depth, the `StasisData` uniform block (the data slots), `stasisdelvers:mistnoise` (`textures/effect/mistnoise.png`), and for the full
   pass only `stasisdelvers:spreadranks` (64x64, `SpreadSampler`, see "Spreading mode" below).
 - `stasis_mist.fsh` and `stasis_strata.fsh` **don't exist in the source tree**: `processResources` in
   `build.gradle` generates them from `shaders/post/stasis.fsh` by adding `#define MIST_PASS` or `STRATA_PASS`
   after `#version`. One file, three passes (`FULL_PASS` otherwise).
 
-## Data texture slot layout
-- 1024x5 float texture, 5120 slots; slot i is pixel (i % 1024, i / 1024). `WIDTH`/`ROWS` in `StasisPost`, and
-  the size again in `post_effect/stasis.json`.
+## Data slot layout
+- 5120 float slots in the uniform block `StasisData { vec4 D[1280]; }` (20 KB; slot i is `D[i / 4][i % 4]`), written
+  once a frame by `StasisPost.upload`. `post_effect/stasis.json` declares the group on each Stasis pass with one
+  placeholder vec4, so the pipeline binds it; `PostPass` makes a 16-byte buffer from that, which `upload` swaps for a
+  full-size writable one (access transformer on `PostChain.passes`, `PostPass.customUniforms`; the pass closes it with
+  the chain). Until StasisDelvers#1 (rbb30, 2026-12-13) the slots were a 1024x5 texture of packed floats: the
+  per-pixel `texelFetch` and unpack were most of the full pass's GPU cost (5x on the bench, `tools/postbench` in
+  LabAssistant's tools).
 - **The authoritative layout is the comment at the top of `shaders/post/stasis.fsh`.** In brief:
   - 0-31: camera (inverse projection·view, floor and fract of the camera), stops-here, freeze warning, field
     count, spawn area, clocks, drifting-deep count
@@ -168,7 +173,9 @@ through hooks set in `StasisClient`.
 ## Gotchas
 - Sodium-like renderers bypass `SectionCompiler` and `FluidRenderer`, so frozen textures and water lines are lost.
   The cosmetic mixin config warns instead of crashing (mixins.md).
-- Post chains are loaded by id. The data texture must exist before the chain is requested (`tick` waits for
-  `texture != null`).
+- Post chains are loaded by id. The textures the chain binds must exist before it is requested (`tick` waits for
+  `ready`, set by `init`).
+- The `StasisData` block is 20 KB: above GL's guaranteed 16 KB per block, within the 64 KB every desktop driver gives.
+  Splitting it at 16 KB was measured: the branch per read cost the field loops 18 %.
 - `TowerRenderer` buffers are native (`MemoryUtil.memAlloc`). A superseded build must free them (fixed in 1e07087), as must a
   pending build dropped because the layout went back to the drawn one.

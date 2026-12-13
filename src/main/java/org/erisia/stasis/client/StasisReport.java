@@ -372,7 +372,7 @@ public final class StasisReport {
         return o;
     }
 
-    // ---- 2.8 the post effect's data texture
+    // ---- 2.8 the post effect's data slots (StasisPost.last)
 
     static final int[][] HEADLINE = {
         {16, 6, 0}, {22, 1, 1}, {23, 1, 2}, {24, 1, 3}, {25, 4, 4}, {29, 2, 5}, {31, 1, 6}, {216, 1, 7}, {218, 1, 8},
@@ -383,19 +383,14 @@ public final class StasisReport {
 
     static JsonObject postData() {
         JsonObject o = new JsonObject();
-        if (StasisPost.texture == null || StasisPost.texture.getPixels() == null) {
-            o.addProperty("status", "no texture yet");
+        float[] d = StasisPost.last;
+        if (d == null) {
+            o.addProperty("status", "no data yet");
             return o;
         }
-        var img = StasisPost.texture.getPixels();
         int n = StasisPost.SLOTS;
-        float[] d = new float[n];
         java.nio.ByteBuffer raw = java.nio.ByteBuffer.allocate(n * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN);
-        for (int i = 0; i < n; i++) {
-            int bits = net.minecraft.util.ARGB.toABGR(img.getPixel(i % StasisPost.WIDTH, i / StasisPost.WIDTH));   // (written with setPixelABGR)
-            d[i] = Float.intBitsToFloat(bits);
-            raw.putInt(bits);
-        }
+        for (int i = 0; i < n; i++) raw.putInt(Float.floatToRawIntBits(d[i]));
         for (int[] h : HEADLINE) {
             JsonArray a = new JsonArray();
             for (int k = 0; k < h[1]; k++) a.add(d[h[0] + k]);

@@ -5,7 +5,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. Design notes: `/var/li
 
 ## Classes
 - `Noise.java`: `hash32`, value noise and `fbm32`, written identically in `stasis.fsh`. Ints wrap the same
-  way. Seeds are 24-bit, exact as floats in the shader's data texture.
+  way. Seeds are 24-bit, exact as floats in the shader's data slots.
 - `Deeps.java`: **drifting deeps**, which act as surface weather.
   - A 256-block grid (`CELL`), 80% occupied, radius 20-42, carried by a per-world wind (`drift`, `windAngle`).
   - Each deep has a 20-60 min form/fade envelope. Puffs (`puffs`, `nextPuffIn`) are breathed out by static deeps.

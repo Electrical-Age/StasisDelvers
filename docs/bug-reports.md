@@ -15,7 +15,7 @@ The spec is `/var/lib/mclab/agent/notes/bugreport/SPEC.md`.
 1. `request` → `start`: a nonce, a screenshot (`screenshot`, downscaled), then sections, each caught on its own
    and capped at `REPORT_SECTION_CAP` = 256 KiB. A failing section lands in `errors` and never breaks the game.
    - `ClientCollector.java`: versions, mods, client, player, world, look, screen, inventory, F3, chat.
-   - `src/main/java/org/erisia/stasis/client/StasisReport.java`: fields, deeps, post data texture (decoded
+   - `src/main/java/org/erisia/stasis/client/StasisReport.java`: fields, deeps, post data slots (decoded
      plus raw), towers, remnants, sprites. `ReportData.java` exposes package-private common state.
    - `ElnReport.java`: EA client state (node entities, the EA block looked at, open EA GUI).
    - `FrameTimes.java`: frame-time percentiles.

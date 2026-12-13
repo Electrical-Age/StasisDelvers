@@ -33,12 +33,6 @@
                     "height": 1
                 },
                 {
-                    "sampler_name": "Data",
-                    "location": "stasisdelvers:fielddata",
-                    "width": 1024,
-                    "height": 5
-                },
-                {
                     "sampler_name": "Mist",
                     "location": "stasisdelvers:mistnoise",
                     "width": 272,
@@ -46,7 +40,21 @@
                     "bilinear": true
                 }
             ],
-            "output": "mist"
+            "output": "mist",
+            "uniforms": {
+                "StasisData": [
+                    {
+                        "name": "D",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    }
+                ]
+            }
         },
         {
             "vertex_shader": "minecraft:core/screenquad",
@@ -70,12 +78,6 @@
                     "height": 1
                 },
                 {
-                    "sampler_name": "Data",
-                    "location": "stasisdelvers:fielddata",
-                    "width": 1024,
-                    "height": 5
-                },
-                {
                     "sampler_name": "Mist",
                     "location": "stasisdelvers:mistnoise",
                     "width": 272,
@@ -89,7 +91,21 @@
                     "height": 512
                 }
             ],
-            "output": "strata"
+            "output": "strata",
+            "uniforms": {
+                "StasisData": [
+                    {
+                        "name": "D",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    }
+                ]
+            }
         },
         {
             "vertex_shader": "minecraft:core/screenquad",
@@ -117,12 +133,6 @@
                     "height": 1
                 },
                 {
-                    "sampler_name": "Data",
-                    "location": "stasisdelvers:fielddata",
-                    "width": 1024,
-                    "height": 5
-                },
-                {
                     "sampler_name": "Mist",
                     "location": "stasisdelvers:mistnoise",
                     "width": 272,
@@ -144,7 +154,21 @@
                     "height": 256
                 }
             ],
-            "output": "swap"
+            "output": "swap",
+            "uniforms": {
+                "StasisData": [
+                    {
+                        "name": "D",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    }
+                ]
+            }
         },
         {
             "vertex_shader": "minecraft:core/screenquad",

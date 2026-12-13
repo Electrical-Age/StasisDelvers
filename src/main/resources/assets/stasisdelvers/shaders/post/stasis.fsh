@@ -2,8 +2,9 @@
 #extension GL_ARB_separate_shader_objects : require
 
 // Stasis Delvers: drain the colour of everything where time is stopped, and the player's freeze warning (grey
-// creeping in from the screen edges). Field data comes in a 1024x5 texture of packed floats (StasisPost.java; slot i
-// at (i % 1024, i / 1024)):
+// creeping in from the screen edges). Field data comes in the StasisData uniform block, 5120 floats written once a
+// frame (StasisPost.java; slot i at D[i / 4][i % 4]; a texture of packed floats until StasisDelvers#1 measured its
+// per-pixel fetch and unpack as most of the pass's cost):
 // [0..15] inverse(projection * view rotation); [16..18] floor(camera); [19..21] fract(camera); [22] stops here (0/1);
 // [23] freeze warning 0..1; [24] field count; [25..28] spawn area min x, min z, max x, max z (blocks; empty if
 // min > max); [29] time (s); [30] eddy time (s, Eddies.time); [31] drifting deep count; [168 + 2i, 169 + 2i] static
@@ -50,7 +51,6 @@ uniform sampler2D InSampler;
 uniform sampler2D DepthSampler;
 uniform sampler2D DhDepthSampler;
 uniform sampler2D DhColorSampler;
-uniform sampler2D DataSampler;
 uniform sampler2D MistSampler;
 #ifdef FULL_PASS
 uniform sampler2D MistBufSampler;
@@ -72,9 +72,14 @@ layout(location = 0) out vec4 fragColor;
 // per-field data (StasisPost.FIELD_BASE etc.): the 5th row, FIELD_STRIDE floats per field, at most MAX_FIELDS
 const int FIELD_BASE = 4096, FIELD_STRIDE = 19, MAX_FIELDS = 32;
 
+// (20 KB: over GL's 16 KB minimum for a block, under the 64 KB every desktop driver gives; one block, as splitting it at
+// 16 KB cost the field loops a branch per read, +18 % with four fields on the bench)
+layout(std140) uniform StasisData {
+    vec4 D[1280];
+};
+
 float data(int i) {
-    uvec4 b = uvec4(round(texelFetch(DataSampler, ivec2(i & 1023, i >> 10), 0) * 255.0));
-    return uintBitsToFloat(b.r | (b.g << 8) | (b.b << 16) | (b.a << 24));
+    return D[i >> 2][i & 3];
 }
 
 // Distant Horizons (optional; compat/dh/DhDepth): where it drew (its depth short of its far plane), the world position
@@ -246,6 +251,16 @@ float eddy(vec3 w, float t, int seed) {
 float eddyShare(float collapse, float failing) {
     if (collapse > 0.0) return 0.35 + 0.25 * collapse;
     return 0.15 + 0.3 * min(1.0, (failing - 0.7) / 0.3);
+}
+
+// a lower bound of staticShape(i, p + camI, camI) (p = world - floor(camera)) without its noise: the warp moves a point
+// at most 0.5 |(16, 10 x 1.4, 16)| k = 13.31 k (k = min(1, R^2/576)), and rough is at most 1.3
+float staticShapeMin(int i, vec3 p) {
+    int o = 220 + 5 * i;
+    vec3 dv = p - vec3(data(o), data(o + 1), data(o + 2));
+    dv.y *= 1.4;
+    float R = data(o + 3);
+    return (length(dv) - 13.31 * min(1.0, R * R / 576.0)) / (R * 1.3 * data(240 + i));
 }
 
 // StaticDeeps.shape: the organic distance of world point w to static deep i (<= 0.35 rift, <= 1 outer zone)
@@ -1325,9 +1340,12 @@ void main() {
                 float sl = (tb - ta) / 14.0;
                 for (int m = 0; m < 14; m++) {
                     vec3 qq = camFrac + dir2 * (ta + (float(m) + jit2) * sl);
-                    float sh = staticShape(i, qq + camInt, camInt);
                     // the inhale before a puff (slot 1812 + i): the black swells and the border flares
                     float inh = data(1812 + i);
+                    // a sample surely past the border adds nothing (core and border both 0): skip its noise. Most of the
+                    // march's samples beside a small rift (StasisDelvers#1: 5x faster there, the same pixels)
+                    if (staticShapeMin(i, qq) >= 0.5 + 0.1 * inh) continue;
+                    float sh = staticShape(i, qq + camInt, camInt);
                     float core = 1.0 - smoothstep(0.22, 0.36 + 0.08 * inh, sh);
                     float border = smoothstep(0.26, 0.36 + 0.08 * inh, sh) * (1.0 - smoothstep(0.36 + 0.08 * inh, 0.5 + 0.1 * inh, sh));
                     glow += trans * border * sl * (0.035 + 0.09 * inh) * vec3(0.3, 0.12, 0.5);
