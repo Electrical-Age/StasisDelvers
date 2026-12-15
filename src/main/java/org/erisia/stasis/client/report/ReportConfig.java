@@ -34,9 +34,17 @@ public final class ReportConfig {
         // (StasisPost.DataPath: the GPU profile for Isaarlk's old GPU, 2026-12-14)
         POST_DATA_PATH = b.comment("How the stasis effect gets its per-frame data: \"ubo\" (a uniform block, the default: fastest on",
                 "most GPUs) or \"texture\" (a data texture, as before December 2026: may be faster on old GPUs).")
-            .defineInList("postDataPath", "ubo", java.util.List.of("ubo", "texture"));
+            .define("postDataPath", "ubo", ReportConfig::validDataPath);
         b.pop();
         SPEC = b.build();
+    }
+
+    /**
+     * "ubo" or "texture". Null-safe: correcting a missing key validates null, and defineInList's List.of(...).contains
+     * throws on null, which crashed every client at config load (AdventurAgent, 2026-12-15).
+     */
+    static boolean validDataPath(Object v) {
+        return "ubo".equals(v) || "texture".equals(v);
     }
 
     static boolean includeChat() {
