@@ -15,7 +15,9 @@
     "WeatherEffectRendererMixin",
     "EntityRendererAgeMixin",
     "LivingEntityRendererFrozenMixin",
-    "ClientLevelFastMixin"
+    "ClientLevelFastMixin",
+    "PostPassProfileMixin",
+    "GameRendererProfileMixin"
   ],
   "injectors": {
     "defaultRequire": 0

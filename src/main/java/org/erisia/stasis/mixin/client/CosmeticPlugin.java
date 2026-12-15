@@ -44,7 +44,9 @@ public class CosmeticPlugin implements IMixinConfigPlugin {
         Map.entry("SoundEngineMixin", "the pitch sag of a failing field"),
         Map.entry("EntityRendererAgeMixin", "frozen entities' idle animations standing still"),
         Map.entry("LivingEntityRendererFrozenMixin", "frozen living entities drawn at their frozen pose (no flicker)"),
-        Map.entry("ClientLevelFastMixin", "entities in acceleration fields moving at the server's pace (no rubber-banding)"));
+        Map.entry("ClientLevelFastMixin", "entities in acceleration fields moving at the server's pace (no rubber-banding)"),
+        Map.entry("PostPassProfileMixin", "/stasisprofile's per-pass GPU timing of the Stasis post effect"),
+        Map.entry("GameRendererProfileMixin", "/stasisprofile's GPU timing of the level and the post effects"));
 
     /** Injector annotations (Mixin and MixinExtras) whose handler the target class must end up calling. */
     private static final Set<String> INJECTORS = Set.of(

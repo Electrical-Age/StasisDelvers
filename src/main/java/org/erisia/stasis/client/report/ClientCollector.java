@@ -50,7 +50,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Generic client state for bug reports (notes/bugreport/SPEC.md 1). Client thread only. */
-final class ClientCollector {
+public final class ClientCollector {
     private ClientCollector() {
     }
 
@@ -115,7 +115,7 @@ final class ClientCollector {
         return o;
     }
 
-    static JsonArray mods() {
+    public static JsonArray mods() {
         JsonArray a = new JsonArray();
         for (IModInfo m : ModList.get().getMods()) {
             JsonObject o = new JsonObject();
@@ -137,7 +137,7 @@ final class ClientCollector {
 
     // ---- 1.4, 1.5 client, performance, options
 
-    static JsonObject client(Minecraft mc) {
+    public static JsonObject client(Minecraft mc) {
         JsonObject o = new JsonObject();
         o.addProperty("fps", mc.getFps());
         o.addProperty("frame_ns", mc.getFrameTimeNs());
@@ -257,7 +257,7 @@ final class ClientCollector {
 
     // ---- 1.7 time and weather
 
-    static JsonObject world(Minecraft mc) {
+    public static JsonObject world(Minecraft mc) {
         ClientLevel level = mc.level;
         JsonObject o = new JsonObject();
         o.addProperty("game_time", level.getGameTime());

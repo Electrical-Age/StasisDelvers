@@ -84,7 +84,7 @@ public final class ReportConfig {
 
     /** Distant Horizons' LOD render distance in blocks (its API, by reflection: no build dependency), -1 if unknown;
      *  asked once a second. */
-    static int dhRange() {
+    public static int dhRange() {
         long now = System.currentTimeMillis();
         if (now - dhAsked < 1000) return dhBlocks;
         dhAsked = now;

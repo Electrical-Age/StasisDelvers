@@ -166,4 +166,21 @@ public final class Redactor {
         if (addr.contains("::") || colons == 7) return "<ip>";
         return m.group();
     }
+
+    /** Every string in a JSON tree, keys too, redacted (a copy; numbers and booleans as they are). */
+    public com.google.gson.JsonElement redactJson(com.google.gson.JsonElement e) {
+        if (e == null || e.isJsonNull()) return e;
+        if (e.isJsonPrimitive()) {
+            var p = e.getAsJsonPrimitive();
+            return p.isString() ? new com.google.gson.JsonPrimitive(redact(p.getAsString())) : p;
+        }
+        if (e.isJsonArray()) {
+            var a = new com.google.gson.JsonArray();
+            for (var x : e.getAsJsonArray()) a.add(redactJson(x));
+            return a;
+        }
+        var o = new com.google.gson.JsonObject();
+        for (var x : e.getAsJsonObject().entrySet()) o.add(redact(x.getKey()), redactJson(x.getValue()));
+        return o;
+    }
 }

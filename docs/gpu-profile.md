@@ -4,8 +4,92 @@ Baughn asked (2026-12-14) for a client command that profiles Stasis' rendering o
 result to the server, after the post effect's move to a uniform block seemed to slow Isaarlk's old GPU down. Design:
 `notes/stasis/profile/plan.md` (outside the repo).
 
-## The profiler (client)
-(Part B adds this half: `client/profile`, the command, the phases, the JSON.)
+## The profiler (client: `client/profile`)
+### The command
+- `/stasisprofile` (full run, about 60 s) or `/stasisprofile view` (about 20 s): a chat message says what runs, what is
+  collected and that it's uploaded, with a clickable `[Start]` (`/stasisprofile start`, `/stasisprofile view start`).
+- The run begins on the first frame with no screen open (close the chat after clicking; 30 s to do so). The action
+  bar names each phase. Stand still: movement or turning by more than 0.1 block / 2 degrees during a measurement sets
+  the phase's `moved` flag (the samples are kept).
+- `/stasisprofile cancel`, any screen opening (Esc, inventory, death), leaving the level (dimension change) or the
+  server cancel it. A cancelled run is saved (marked cancelled) but not uploaded.
+
+### Phases (`Profiler.specs`, run by `ProfileRun`)
+Each phase: set up; wait until it really draws (at most 8 s, else an error and the next phase); settle 1 s; measure.
+"Really draws" is seen through the pass hook: the Stasis chain of the wanted data path ran its passes last frame (or
+none ran, for `off`). A chain that's requested but failed to compile never satisfies it, so it can't pass for a fast one.
+
+| Phase | Measures | Full | View |
+|---|---|---|---|
+| `probe` | whether GPU timestamps work (below); no measurement | yes | yes |
+| `live` | the view as it is, on the configured data path | 5 s | 5 s |
+| `off` | the Stasis effect removed (`StasisPost.profileOff`): its marginal cost | 3 s | 3 s |
+| `mask_rifts`, `mask_fields`, `mask_lightning`, `mask_deeps` | one feature class hidden (`StasisPost.profileMask`) | 3 s each | - |
+| `live_<other path>` | the other data path (`StasisPost.overridePath`) | 5 s | 5 s |
+| `live_<path>_again` | the configured path again (drift between the two `live` runs bounds the A/B) | 5 s | - |
+| `micro_ubo_dynamic`, `micro_ubo_constant`, `micro_texture_fetch`, `micro_alu` | microbenchmarks (below) | 1 s each | - |
+
+- Masks (`StasisPost.applyMask`, at the end of `frame()`, before the upload): rifts zero the static deep count
+  [218], the lance beam [250] and the strain [1596]; fields the field count [24] (shells and shields); lightning the
+  bolt points [256] and groups [4799]; deeps the drifting deep counts [31] and [1900], the storm [1312] and the
+  strata mask flag [187]. `ProfileMaskTest` checks the shader tests these slots.
+- In a dimension where the effect isn't drawn, `live` still measures the frame; the others are skipped.
+
+### Timing
+- GPU: `GpuTimer` over renderpearl's timestamp queries (`createTimestampQueryPool`, `CommandEncoder.writeTimestamp`,
+  `GpuQueryPool.getValues`, scaled by `DeviceInfo.timestampPeriod`), the same backend-neutral API vanilla's
+  `TimerQuery` uses, so it works on GL and Vulkan. A ring of 8 frames in flight, 10 zones each: `frame`
+  (`RenderFrameEvent.Pre` to `.Post`: all of `GameRenderer.render`, GUI included), `level` (`renderLevel`), `post`
+  (`applyPostEffects`: every post chain), `pass_mist`, `pass_strata`, `pass_full`, `pass_blit` (each Stasis pass,
+  `PostPassProfileMixin`), `micro`. `stasis` is the passes' per-frame sum. A frame whose slot is still waiting for the
+  GPU isn't timed (Vulkan resets a query when it's written).
+- The probe: 5 good frames make the timer available. None by 3 s, or only all-zero or negative intervals (a Vulkan
+  queue without timestamp bits), make it unavailable: then the run uses CPU timing (below), with vsync off and the
+  fps cap at "unlimited" for the run.
+- CPU, always: `cpu_frame` (`Minecraft.getFrameTimeNs`: the CPU side of a frame, which ends before submit and present,
+  so it misses most GPU time) and `frame_interval` (wall clock between frames: GPU-bound frames show here; the
+  fallback's numbers). Each phase also notes the chain seen drawing, vsync, the fps limit, window focus and size
+  (an unfocused window is throttled by vanilla's inactivity limit).
+- Stats per zone: `n`, `median_ms`, `p95_ms`, `p99_ms` (nearest rank), `mean_ms`, `min_ms`, `max_ms`.
+
+### Microbenchmarks (`Micro`, `shaders/post/stasis_micro.fsh`)
+One full-screen draw a frame into an offscreen RGBA8 target the window's size, between timestamps; 64 reads a pixel:
+`ubo_dynamic` (the 20 KB `StasisData` block indexed by pixel position and loop counter), `ubo_constant` (constant
+indices), `texture_fetch` (texelFetch and unpack from a 1024x5 RGBA8 texture, as the texture path does), `alu` (sin and
+fract, no memory). The pipelines are built like `PostChain.createPass` (not registered: a failed registered pipeline
+disturbs resource loading) and compiled on first use; one that doesn't compile is that phase's error. Skipped without
+a GPU timer.
+
+### The file
+- `{schema: 1, id, created, mode, system, timer, phases: [...], micro: [...], errors: [...], current_path,
+  effect_at_start}`. `system`: renderpearl's `DeviceInfo` (every field: limits, features, hints, extensions, type),
+  GL's uniform block limits and GLSL version (OpenGL only), the window, `ClientCollector.client`, every
+  `OptionInstance` on `Options`, Distant Horizons (present, distance, drawing) and Iris (present, shaderpack), OS,
+  CPU name and cores, RAM, Java and heap, every mod's id and version, the Stasis client config, the dimension,
+  whether time stops there, and the post shader's slot counts (`StasisPost.slotCounts`).
+- Every part and phase fails on its own into `errors` ("where: what"); the run goes on.
+- Redacted with the bug report's `Redactor` (`BugReport.redactor`, `Redactor.redactJson`: every string and key),
+  gzipped, saved as `<game>/stasisprofiles/<yyyyMMdd-HHmmss>.json.gz`, then given to `ProfileUpload.send`.
+- Chat at the end: the effect's GPU ms on this view (per pass, and the whole frame), UBO vs texture (and the current
+  path again), and the upload's result. Without a timer: frame times with and without the effect.
+
+### Restore
+`Profiler.restore` (called once by `ProfileRun`, when the run ends or is cancelled, and by `finish` as a safety net;
+a hook that throws cancels the run): the path override back to the config, `profileOff` and `profileMask` cleared,
+vsync and the fps cap put back if the fallback changed them (`OptionInstance.set`, never `options.save()`), the
+micro target, buffer and texture freed. The query pool is closed after the last results are drained. A JVM crash
+mid-run can't restore, but nothing was saved to options.txt by the profiler.
+
+### Debug switches (JVM properties, to test the old-GPU paths on a modern GPU)
+- `-Dstasis.profile.noTimer=true`: no query pool; the run takes the CPU fallback (vsync off, no cap) and skips the
+  microbenchmarks. The file says `timer.state: unavailable`, `why: forced off ...`.
+- `-Dstasis.profile.failMicro=true`: `micro_ubo_dynamic` gets `#error` (`MICRO_BROKEN`): that phase has
+  "setup: ... didn't compile" and the other three run.
+
+### Hooks
+- `ProfileHooks`: a static `active` flag tested first, so outside a run the hooks cost a field read.
+- Cosmetic mixins (docs/mixins.md): `PostPassProfileMixin`, `GameRendererProfileMixin`. Without the pass hook there's
+  no per-pass time, the phases fall back to the requested chain, and `errors` says so.
 
 ## Upload (client: `client/profile/ProfileUpload`)
 - `ProfileUpload.send(byte[] gz, Consumer<String> result)`: the profiler hands it the gzipped JSON it has already

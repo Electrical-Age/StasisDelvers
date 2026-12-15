@@ -70,6 +70,46 @@ public final class StasisPost {
         pathOverride = path;
     }
 
+    /**
+     * The GPU profiler's "effect off" phase (client/profile): tick() removes both chains while set, to measure the
+     * effect's marginal cost. Profiler.restore clears it.
+     */
+    public static volatile boolean profileOff;
+
+    /** profileMask bits: each zeroes the counts the shader loops over for one feature class (applyMask). */
+    public static final int MASK_RIFTS = 1, MASK_FIELDS = 2, MASK_LIGHTNING = 4, MASK_DEEPS = 8;
+    /**
+     * The GPU profiler's attribution phases: the feature classes hidden this frame (MASK_* bits; 0 normally). Applied
+     * at the end of frame(), so the shader skips their loops; the profiler compares each masked run with the full one.
+     */
+    public static volatile int profileMask;
+
+    /**
+     * Zeroes the slots the shader's loops and branches test for the masked feature classes (stasis.fsh layout):
+     * rifts: the static deep count [218], the lance beam [250] and the strain [1596]; fields (their shells and shields):
+     * the field count [24]; lightning: the bolt point count [256] and its segment groups [4799]; deeps (mist and
+     * weather): the drifting deep counts [31] and [1900] (DH's far ones), storm intensity [1312] and the strata
+     * mask's valid flag [187].
+     */
+    static void applyMask(float[] d, int mask) {
+        if ((mask & MASK_RIFTS) != 0) {
+            d[218] = 0;
+            d[250] = 0;
+            d[1596] = 0;
+        }
+        if ((mask & MASK_FIELDS) != 0) d[24] = 0;
+        if ((mask & MASK_LIGHTNING) != 0) {
+            d[256] = 0;
+            d[4799] = 0;
+        }
+        if ((mask & MASK_DEEPS) != 0) {
+            d[31] = 0;
+            d[1900] = 0;
+            d[1312] = 0;
+            d[187] = 0;
+        }
+    }
+
     /** The data path in use: the profiler's override if one is set, else the client config's postDataPath. */
     public static DataPath dataPath() {
         DataPath o = pathOverride;
@@ -90,12 +130,40 @@ public final class StasisPost {
         return false;
     }
 
-    /** The chain drawing now, for reports: "ubo", "texture" or "off" (dataPath() is the one requested). */
-    static String activePath() {
+    /**
+     * The chain requested now, for reports: "ubo", "texture" or "off" (dataPath() is the one wanted; this is what the
+     * player's post effects list holds, so a chain that failed to compile still shows here: the profiler counts the
+     * passes that really ran, ProfileHooks).
+     */
+    public static String activePath() {
         var p = Minecraft.getInstance().player;
         if (p == null) return "off";
         var effects = p.getActivePostEffects();
         return effects.contains(EFFECT_TEX) ? "texture" : effects.contains(EFFECT) ? "ubo" : "off";
+    }
+
+    /**
+     * The last frame's slot counts by kind (the GPU profiler's system section: what the shader loops over on this
+     * view), or an empty map before the first frame.
+     */
+    public static java.util.Map<String, Integer> slotCounts() {
+        java.util.Map<String, Integer> m = new java.util.LinkedHashMap<>();
+        float[] d = last;
+        if (d == null) return m;
+        m.put("fields", (int) d[24]);
+        m.put("drifting_deeps", (int) d[31]);
+        m.put("far_deeps", (int) d[1900]);
+        m.put("static_deeps", (int) d[218]);
+        m.put("rooms", (int) d[32]);
+        m.put("bolt_points", (int) d[256]);
+        m.put("bolt_groups", (int) d[4799]);
+        m.put("possessed_eyes", (int) d[POSSESSED]);
+        m.put("lance_beam", (int) d[250]);
+        m.put("storm", d[1312] > 0 ? 1 : 0);
+        m.put("strata_mask", d[187] > 0.5f ? 1 : 0);
+        m.put("dh", d[1700] > 0.5f ? 1 : 0);
+        m.put("stops_here", d[22] > 0.5f ? 1 : 0);
+        return m;
     }
 
     /** The slot's float as setPixelABGR's int: its raw bits, so r (the low byte) is the shader's b.r (stasis.fsh data()). */
@@ -240,7 +308,7 @@ public final class StasisPost {
         if (mc.player == null || mc.level == null) return;
         List<Identifier> effects = mc.player.getActivePostEffects();
         // only once its textures exist: the chain binds them when it loads
-        boolean want = ready && (Stasis.stops(mc.level) || returnsOnly(mc.level));
+        boolean want = ready && !profileOff && (Stasis.stops(mc.level) || returnsOnly(mc.level));
         // one chain, by dataPath(); the other one removed (a path switch, or the profiler's override)
         Identifier on = want ? dataPath().effect() : null;
         boolean change = false;
@@ -659,6 +727,8 @@ public final class StasisPost {
         Matrix4f fwd = viewProjection(camState);
         d[256] = BoltRenderer.fill(d, 260, 150, fwd, cam);
         BoltRenderer.groups(d, 260, (int) d[256]);
+        int mask = profileMask;
+        if (mask != 0) applyMask(d, mask);
         last = d;
         // (only while the effect is on: elsewhere nothing reads the slots, and loading the chain in every world would
         // compile it there too, and a failed compile triggers resource-pack recovery). By the active chain, not

@@ -189,7 +189,8 @@ public final class BugReport {
         return l;
     }
 
-    static Redactor redactor(Minecraft mc) {
+    /** The redactor for this client (game dir, server address, OS user name); also the GPU profiler's. */
+    public static Redactor redactor(Minecraft mc) {
         var server = mc.getCurrentServer();
         return new Redactor(gameDirs(mc), server == null ? null : server.ip, System.getProperty("user.name"));
     }
@@ -448,19 +449,7 @@ public final class BugReport {
     }
 
     static JsonElement redact(JsonElement e, Redactor r) {
-        if (e == null || e.isJsonNull()) return e;
-        if (e.isJsonPrimitive()) {
-            JsonPrimitive p = e.getAsJsonPrimitive();
-            return p.isString() ? new JsonPrimitive(r.redact(p.getAsString())) : p;
-        }
-        if (e.isJsonArray()) {
-            JsonArray a = new JsonArray();
-            for (JsonElement x : e.getAsJsonArray()) a.add(redact(x, r));
-            return a;
-        }
-        JsonObject o = new JsonObject();
-        for (Map.Entry<String, JsonElement> x : e.getAsJsonObject().entrySet()) o.add(r.redact(x.getKey()), redact(x.getValue(), r));
-        return o;
+        return r.redactJson(e);
     }
 
     // ---- done

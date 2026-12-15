@@ -1,6 +1,6 @@
 # Mixins
 
-There are 37 mixin classes in three configs, plus an access transformer. Mixin sources are in
+There are 39 mixin classes in three configs, plus an access transformer. Mixin sources are in
 `src/main/java/org/erisia/stasis/mixin/`; the configs are in `src/main/resources/`. All three configs are listed
 in `src/main/templates/META-INF/neoforge.mods.toml` (`[[mixins]]`), along with the AT (`[[accessTransformers]]`).
 The background audit (written before the cleanup, with 36 mixins) is
@@ -70,6 +70,8 @@ mods) has rewritten a target, only that effect is lost.
 | `WeatherEffectRendererMixin` | `extractRenderState` (rain and snow column instances) | Hanging rain and snow; shields keep weather out |
 | `EntityRendererAgeMixin` | `EntityRenderer.extractRenderState` (TAIL) | Frozen idle animations. Not `RegisterRenderStateModifiersEvent`: it runs after subclasses derive state from `ageInTicks` (`PhantomRenderer` flapTime) |
 | `LivingEntityRendererFrozenMixin` | `LivingEntityRenderer.extractRenderState` (TAIL) | A frozen living entity drawn at its exact pose: body and head yaw, pitch and walk phase without the partial-tick blend (its cancelled client tick leaves the last-tick values stale, so a Puppeteer's host stopping mid-stride flickered: Baughn). Same reason as above for not using the modifier event |
+| `PostPassProfileMixin` | `PostPass.addToFrame` (`@ModifyArg` on `FramePass.executes(Runnable)`) | `/stasisprofile`'s per-pass GPU timing: during a run the Stasis chains' pass Runnables are wrapped between GPU timestamps and counted (`ProfileHooks.wrapPass`; the identity outside a run). No event covers one post pass. Without it: no per-pass times, and phases wait on the requested chain (an error in the profile says so) |
+| `GameRendererProfileMixin` | `renderLevel`, `applyPostEffects` (HEAD, RETURN) | `/stasisprofile`'s GPU zones for the level and all post effects (the whole frame comes from `RenderFrameEvent`). No-ops outside a run |
 
 - `mixin/client/CosmeticPlugin.java` (`IMixinConfigPlugin`) runs before any game class loads (ASM, Mixin and
   SLF4J only).
