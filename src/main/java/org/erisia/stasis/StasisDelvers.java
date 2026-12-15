@@ -90,6 +90,10 @@ public final class StasisDelvers {
         EndSites.init();
         RuinedCottages.register(modBus);
         StasisNet.register(modBus);
+        // GPU profile uploads (ProfileStore): the timeout sweep, a leaving player's upload, a fresh store per server
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, ProfileStore::tick);
+        NeoForge.EVENT_BUS.addListener(ProfileStore::logout);
+        NeoForge.EVENT_BUS.addListener(ProfileStore::stopped);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post.class, Freezing::tick);
         // (the starter suit first: a new player in stopped land is protected by it at once)
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, StarterKit::login);

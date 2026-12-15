@@ -7423,6 +7423,43 @@ public final class StasisGameTests {
             c.check("a user name under 4 characters stays", shortUser.redact("bob builds").equals("bob builds"));
             c.check("no game dir, no server: plain text unchanged", shortUser.redact("Stasis tower at 12, 64, -30").equals("Stasis tower at 12, 64, -30"));
         }, false));
+        // GPU profiles (ProfileStore, Baughn 2026-12-14): a mock player's complete upload, through the server's own
+        // store, lands as one file in <server dir>/stasis-profiles with a name the server made (the file is removed after)
+        CASES.put("profile_upload_stored", new Spec(1, (h, c) -> () -> {
+            var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+            var server = h.getLevel().getServer();
+            byte[] all = new byte[65_000];   // 3 chunks
+            for (int i = 0; i < all.length; i++) all[i] = (byte) (i * 7);
+            all[0] = 0x1f;
+            all[1] = (byte) 0x8b;
+            org.erisia.stasis.ProfileStore.Reply r = null;
+            int replies = 0;
+            for (var chunk : org.erisia.stasis.StasisNet.ProfileChunk.split(42, all)) {
+                r = org.erisia.stasis.ProfileStore.receive(server, player.getUUID(), player.getName().getString(), chunk);
+                if (r != null) replies++;
+            }
+            java.nio.file.Path dir = org.erisia.stasis.ProfileStore.of(server).dir();
+            c.check("one reply, ok", replies == 1 && r != null && r.status().equals(org.erisia.stasis.ProfileStore.OK), String.valueOf(r));
+            if (r == null || !r.status().equals(org.erisia.stasis.ProfileStore.OK)) return;
+            String uuid8 = player.getUUID().toString().substring(0, 8);
+            c.check("the name is the server's: time + the player's UUID prefix", r.id().matches("\\d{8}-\\d{6}-" + uuid8 + "(-\\d+)?"), r.id());
+            java.nio.file.Path f = dir.resolve(r.id() + ".json.gz");
+            try {
+                c.check("stored under <server dir>/stasis-profiles", dir.equals(server.getServerDirectory().resolve("stasis-profiles")), dir.toString());
+                c.check("the file holds the upload's bytes", java.nio.file.Files.exists(f) && java.util.Arrays.equals(all, java.nio.file.Files.readAllBytes(f)));
+                try (var s = java.nio.file.Files.list(dir)) {
+                    var mine = s.map(p -> p.getFileName().toString()).filter(n -> n.contains(uuid8) || n.endsWith(".tmp")).toList();
+                    c.check("one file of this player's, no tmp left", mine.equals(java.util.List.of(r.id() + ".json.gz")), mine.toString());
+                }
+            } catch (java.io.IOException e) {
+                c.check("read back: " + e, false);
+            } finally {
+                try {
+                    java.nio.file.Files.deleteIfExists(f);
+                } catch (java.io.IOException ignored) {
+                }
+            }
+        }, false));
     }
 
     /** Place an EA six-node device (1.12 id) on the floor at a local position, as a player would. */

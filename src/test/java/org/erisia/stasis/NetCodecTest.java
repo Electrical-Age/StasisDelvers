@@ -138,6 +138,38 @@ class NetCodecTest {
         assertEquals(atCap, trip(StasisNet.ReportState.CODEC, new StasisNet.ReportState(1, atCap)).json());
     }
 
+    @Property(tries = 100)
+    void profilePayloadsRoundTrip(@ForAll int uploadId, @ForAll @net.jqwik.api.constraints.IntRange(min = 0, max = 79) int index,
+                                  @ForAll @Size(max = StasisNet.ProfileChunk.CHUNK_MAX) byte[] data, @ForAll @net.jqwik.api.constraints.StringLength(max = 64) String status,
+                                  @ForAll @net.jqwik.api.constraints.StringLength(max = 64) String id) {
+        var c = new StasisNet.ProfileChunk(uploadId, index, 80, 2_000_000, data);
+        var b = trip(StasisNet.ProfileChunk.CODEC, c);
+        assertEquals(List.of(c.uploadId(), c.index(), c.count(), c.total()), List.of(b.uploadId(), b.index(), b.count(), b.total()));
+        assertArrayEquals(c.data(), b.data());
+        var a = new StasisNet.ProfileAck(uploadId, status, id);
+        assertEquals(a, trip(StasisNet.ProfileAck.CODEC, a));
+    }
+
+    /** A full chunk fits the serverbound custom payload cap (32 767); one byte more is refused both ways. */
+    @Example
+    void profileChunkSizeCap() {
+        var full = new StasisNet.ProfileChunk(-1, 79, 80, StasisNet.ProfileChunk.TOTAL_MAX, new byte[StasisNet.ProfileChunk.CHUNK_MAX]);
+        RegistryFriendlyByteBuf b = buf();
+        StasisNet.ProfileChunk.CODEC.encode(b, full);
+        assertTrue(b.readableBytes() + 64 < 32_767, "full chunk is " + b.readableBytes() + " bytes");
+        var over = new StasisNet.ProfileChunk(1, 0, 1, 30_001, new byte[StasisNet.ProfileChunk.CHUNK_MAX + 1]);
+        assertThrows(Exception.class, () -> StasisNet.ProfileChunk.CODEC.encode(buf(), over));
+        // a hand-made oversized frame (a modified client) is refused on decode
+        RegistryFriendlyByteBuf raw = buf();
+        raw.writeInt(1);
+        raw.writeVarInt(0);
+        raw.writeVarInt(1);
+        raw.writeVarInt(30_001);
+        raw.writeVarInt(StasisNet.ProfileChunk.CHUNK_MAX + 1);
+        raw.writeBytes(new byte[StasisNet.ProfileChunk.CHUNK_MAX + 1]);
+        assertThrows(Exception.class, () -> StasisNet.ProfileChunk.CODEC.decode(raw));
+    }
+
     @Property(tries = 200)
     void freezeRoundTrips(@ForAll float progress) {
         assertEquals(new StasisNet.Freeze(progress), trip(StasisNet.Freeze.CODEC, new StasisNet.Freeze(progress)));

@@ -12,7 +12,10 @@ All payloads are in `src/main/java/org/erisia/stasis/StasisNet.java`: records wi
   - 11 added `spread_state`, `spread_tile`, `spread_forget` (spreading mode's client sync).
   - 12: `spread_state` carries the End's stillness (flag 16) and the storms' origin (a double, NaN before hard mode).
 - The report channels sit under `r.optional()`, so a peer without them still connects; the bug report then
-  says `no_channel`.
+  says `no_channel`. The GPU profile channels (`profile_chunk`, `profile_ack`) sit there too. Adding an optional
+  channel needs no bump: NeoForge only compares versions of channels both sides have, and a missing optional one
+  is fine (79d6c89 kept the version for the report channels the same way). The commit suffix refuses any other
+  build anyway.
 - `send(player, payload)` checks `connection.hasChannel(payload)`. Vanilla clients and GameTest mock players
   (EmbeddedChannel) simply get nothing.
 
@@ -34,6 +37,7 @@ All payloads are in `src/main/java/org/erisia/stasis/StasisNet.java`: records wi
 | `SpreadForget(keys)` | `spread_forget` | `SpreadSync.tiles`: tiles more than one tile beyond the needed ones | `Spread.clientForget` |
 | `ConsoleState(pos, v, text)` | `console_state` | the console handlers below | `consoleSink` → `client/ConsoleScreen` |
 | `ReportState(nonce, json)` | `report_state` (optional) | the `ReportQuery` handler | `reportSink` → `client/report/BugReport.reply` |
+| `ProfileAck(uploadId, status, id)` | `profile_ack` (optional) | the `ProfileChunk` handler (a refusal, or the stored id), `ProfileStore.tick` (an upload timed out) | `profileSink` → `client/profile/ProfileUpload.ack` |
 
 ## Client → server
 | Payload | Id | Handler | Guard |
@@ -43,6 +47,7 @@ All payloads are in `src/main/java/org/erisia/stasis/StasisNet.java`: records wi
 | `ConsoleFeed(pos)` | `console_feed` | `TowerBlockEntity.toggleFeed` | `consoleTower` |
 | `ConsoleSet(pos, target, override)` | `console_set` | `TowerBlockEntity.setControls` (ignored when `locked`); logs OVERRIDE changes | `consoleTower` |
 | `ReportQuery(nonce, look?, face)` | `report_query` (optional) | `ReportResponder.answer` | 1 per 10 s per player (`MIN_INTERVAL_MS`); look honoured within 8 blocks |
+| `ProfileChunk(uploadId, index, count, total, data)` | `profile_chunk` (optional) | `ProfileStore.accept` (docs/gpu-profile.md) | in order, ≤ 30 000 bytes a chunk, ≤ 80 chunks, ≤ 2 MiB, gzip magic, 1 per player per 10 min / 3 a day, 1 in flight per player and 4 per server, 60 s |
 
 ## Other synced state (not StasisNet)
 - Tower block entities: the update tag is the full NBT (layout JSON, status, remnant), sent with
@@ -61,12 +66,15 @@ All payloads are in `src/main/java/org/erisia/stasis/StasisNet.java`: records wi
   VarInt (1-3 bytes for maps up to 30 km: ~3 KB a tile), or one value for a uniform tile (all -1 beyond the map's
   radius: a few bytes). A login sends 1-9 tiles depending on the view distance.
 
+- `ProfileChunk.data` ≤ `CHUNK_MAX` = 30 000 bytes (`byteArray`; the serverbound custom payload cap is 32 767).
+  `ProfileAck` strings ≤ 64.
+
 ## Tests
 - `src/test/java/org/erisia/stasis/NetCodecTest.java`: a round trip for every payload codec
   (`fieldsRoundTrip`, `boundFieldsRoundTrip`, `gateRiftsRoundTrip`, `stormOverrideRoundTrips`, `consolePayloadsRoundTrip`,
   `digStilledRoundTrips`, `reportPayloadsRoundTrip`, `reportStateOverTheCapThrows`, `freezeRoundTrips`, `deathPointRoundTrips`,
   `clockMapsRoundTrip`, `boltRoundTrips`, `spreadStateRoundTrips`, `spreadTileRoundTrips`, `spreadTileIsSmall`,
-  `spreadTileRefusesAWrongSize`, `spreadForgetRoundTrips`).
+  `spreadTileRefusesAWrongSize`, `spreadForgetRoundTrips`, `profilePayloadsRoundTrip`, `profileChunkSizeCap`).
   - `SpreadTilesTest.clientLookupIsTheServers`: tiles cut from a map, through the codec, answer like the map.
 - GameTest `spread_tiles_follow_player`: the server's list of a (mock) player's tiles follows the player.
   - `sentFieldsAgreeOnBlocks`: a field after the wire codec gives the same `containsBlock` answers.

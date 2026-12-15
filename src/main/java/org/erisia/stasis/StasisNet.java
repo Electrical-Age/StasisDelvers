@@ -305,6 +305,59 @@ public final class StasisNet {
     public static volatile java.util.function.Consumer<ReportState> reportSink = s -> {
     };
 
+    // ---- GPU profiles (notes/stasis/profile, docs/gpu-profile.md): the client's /stasisprofile uploads its gzipped
+    // JSON in chunks (client/profile/ProfileUpload); the server stores the bytes as they are (ProfileStore) and acks.
+    // Optional channels, like the report ones: a peer without them still connects, and the client keeps the file.
+
+    /**
+     * One piece of an upload. index runs 0..count-1 in order; total is the whole upload's size in bytes (the same in
+     * every chunk). data: at most CHUNK_MAX bytes (the serverbound payload cap is 32 767). ProfileStore checks the rest.
+     * (data is an array: the record's equals is identity; compare the fields.)
+     */
+    public record ProfileChunk(int uploadId, int index, int count, int total, byte[] data) implements CustomPacketPayload {
+        public static final int CHUNK_MAX = 30_000;
+        public static final int TOTAL_MAX = 2 * 1024 * 1024;
+        public static final int COUNT_MAX = 80;
+        public static final Type<ProfileChunk> TYPE = new Type<>(Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "profile_chunk"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ProfileChunk> CODEC = StreamCodec.composite(
+            ByteBufCodecs.INT, ProfileChunk::uploadId, ByteBufCodecs.VAR_INT, ProfileChunk::index, ByteBufCodecs.VAR_INT, ProfileChunk::count,
+            ByteBufCodecs.VAR_INT, ProfileChunk::total, ByteBufCodecs.byteArray(CHUNK_MAX), ProfileChunk::data, ProfileChunk::new);
+
+        /** The chunks of one upload (the client's, and the tests'). Throws on an empty upload or one over TOTAL_MAX. */
+        public static List<ProfileChunk> split(int uploadId, byte[] all) {
+            if (all.length == 0 || all.length > TOTAL_MAX)
+                throw new IllegalArgumentException("upload of " + all.length + " bytes (1.." + TOTAL_MAX + ")");
+            int count = (all.length + CHUNK_MAX - 1) / CHUNK_MAX;
+            var out = new java.util.ArrayList<ProfileChunk>(count);
+            for (int i = 0; i < count; i++)
+                out.add(new ProfileChunk(uploadId, i, count, all.length,
+                    java.util.Arrays.copyOfRange(all, i * CHUNK_MAX, Math.min(all.length, (i + 1) * CHUNK_MAX))));
+            return out;
+        }
+
+        @Override
+        public Type<ProfileChunk> type() {
+            return TYPE;
+        }
+    }
+
+    /** status: one of ProfileStore's (ok, rate_limited, busy, ...); id: the stored profile's name when ok, else "". */
+    public record ProfileAck(int uploadId, String status, String id) implements CustomPacketPayload {
+        public static final Type<ProfileAck> TYPE = new Type<>(Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "profile_ack"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ProfileAck> CODEC = StreamCodec.composite(
+            ByteBufCodecs.INT, ProfileAck::uploadId, ByteBufCodecs.stringUtf8(64), ProfileAck::status, ByteBufCodecs.stringUtf8(64), ProfileAck::id,
+            ProfileAck::new);
+
+        @Override
+        public Type<ProfileAck> type() {
+            return TYPE;
+        }
+    }
+
+    /** Client: where profile acks go (client/profile/ProfileUpload). */
+    public static volatile java.util.function.Consumer<ProfileAck> profileSink = a -> {
+    };
+
     /** 0: fine .. 1: frozen. */
     public record Freeze(float progress) implements CustomPacketPayload {
         public static final Type<Freeze> TYPE = new Type<>(Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "freeze"));
@@ -564,6 +617,14 @@ public final class StasisNet {
                 }
             });
             opt.playToClient(ReportState.TYPE, ReportState.CODEC, (p, ctx) -> reportSink.accept(p));
+            // GPU profile uploads: optional too, so the version stays (as it did for the report channels, 79d6c89)
+            opt.playToServer(ProfileChunk.TYPE, ProfileChunk.CODEC, (p, ctx) -> {
+                if (ctx.player() instanceof ServerPlayer sp) {
+                    ProfileStore.Reply reply = ProfileStore.receive(sp.level().getServer(), sp.getUUID(), sp.getName().getString(), p);
+                    if (reply != null) send(sp, new ProfileAck(p.uploadId(), reply.status(), reply.id()));
+                }
+            });
+            opt.playToClient(ProfileAck.TYPE, ProfileAck.CODEC, (p, ctx) -> profileSink.accept(p));
         });
     }
 
