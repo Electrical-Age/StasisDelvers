@@ -71,11 +71,30 @@ through hooks set in `StasisClient`.
   terrain is desaturated where the smoothed mask is set, with a pale border band, except inside a field's ellipsoid
   (3D). The flat polygons are hidden while that works. The map's scene is shifted by multiples of 10000 blocks for
   precision, so the script passes the shift as a uniform.
-- Inputs: `minecraft:main` colour and depth, the `StasisData` uniform block (the data slots), `stasisdelvers:mistnoise` (`textures/effect/mistnoise.png`), and for the full
+- Inputs: `minecraft:main` colour and depth, the `StasisData` uniform block (the data slots; the `Data` texture in
+  `stasis_tex.json`, see "Two data paths"), `stasisdelvers:mistnoise` (`textures/effect/mistnoise.png`), and for the full
   pass only `stasisdelvers:spreadranks` (64x64, `SpreadSampler`, see "Spreading mode" below).
 - `stasis_mist.fsh` and `stasis_strata.fsh` **don't exist in the source tree**: `processResources` in
   `build.gradle` generates them from `shaders/post/stasis.fsh` by adding `#define MIST_PASS` or `STRATA_PASS`
   after `#version`. One file, three passes (`FULL_PASS` otherwise).
+
+## Two data paths (`StasisPost.DataPath`)
+The slots reach the shader one of two ways, each its own post chain with the same passes:
+- `UBO` (`StasisPost.EFFECT`, `post_effect/stasis.json`, the default): the `StasisData` uniform block (below).
+- `TEXTURE` (`StasisPost.EFFECT_TEX`, `post_effect/stasis_tex.json`): the 1024x5 RGBA8 texture of packed floats the
+  effect used before f14e823 (`StasisPost.dataTexture`, registered as `textures/effect/fielddata.png` in `init()`;
+  slot i at `(i % 1024, i / 1024)`, its texel the float's raw bits with r the low byte). The shader is `stasis.fsh`
+  with `#define DATA_TEXTURE`, which swaps the block for `DataSampler` and the old `data(i)`; nothing else differs.
+- Neither `stasis_tex.json` nor `stasis_tex*.fsh` is in the source tree. `build.gradle` makes the three shaders as it
+  makes the mist and strata ones, and `generatePostTexChain` makes the chain from `stasis.json` (the Stasis passes'
+  shaders swapped for the `_tex` ones, the `StasisData` uniforms dropped, a `Data` input added), so the two can't
+  diverge. Edit `stasis.json` only; `PostTexChainTest` checks the result.
+- Why both: Isaarlk's old GPU got slower with the block (2026-12-14). Fast GPUs keep the block (5x on the bench); the
+  texture is the fallback and the GPU profiler's A/B.
+- `StasisPost.dataPath()` is the profiler's `overridePath(...)` if set, else the client config `view.postDataPath`
+  (`"ubo"` or `"texture"` in `stasisdelvers-client.toml`). `tick()` requests that chain and removes the other;
+  `frame()` writes the slots for whichever chain is active (the block or the texture), so a switch is seamless. Code
+  asking "is the Stasis effect on" uses `StasisPost.isEffect(chainId)` / `effectOn()`, never `EFFECT` alone.
 
 ## Data slot layout
 - 5120 float slots in the uniform block `StasisData { vec4 D[1280]; }` (20 KB; slot i is `D[i / 4][i % 4]`), written

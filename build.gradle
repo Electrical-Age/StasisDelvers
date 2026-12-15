@@ -155,16 +155,49 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-// The deep mist's reduced-resolution pass (post_effect/stasis.json) is stasis.fsh compiled with MIST_PASS defined
+// The deep mist's reduced-resolution pass (post_effect/stasis.json) is stasis.fsh compiled with MIST_PASS defined, the
+// strata pass with STRATA_PASS. The data-texture chain (post_effect/stasis_tex.json, StasisPost.DataPath.TEXTURE: the
+// slots in a texture, for GPUs where the uniform block is slower; Isaarlk, 2026-12-14) has the same three with
+// DATA_TEXTURE defined too.
+def postVariants = [
+    'stasis_mist'      : ['MIST_PASS'],
+    'stasis_strata'    : ['STRATA_PASS'],
+    'stasis_tex'       : ['DATA_TEXTURE'],
+    'stasis_tex_mist'  : ['DATA_TEXTURE', 'MIST_PASS'],
+    'stasis_tex_strata': ['DATA_TEXTURE', 'STRATA_PASS'],
+]
 tasks.named('processResources', ProcessResources) {
-    from('src/main/resources/assets/stasisdelvers/shaders/post/stasis.fsh') {
-        into 'assets/stasisdelvers/shaders/post'
-        rename { 'stasis_mist.fsh' }
-        filter { String line -> line.startsWith('#version') ? line + '\n#define MIST_PASS' : line }
-    }
-    from('src/main/resources/assets/stasisdelvers/shaders/post/stasis.fsh') {
-        into 'assets/stasisdelvers/shaders/post'
-        rename { 'stasis_strata.fsh' }
-        filter { String line -> line.startsWith('#version') ? line + '\n#define STRATA_PASS' : line }
+    postVariants.each { name, defines ->
+        from('src/main/resources/assets/stasisdelvers/shaders/post/stasis.fsh') {
+            into 'assets/stasisdelvers/shaders/post'
+            rename { name + '.fsh' }
+            filter { String line -> line.startsWith('#version') ? line + defines.collect { '\n#define ' + it }.join('') : line }
+        }
     }
 }
+
+// post_effect/stasis_tex.json is made from stasis.json, so the two chains never diverge: the Stasis passes' shaders
+// swapped for the _tex ones, their StasisData block dropped, and the data texture added as an input (as the chain
+// had it before f14e823). PostTexChainTest checks the result.
+def postTexChain = tasks.register('generatePostTexChain') {
+    def src = file('src/main/resources/assets/stasisdelvers/post_effect/stasis.json')
+    def out = layout.buildDirectory.dir('generated/posttex')
+    inputs.file src
+    outputs.dir out
+    doLast {
+        def chain = new groovy.json.JsonSlurper().parse(src)
+        chain.passes.each { pass ->
+            if (!pass.fragment_shader.startsWith('stasisdelvers:post/stasis')) return
+            pass.fragment_shader = pass.fragment_shader.replaceFirst('^stasisdelvers:post/stasis', 'stasisdelvers:post/stasis_tex')
+            pass.uniforms?.remove('StasisData')
+            if (pass.uniforms != null && pass.uniforms.isEmpty()) pass.remove('uniforms')
+            def data = [sampler_name: 'Data', location: 'stasisdelvers:fielddata', width: 1024, height: 5]
+            int at = pass.inputs.findIndexOf { it.sampler_name == 'Mist' }
+            pass.inputs.add(at < 0 ? pass.inputs.size() : at, data)
+        }
+        def f = out.get().file('assets/stasisdelvers/post_effect/stasis_tex.json').asFile
+        f.parentFile.mkdirs()
+        f.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(chain)) + '\n'
+    }
+}
+sourceSets.main.resources.srcDir(files(layout.buildDirectory.dir('generated/posttex')).builtBy(postTexChain))

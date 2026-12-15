@@ -4,7 +4,9 @@
 // Stasis Delvers: drain the colour of everything where time is stopped, and the player's freeze warning (grey
 // creeping in from the screen edges). Field data comes in the StasisData uniform block, 5120 floats written once a
 // frame (StasisPost.java; slot i at D[i / 4][i % 4]; a texture of packed floats until StasisDelvers#1 measured its
-// per-pixel fetch and unpack as most of the pass's cost):
+// per-pixel fetch and unpack as most of the pass's cost). With DATA_TEXTURE defined (the generated stasis_tex*.fsh of
+// post_effect/stasis_tex.json, StasisPost.DataPath.TEXTURE) they come in that 1024x5 texture again (slot i at
+// (i % 1024, i / 1024), its 4 bytes a float's bits), for GPUs where the block is slower (Isaarlk's, 2026-12-14):
 // [0..15] inverse(projection * view rotation); [16..18] floor(camera); [19..21] fract(camera); [22] stops here (0/1);
 // [23] freeze warning 0..1; [24] field count; [25..28] spawn area min x, min z, max x, max z (blocks; empty if
 // min > max); [29] time (s); [30] eddy time (s, Eddies.time); [31] drifting deep count; [168 + 2i, 169 + 2i] static
@@ -72,6 +74,15 @@ layout(location = 0) out vec4 fragColor;
 // per-field data (StasisPost.FIELD_BASE etc.): the 5th row, FIELD_STRIDE floats per field, at most MAX_FIELDS
 const int FIELD_BASE = 4096, FIELD_STRIDE = 19, MAX_FIELDS = 32;
 
+#ifdef DATA_TEXTURE
+// the data-texture path (StasisPost.DataPath.TEXTURE): RGBA8, each texel a float's bits, r the low byte
+uniform sampler2D DataSampler;
+
+float data(int i) {
+    uvec4 b = uvec4(round(texelFetch(DataSampler, ivec2(i & 1023, i >> 10), 0) * 255.0));
+    return uintBitsToFloat(b.r | (b.g << 8) | (b.b << 16) | (b.a << 24));
+}
+#else
 // (20 KB: over GL's 16 KB minimum for a block, under the 64 KB every desktop driver gives; one block, as splitting it at
 // 16 KB cost the field loops a branch per read, +18 % with four fields on the bench)
 layout(std140) uniform StasisData {
@@ -81,6 +92,7 @@ layout(std140) uniform StasisData {
 float data(int i) {
     return D[i >> 2][i & 3];
 }
+#endif
 
 // Distant Horizons (optional; compat/dh/DhDepth): where it drew (its depth short of its far plane), the world position
 // (minus the camera) of its LOD: the ray from vanilla's matrices ([0..15]), the view distance from DH's depth with its planes

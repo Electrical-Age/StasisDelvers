@@ -85,7 +85,7 @@ public abstract class GameRendererMixin {
         stasis$lateHand = false;
         if (!SuitArm.localPlayerSuited()) return;
         for (PostChain chain : appliedPostEffects)
-            if (chain.id().equals(StasisPost.EFFECT)) {
+            if (StasisPost.isEffect(chain.id())) {
                 stasis$lateHand = true;
                 return;
             }

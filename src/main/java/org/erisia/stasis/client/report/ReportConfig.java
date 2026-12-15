@@ -2,7 +2,8 @@ package org.erisia.stasis.client.report;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** Client config (stasisdelvers-client.toml): bug reports, and how far rifts are drawn. Read at report time; defaults until the file is loaded. */
+/** Client config (stasisdelvers-client.toml): bug reports, how far rifts are drawn, and how the stasis effect gets its
+ *  data. Read when used; defaults until the file is loaded. */
 public final class ReportConfig {
     private ReportConfig() {
     }
@@ -12,6 +13,7 @@ public final class ReportConfig {
     static final ModConfigSpec.BooleanValue CHAT_SYSTEM_ONLY;
     static final ModConfigSpec.BooleanValue INCLUDE_POST_DATA;
     static final ModConfigSpec.IntValue DISTANT_RIFTS;
+    static final ModConfigSpec.ConfigValue<String> POST_DATA_PATH;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -29,6 +31,10 @@ public final class ReportConfig {
         DISTANT_RIFTS = b.comment("The farthest (blocks) rifts are drawn: they show as far as terrain does (the render distance, or",
                 "Distant Horizons' if installed), at least 200 and at most this. Lower it on a weak machine.")
             .defineInRange("distantRifts", 500, 0, 500);
+        // (StasisPost.DataPath: the GPU profile for Isaarlk's old GPU, 2026-12-14)
+        POST_DATA_PATH = b.comment("How the stasis effect gets its per-frame data: \"ubo\" (a uniform block, the default: fastest on",
+                "most GPUs) or \"texture\" (a data texture, as before December 2026: may be faster on old GPUs).")
+            .defineInList("postDataPath", "ubo", java.util.List.of("ubo", "texture"));
         b.pop();
         SPEC = b.build();
     }
@@ -62,6 +68,15 @@ public final class ReportConfig {
             if (dh > 0) terrain = Math.max(terrain, dh);
         }
         return Math.max(200, Math.min(cap, terrain));
+    }
+
+    /** postDataPath is "texture" (StasisPost.dataPath; "ubo", the default, until the file is loaded). */
+    public static boolean postDataTexture() {
+        try {
+            return SPEC.isLoaded() && "texture".equals(POST_DATA_PATH.get());
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     private static long dhAsked;
