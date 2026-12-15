@@ -108,6 +108,56 @@ class GpuTimerTest {
         assertTrue(got.isEmpty());
     }
 
+    /** Review of 040b9f6: a slot with only unclosed zones wasn't marked pending, so it was rewritten (Vulkan resets it). */
+    @Test
+    void aSlotWithOnlyUnclosedZonesStillWaitsForItsTimestamps() {
+        FakeQueries q = new FakeQueries();
+        q.lag = GpuTimer.FRAMES + 3;
+        List<GpuTimer.Sample> got = new ArrayList<>();
+        GpuTimer t = new GpuTimer(q, 1.0, got::add);
+        for (int f = 0; f < 60; f++) {
+            t.beginFrame(f);
+            t.begin(GpuTimer.FRAME);   // never ended (an exception mid-frame)
+            t.endFrame();
+            q.frame++;
+        }
+        assertTrue(q.violations.isEmpty(), q.violations.toString());
+        assertTrue(t.incomplete() > 0);
+        assertEquals(0, t.read(), "nothing measured, so not read");
+        assertEquals(0, t.zero(), "and not an all-zero frame (the probe would call the timer unusable)");
+        assertTrue(got.isEmpty());
+    }
+
+    @Test
+    void aFrameWithoutEndFrameIsSealedByTheNextOne() {
+        FakeQueries q = new FakeQueries();
+        q.lag = GpuTimer.FRAMES + 3;
+        List<GpuTimer.Sample> got = new ArrayList<>();
+        GpuTimer t = new GpuTimer(q, 1.0, got::add);
+        for (int f = 0; f < 60; f++) {
+            t.beginFrame(f);
+            t.begin(GpuTimer.FRAME);
+            t.end(GpuTimer.FRAME);   // (no endFrame)
+            q.frame++;
+        }
+        assertTrue(q.violations.isEmpty(), q.violations.toString());
+        assertFalse(got.isEmpty());
+    }
+
+    @Test
+    void aSlotWhoseResultsNeverComeIsAbandonedAfterATimeout() {
+        FakeQueries q = new FakeQueries();
+        q.lag = Integer.MAX_VALUE;
+        GpuTimer t = new GpuTimer(q, 1.0, s -> {
+        });
+        for (int f = 0; f < GpuTimer.ABANDON_FRAMES - 1; f++) frame(t, q, -1, GpuTimer.FRAME);
+        assertEquals(0, t.abandoned());
+        assertTrue(q.violations.isEmpty(), q.violations.toString());
+        for (int f = 0; f < 10; f++) frame(t, q, -1, GpuTimer.FRAME);
+        assertTrue(t.abandoned() > 0);
+        assertTrue(t.submitted() > GpuTimer.FRAMES, "the ring moves again");
+    }
+
     @Test
     void zeroAndNegativeTimestampsAreCountedNotDelivered() {
         FakeQueries q = new FakeQueries();

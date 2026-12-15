@@ -16,7 +16,9 @@ import java.util.function.Consumer;
  *   was never issued is an invalid-operation error.</li>
  * <li>A slot is never written again before its results were read: Vulkan's writeTimestamp host-resets the query at
  *   once (vkResetQueryPool), which would lose (or race) a result still in flight. When the slot due is still pending,
- *   the frame isn't timed (skipped()).</li>
+ *   the frame isn't timed (skipped()). That holds for any slot with a timestamp written, even one whose zones weren't
+ *   all closed (an exception mid-frame, a frame whose endFrame never ran): its written timestamps are waited for and
+ *   the slot freed without a sample (incomplete()), or given up ABANDON_FRAMES frames later (abandoned()).</li>
  * <li>A zone is written at most once per frame (a second begin in the same frame is ignored).</li>
  * </ul>
  * Render thread only.
@@ -39,15 +41,19 @@ public final class GpuTimer {
     /** Zones: the whole GameRenderer.render, renderLevel, applyPostEffects, the Stasis chain's passes 0..5, a microbenchmark draw. */
     public static final int FRAME = 0, LEVEL = 1, POST = 2, PASS0 = 3, MAX_PASSES = 6, MICRO = PASS0 + MAX_PASSES, ZONES = MICRO + 1;
     public static final int QUERIES = FRAMES * ZONES * 2;
+    /** A pending slot whose results haven't come this many frames after it was written is given up (and reused). */
+    public static final int ABANDON_FRAMES = 240;
 
     private final Queries q;
     private final double periodNs;
     private final Consumer<Sample> sink;
     private final int[] tag = new int[FRAMES];
-    private final int[] written = new int[FRAMES];
+    /** Per slot: zones begun and ended (read as intervals), zones only begun (only their begin index is read). */
+    private final int[] written = new int[FRAMES], halfOpen = new int[FRAMES];
     private final boolean[] pending = new boolean[FRAMES];
+    private final long[] pendingSince = new long[FRAMES];
     private int cur = -1, next, begun, ended;
-    private long submitted, read, skipped, invalid, zero;
+    private long frames, submitted, read, skipped, invalid, zero, incomplete, abandoned;
 
     /**
      * @param periodNs ns per timestamp tick (DeviceInfo.timestampPeriod)
@@ -61,6 +67,8 @@ public final class GpuTimer {
 
     /** At the start of a frame: collect finished frames, then time this one in the next slot if it's free. */
     public void beginFrame(int frameTag) {
+        endFrame();   // (a frame whose endFrame never ran: its timestamps still hold the slot)
+        frames++;
         harvest();
         cur = -1;
         if (pending[next]) {
@@ -89,13 +97,17 @@ public final class GpuTimer {
         ended |= 1 << zone;
     }
 
-    /** At the end of a frame: the zones begun and ended in it wait for their results. */
+    /**
+     * At the end of a frame: the slot waits for its results if any timestamp was written in it. Zones begun and ended
+     * give the sample; a zone only begun (its end never written) is waited for but not measured.
+     */
     public void endFrame() {
         if (cur < 0) return;
-        int w = begun & ended;
-        if (w != 0) {
-            written[cur] = w;
+        if (begun != 0) {
+            written[cur] = begun & ended;
+            halfOpen[cur] = begun & ~ended;
             pending[cur] = true;
+            pendingSince[cur] = frames;
             submitted++;
         }
         cur = -1;
@@ -110,11 +122,17 @@ public final class GpuTimer {
         for (int k = 0; k < FRAMES; k++) {
             int slot = (next + k) % FRAMES;   // oldest first
             if (!pending[slot]) continue;
-            int w = written[slot];
+            int w = written[slot], h = halfOpen[slot];
             long[] ns = new long[ZONES];
             boolean all = true, bad = false, allZero = true;
             for (int z = 0; z < ZONES && all; z++) {
                 ns[z] = -1;
+                if ((h & (1 << z)) != 0) {
+                    // only begun: just its begin index was written (GL: never read an unissued query)
+                    OptionalLong[] r = q.read(index(slot, z), 1);
+                    if (r.length < 1 || r[0] == null || r[0].isEmpty()) all = false;
+                    continue;
+                }
                 if ((w & (1 << z)) == 0) continue;
                 OptionalLong[] r = q.read(index(slot, z), 2);
                 if (r.length < 2 || r[0] == null || r[1] == null || r[0].isEmpty() || r[1].isEmpty()) {
@@ -126,8 +144,19 @@ public final class GpuTimer {
                 if (d != 0) allZero = false;
                 ns[z] = Math.round(d * periodNs);
             }
-            if (!all) continue;
+            if (!all) {
+                if (frames - pendingSince[slot] >= ABANDON_FRAMES) {
+                    pending[slot] = false;
+                    abandoned++;
+                }
+                continue;
+            }
             pending[slot] = false;
+            if (w == 0) {
+                // nothing to measure (no zone closed): free, and not counted as read, so not as an all-zero frame either
+                incomplete++;
+                continue;
+            }
             read++;
             if (bad) {
                 invalid++;
@@ -164,6 +193,16 @@ public final class GpuTimer {
     /** Frames read with every interval exactly 0 (a Vulkan queue without timestamp bits reads 0 for all). */
     public long zero() {
         return zero;
+    }
+
+    /** Frames freed with no zone closed (nothing measured). */
+    public long incomplete() {
+        return incomplete;
+    }
+
+    /** Frames given up after ABANDON_FRAMES without their results. */
+    public long abandoned() {
+        return abandoned;
     }
 
     /** Frames delivered to the sink. */
