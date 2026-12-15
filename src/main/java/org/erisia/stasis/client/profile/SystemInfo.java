@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
+import net.minecraft.client.Options;
 import net.neoforged.fml.ModList;
 import org.erisia.stasis.Stasis;
 import org.erisia.stasis.StasisDelvers;
@@ -14,16 +15,16 @@ import org.erisia.stasis.client.StasisReport;
 import org.erisia.stasis.client.report.ClientCollector;
 import org.erisia.stasis.client.report.ReportConfig;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 /**
  * The profile's system section (docs/gpu-profile.md): the GPU as renderpearl reports it (and GL's uniform limits), the
- * window, every option, Distant Horizons and Iris, the machine, every mod's id and version, the Stasis client config,
+ * window, the video options, Distant Horizons and Iris, the machine, every mod's id and version, the Stasis client config,
  * where the player is and what the post shader loops over there. Each part is caught on its own (an error lands in the
  * part and in errors, as in the bug report). Render thread.
  */
@@ -126,18 +127,62 @@ final class SystemInfo {
         return o;
     }
 
-    /** Every OptionInstance on Options (video and the rest; a new option comes along without a change here). */
+    /**
+     * The options that change what or how much is drawn (Options' video settings, 26.3), by name. An allow-list, not
+     * every OptionInstance (review of 040b9f6): the rest (the sound device's name, chat, controls, accessibility) say
+     * nothing about the GPU and needn't leave the player's machine. A new video option needs adding here.
+     */
+    static Map<String, OptionInstance<?>> videoOptions(Options o) {
+        Map<String, OptionInstance<?>> m = new LinkedHashMap<>();
+        m.put("renderDistance", o.renderDistance());
+        m.put("simulationDistance", o.simulationDistance());
+        m.put("entityDistanceScaling", o.entityDistanceScaling());
+        m.put("framerateLimit", o.framerateLimit());
+        m.put("enableVsync", o.enableVsync());
+        m.put("inactivityFpsLimit", o.inactivityFpsLimit());
+        m.put("preferredGraphicsBackend", o.preferredGraphicsBackend());
+        m.put("graphicsPreset", o.graphicsPreset());
+        m.put("cloudStatus", o.cloudStatus());
+        m.put("cloudRange", o.cloudRange());
+        m.put("weatherRadius", o.weatherRadius());
+        m.put("cutoutLeaves", o.cutoutLeaves());
+        m.put("vignette", o.vignette());
+        m.put("improvedTransparency", o.improvedTransparency());
+        m.put("ambientOcclusion", o.ambientOcclusion());
+        m.put("chunkSectionFadeInTime", o.chunkSectionFadeInTime());
+        m.put("prioritizeChunkUpdates", o.prioritizeChunkUpdates());
+        m.put("biomeBlendRadius", o.biomeBlendRadius());
+        m.put("mipmapLevels", o.mipmapLevels());
+        m.put("maxAnisotropyBit", o.maxAnisotropyBit());
+        m.put("textureFiltering", o.textureFiltering());
+        m.put("entityShadows", o.entityShadows());
+        m.put("particles", o.particles());
+        m.put("fullscreen", o.fullscreen());
+        m.put("exclusiveFullscreen", o.exclusiveFullscreen());
+        m.put("guiScale", o.guiScale());
+        m.put("fov", o.fov());
+        m.put("gamma", o.gamma());
+        m.put("bobView", o.bobView());
+        m.put("screenEffectScale", o.screenEffectScale());
+        m.put("fovEffectScale", o.fovEffectScale());
+        m.put("darknessEffectScale", o.darknessEffectScale());
+        m.put("hideLightningFlash", o.hideLightningFlash());
+        m.put("glintSpeed", o.glintSpeed());
+        m.put("glintStrength", o.glintStrength());
+        m.put("menuBackgroundBlurriness", o.menuBackgroundBlurriness());
+        return m;
+    }
+
     static JsonElement options(Minecraft mc) {
         JsonObject o = new JsonObject();
-        for (Method m : mc.options.getClass().getMethods()) {
-            if (m.getParameterCount() != 0 || Modifier.isStatic(m.getModifiers()) || !OptionInstance.class.isAssignableFrom(m.getReturnType())) continue;
+        for (var e : videoOptions(mc.options).entrySet()) {
             try {
-                Object v = ((OptionInstance<?>) m.invoke(mc.options)).get();
-                if (v instanceof Number n) o.addProperty(m.getName(), n);
-                else if (v instanceof Boolean b) o.addProperty(m.getName(), b);
-                else o.addProperty(m.getName(), String.valueOf(v));
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                o.addProperty(m.getName(), "error: " + e);
+                Object v = e.getValue().get();
+                if (v instanceof Number n) o.addProperty(e.getKey(), n);
+                else if (v instanceof Boolean b) o.addProperty(e.getKey(), b);
+                else o.addProperty(e.getKey(), String.valueOf(v));
+            } catch (RuntimeException ex) {
+                o.addProperty(e.getKey(), "error: " + ex);
             }
         }
         o.addProperty("effective_render_distance", mc.options.getEffectiveRenderDistance());

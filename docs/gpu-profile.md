@@ -77,8 +77,9 @@ a GPU timer.
 ### The file
 - `{schema: 1, id, created, mode, system, timer, phases: [...], micro: [...], errors: [...], current_path,
   effect_at_start}`. `system`: renderpearl's `DeviceInfo` (every field: limits, features, hints, extensions, type),
-  GL's uniform block limits and GLSL version (OpenGL only), the window, `ClientCollector.client`, every
-  `OptionInstance` on `Options`, Distant Horizons (present, distance, drawing) and Iris (present, shaderpack), OS,
+  GL's uniform block limits and GLSL version (OpenGL only), the window, `ClientCollector.client` (with the language
+  and resource pack names), the video options (`SystemInfo.videoOptions`: an allow-list, so sound, chat and controls
+  stay out), Distant Horizons (present, distance, drawing) and Iris (present, shaderpack), OS,
   CPU name and cores, RAM, Java and heap, every mod's id and version, the Stasis client config, the dimension,
   whether time stops there, and the post shader's slot counts (`StasisPost.slotCounts`).
 - Every part and phase fails on its own into `errors` ("where: what"); the run goes on. A microbenchmark that

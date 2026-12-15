@@ -487,7 +487,8 @@ public final class BugReport {
         say(mc, Component.literal("Bug report failed: " + t).withStyle(ChatFormatting.RED));
     }
 
-    static void say(Minecraft mc, Component c) {
+    /** A client-side chat line (the log when there's no HUD). The bug report's and the GPU profiler's. */
+    public static void say(Minecraft mc, Component c) {
         try {
             mc.gui.hud.getChat().addClientSystemMessage(c);
         } catch (RuntimeException e) {
@@ -495,7 +496,8 @@ public final class BugReport {
         }
     }
 
-    static void actionBar(Minecraft mc, String s) {
+    /** The action bar line (nothing when there's no HUD). The bug report's and the GPU profiler's. */
+    public static void actionBar(Minecraft mc, String s) {
         try {
             mc.gui.hud.setOverlayMessage(Component.literal(s), false);
         } catch (RuntimeException e) {

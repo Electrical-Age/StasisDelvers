@@ -187,8 +187,10 @@ public final class Profiler implements ProfileRun.Host {
         src.sendSuccess(() -> Component.literal("GPU profile (" + took + "): measures how long Stasis' screen effect takes on your GPU, "
             + "on this view, with parts of it switched off in turn and with both data paths"
             + (mode == Mode.FULL ? ", then a few tiny test shaders" : "") + ". Close the chat after clicking and stand still; "
-            + "the screen will flicker between looks. Collected: your GPU, driver, OS, CPU, memory, video settings, mods and versions, "
-            + "and the timings (no world data). It's saved in stasisprofiles/ and uploaded to the server. ")
+            + "the screen will flicker between looks. Collected: your GPU and driver, OS, CPU, memory, video settings, window size, "
+            + "language, resource and shader pack names, mods and versions, Stasis' client settings, the dimension you're in, "
+            + "whether time stops there and how many fields, rifts and the like the effect draws, and the timings "
+            + "(not your name or position). It's saved in stasisprofiles/ and uploaded to the server. ")
             .append(start), false);
         return 1;
     }
@@ -211,7 +213,7 @@ public final class Profiler implements ProfileRun.Host {
             src.sendFailure(Component.literal("GPU profile failed to start: " + t));
             return 0;
         }
-        actionBar(mc, "GPU profile: close the chat to start, then stand still");
+        BugReport.actionBar(mc, "GPU profile: close the chat to start, then stand still");
         return 1;
     }
 
@@ -291,7 +293,7 @@ public final class Profiler implements ProfileRun.Host {
         run.frame();
         ProfileRun.Phase now2 = run.current();
         if (now2 != null && now2 != before && run.stage() != ProfileRun.Stage.DONE)
-            actionBar(mc, "GPU profile: " + now2.spec.name() + " (" + (run.phases().indexOf(now2) + 1) + "/" + run.phases().size() + "), stand still");
+            BugReport.actionBar(mc, "GPU profile: " + now2.spec.name() + " (" + (run.phases().indexOf(now2) + 1) + "/" + run.phases().size() + "), stand still");
         if (run.finished()) {
             finish();
             return;
@@ -611,7 +613,7 @@ public final class Profiler implements ProfileRun.Host {
             // nothing was changed yet
             finished = true;
             cur = null;
-            say(Component.literal("GPU profile not started: " + why + ".").withStyle(ChatFormatting.YELLOW));
+            BugReport.say(mc, Component.literal("GPU profile not started: " + why + ".").withStyle(ChatFormatting.YELLOW));
             return;
         }
         run.cancel(why);
@@ -625,7 +627,7 @@ public final class Profiler implements ProfileRun.Host {
             if (waitingForScreen) {
                 finished = true;
                 cur = null;
-                say(Component.literal("GPU profile failed: " + t).withStyle(ChatFormatting.RED));
+                BugReport.say(mc, Component.literal("GPU profile failed: " + t).withStyle(ChatFormatting.RED));
             } else {
                 run.cancel("error: " + t);
                 finish();
@@ -687,7 +689,7 @@ public final class Profiler implements ProfileRun.Host {
         } catch (Throwable t) {
             if (t instanceof VirtualMachineError v) throw v;
             StasisDelvers.LOG.error("GPU profile {}: couldn't write the profile", id, t);
-            say(Component.literal("GPU profile failed: couldn't write it: " + t).withStyle(ChatFormatting.RED));
+            BugReport.say(mc, Component.literal("GPU profile failed: couldn't write it: " + t).withStyle(ChatFormatting.RED));
             return;
         }
         StasisDelvers.LOG.info("GPU profile {} saved: {} ({} bytes){}", id, file.getFileName(), gz.length, cancelled ? ", cancelled: " + run.cancelReason() : "");
@@ -695,18 +697,18 @@ public final class Profiler implements ProfileRun.Host {
         // profile most wanted
         boolean failed = cancelled && run.cancelReason() != null && run.cancelReason().startsWith("error: ");
         if (failed) {
-            say(Component.literal("GPU profile failed (" + run.cancelReason() + "); settings restored. Uploading what there is.").withStyle(ChatFormatting.YELLOW));
-            ProfileUpload.send(gz, r -> say(Component.literal("Upload: " + r + " (" + file.getFileName() + ")")));
+            BugReport.say(mc, Component.literal("GPU profile failed (" + run.cancelReason() + "); settings restored. Uploading what there is.").withStyle(ChatFormatting.YELLOW));
+            ProfileUpload.send(gz, r -> BugReport.say(mc, Component.literal("Upload: " + r + " (" + file.getFileName() + ")")));
             return;
         }
         if (cancelled) {
-            say(Component.literal("GPU profile cancelled (" + run.cancelReason() + "); settings restored. The partial profile is in stasisprofiles/"
+            BugReport.say(mc, Component.literal("GPU profile cancelled (" + run.cancelReason() + "); settings restored. The partial profile is in stasisprofiles/"
                 + file.getFileName() + " (not uploaded).").withStyle(ChatFormatting.YELLOW));
             return;
         }
-        say(Component.literal("GPU profile done; settings restored.").withStyle(ChatFormatting.GREEN));
-        for (String l : lines) say(Component.literal(l));
-        ProfileUpload.send(gz, r -> say(Component.literal("Upload: " + r + " (" + file.getFileName() + ")")));
+        BugReport.say(mc, Component.literal("GPU profile done; settings restored.").withStyle(ChatFormatting.GREEN));
+        for (String l : lines) BugReport.say(mc, Component.literal(l));
+        ProfileUpload.send(gz, r -> BugReport.say(mc, Component.literal("Upload: " + r + " (" + file.getFileName() + ")")));
     }
 
     /** {@code <game>/stasisprofiles/<utc>.json.gz} (-1, -2.. if taken), written to a tmp file and moved. */
@@ -728,22 +730,6 @@ public final class Profiler implements ProfileRun.Host {
             Files.deleteIfExists(tmp);
         }
         return f;
-    }
-
-    static void say(Component c) {
-        try {
-            Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(c);
-        } catch (RuntimeException e) {
-            StasisDelvers.LOG.info("{}", c.getString());
-        }
-    }
-
-    static void actionBar(Minecraft mc, String s) {
-        try {
-            mc.gui.hud.setOverlayMessage(Component.literal(s), false);
-        } catch (RuntimeException e) {
-            // (no HUD)
-        }
     }
 
     /** Running (tests, the bug report). */
