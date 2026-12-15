@@ -48,6 +48,7 @@ Stasis Delvers is a NeoForge mod for Minecraft 26.3 and a companion to Electrica
   See `docs/mixins.md`.
 - Common code never imports client classes. Client hooks are set in `client/StasisClient`.
 - A payload change needs a protocol bump (`StasisNet.register`, `registrar("12")`) and a `NetCodecTest` case.
+  A new optional channel (`r.optional()`: reports, GPU profiles) doesn't (docs/networking.md).
 - Saved state needs a codec default for older saves (`optionalFieldOf`, `getXOr`).
 - Off the main thread (light engine, worldgen, chunk meshing) never call `FieldData.get`. Use `peek`,
   `peekDeepSeed`, `Deeps.seed`.
@@ -73,6 +74,7 @@ Stasis Delvers is a NeoForge mod for Minecraft 26.3 and a companion to Electrica
 - `docs/networking.md`: the `StasisNet` payloads both ways, the protocol version, size limits.
 - `docs/mixins.md`: each of the 32 mixins (target, why no event), the required and cosmetic configs, `CosmeticPlugin`.
 - `docs/bug-reports.md`: the F7 pipeline, `Redactor`, `ReportResponder`, retention.
+- `docs/gpu-profile.md`: `/stasisprofile`, the chunked upload (`ProfileUpload`) and the server's store (`ProfileStore`).
 - `docs/testing.md`: unit, property and GameTests, flaky and soft tests, gaps, how to run them.
 - `docs/trainmod.md`: jrddunbr's trainmod (optional): trains as one body, the field wagon and dock, unbound signal ticks.
 - `REVIEW.md`: canonical helpers and invariants a pre-push review checks; read it before adding a helper or a rate check.
