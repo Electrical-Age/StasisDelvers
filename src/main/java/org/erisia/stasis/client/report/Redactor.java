@@ -95,6 +95,17 @@ public final class Redactor {
     static final Pattern SECRET = Pattern.compile("(?i)((?:token|session|password)[\\w-]*)([=:]\\s*)\\S+");
 
     public String redact(String s) {
+        return redact(s, false);
+    }
+
+    /**
+     * JSON keys whose values are version strings: a four-part version (NeoForge 26.3.0.119, Java 25.0.4.1, many mods)
+     * looks like an IPv4 address, so in these values IPv4 isn't redacted (AdventurAgent's profile run, 2026-12-15:
+     * ten versions came out as &lt;ip&gt;). Everything else still is.
+     */
+    static final java.util.Set<String> VERSION_KEYS = java.util.Set.of("version", "java", "neoforge", "minecraft", "minecraft_id");
+
+    String redact(String s, boolean version) {
         if (s == null || s.isEmpty()) return s;
         for (Pattern p : gameForms) s = p.matcher(s).replaceAll("<game>");
         s = replace(URL_PATH, s, Redactor::path);
@@ -102,7 +113,7 @@ public final class Redactor {
         s = replace(WIN_PATH, s, Redactor::path);
         s = replace(POSIX_PATH, s, Redactor::path);
         for (Pattern p : serverForms) s = p.matcher(s).replaceAll("<server>");
-        s = replace(IPV4, s, m -> validV4(m.group(1)) ? "<ip>" : m.group());
+        if (!version) s = replace(IPV4, s, m -> validV4(m.group(1)) ? "<ip>" : m.group());
         s = replace(IPV6, s, Redactor::v6);
         if (user != null) s = user.matcher(s).replaceAll("<user>");
         s = ACCESS_TOKEN.matcher(s).replaceAll("$1<redacted>");
@@ -169,18 +180,23 @@ public final class Redactor {
 
     /** Every string in a JSON tree, keys too, redacted (a copy; numbers and booleans as they are). */
     public com.google.gson.JsonElement redactJson(com.google.gson.JsonElement e) {
+        return redactJson(e, false);
+    }
+
+    private com.google.gson.JsonElement redactJson(com.google.gson.JsonElement e, boolean version) {
         if (e == null || e.isJsonNull()) return e;
         if (e.isJsonPrimitive()) {
             var p = e.getAsJsonPrimitive();
-            return p.isString() ? new com.google.gson.JsonPrimitive(redact(p.getAsString())) : p;
+            return p.isString() ? new com.google.gson.JsonPrimitive(redact(p.getAsString(), version)) : p;
         }
         if (e.isJsonArray()) {
             var a = new com.google.gson.JsonArray();
-            for (var x : e.getAsJsonArray()) a.add(redactJson(x));
+            for (var x : e.getAsJsonArray()) a.add(redactJson(x, version));
             return a;
         }
         var o = new com.google.gson.JsonObject();
-        for (var x : e.getAsJsonObject().entrySet()) o.add(redact(x.getKey()), redactJson(x.getValue()));
+        for (var x : e.getAsJsonObject().entrySet())
+            o.add(redact(x.getKey()), redactJson(x.getValue(), VERSION_KEYS.contains(x.getKey())));
         return o;
     }
 }

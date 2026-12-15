@@ -148,7 +148,7 @@ and texture freed. The query pool is closed after the last results are drained.
     player logs out.
   - Starts: at least 5 s apart per player and 20 an hour, refused starts included (a start refused by this limit
     isn't recorded, so the record stays small). Kept over a logout.
-  - Rate: one stored upload per player per 10 min, 3 in 24 h. Stored uploads and failed writes count; refused ones
+  - Rate: one stored upload per player per 2 min (a GL and a Vulkan run in a row), 6 in 24 h. Stored uploads and failed writes count; refused ones
     don't. The limits are in memory: a restart forgets them.
   - The write and the prune run on the server thread: the ack carries the stored id, and the limits above bound them
     to a few 2 MiB writes a player a day.

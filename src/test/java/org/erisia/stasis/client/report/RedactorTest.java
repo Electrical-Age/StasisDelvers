@@ -131,4 +131,31 @@ class RedactorTest {
         check(r, "--username Bob --accessToken eyJhbGciOi.xyz --version 26.3", "--username Bob --accessToken <redacted> --version 26.3");
         check(r, "password=hunter2 token: abc session=s1", "password=<redacted> token: <redacted> session=<redacted>");
     }
+
+    /** Four-part versions under version keys survive; an address anywhere else, and paths under version keys, don't (AdventurAgent 2026-12-15). */
+    @Example
+    void versionsInJsonAreNotAddresses() {
+        Redactor r = plain();
+        var mod = new com.google.gson.JsonObject();
+        mod.addProperty("id", "balm");
+        mod.addProperty("version", "21.0.4.1");
+        var mods = new com.google.gson.JsonArray();
+        mods.add(mod);
+        var o = new com.google.gson.JsonObject();
+        o.add("mods", mods);
+        o.addProperty("java", "25.0.4.1 (N/A, OpenJDK 64-Bit Server VM)");
+        o.addProperty("neoforge", "26.3.0.119");
+        o.addProperty("server", "10.0.0.5");
+        o.addProperty("version_path", "10.0.0.6");
+        var nested = new com.google.gson.JsonObject();
+        nested.addProperty("addr", "192.168.1.10");
+        o.add("version", nested);
+        var out = r.redactJson(o).getAsJsonObject();
+        org.junit.jupiter.api.Assertions.assertEquals("21.0.4.1", out.getAsJsonArray("mods").get(0).getAsJsonObject().get("version").getAsString());
+        org.junit.jupiter.api.Assertions.assertEquals("25.0.4.1 (N/A, OpenJDK 64-Bit Server VM)", out.get("java").getAsString());
+        org.junit.jupiter.api.Assertions.assertEquals("26.3.0.119", out.get("neoforge").getAsString());
+        org.junit.jupiter.api.Assertions.assertEquals("<ip>", out.get("server").getAsString());
+        org.junit.jupiter.api.Assertions.assertEquals("<ip>", out.get("version_path").getAsString());
+        org.junit.jupiter.api.Assertions.assertEquals("<ip>", out.getAsJsonObject("version").get("addr").getAsString());
+    }
 }

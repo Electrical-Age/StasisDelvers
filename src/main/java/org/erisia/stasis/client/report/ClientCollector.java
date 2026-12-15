@@ -142,7 +142,10 @@ public final class ClientCollector {
         o.addProperty("fps", mc.getFps());
         o.addProperty("frame_ns", mc.getFrameTimeNs());
         o.add("frame_pct", FrameTimes.percentiles());
-        o.addProperty("gpu_util", mc.getGpuUtilization());
+        // (0 when the driver gives no timer data, e.g. NVIDIA on Linux: unknown, not idle; AdventurAgent 2026-12-15)
+        double gpu = mc.getGpuUtilization();
+        if (gpu > 0) o.addProperty("gpu_util", gpu);
+        else o.add("gpu_util", com.google.gson.JsonNull.INSTANCE);
         Runtime rt = Runtime.getRuntime();
         JsonObject mem = new JsonObject();
         mem.addProperty("free_MB", rt.freeMemory() >> 20);

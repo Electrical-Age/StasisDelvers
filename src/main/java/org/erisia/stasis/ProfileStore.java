@@ -45,9 +45,9 @@ import java.util.regex.Pattern;
  */
 public final class ProfileStore {
     public static final long TIMEOUT_MS = 60_000;
-    public static final long RATE_INTERVAL_MS = 10 * 60_000;
+    public static final long RATE_INTERVAL_MS = 2 * 60_000;   // (a GL and a Vulkan run in a row: AdventurAgent 2026-12-15)
     public static final long DAY_MS = 24 * 3600_000L;
-    public static final int PER_DAY = 3;
+    public static final int PER_DAY = 6;
     public static final int MAX_IN_FLIGHT = 4;
     /** Starts (index-0 chunks, refused or not): at least this long apart per player, and at most STARTS_PER_HOUR. */
     public static final long START_INTERVAL_MS = 5_000;

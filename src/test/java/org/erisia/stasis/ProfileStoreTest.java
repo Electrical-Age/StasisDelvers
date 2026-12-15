@@ -200,19 +200,20 @@ class ProfileStoreTest {
     }
 
     @Test
-    void rateLimitOnePerTenMinutesThreePerDay() {
+    void rateLimitPerIntervalAndPerDay() {
         assertEquals(ProfileStore.OK, upload(A, 1, gz(500, 1)).status());
         now += ProfileStore.RATE_INTERVAL_MS - ProfileStore.START_INTERVAL_MS;
         assertEquals(ProfileStore.RATE_LIMITED, upload(A, 2, gz(500, 1)).status());
         now += ProfileStore.START_INTERVAL_MS;
-        assertEquals(ProfileStore.OK, upload(A, 3, gz(500, 1)).status());
-        now += ProfileStore.RATE_INTERVAL_MS;
-        assertEquals(ProfileStore.OK, upload(A, 4, gz(500, 1)).status());
-        now += ProfileStore.RATE_INTERVAL_MS;
-        assertEquals(ProfileStore.RATE_LIMITED, upload(A, 5, gz(500, 1)).status(), "4th in a day");
-        assertEquals(ProfileStore.OK, upload(UUID.randomUUID(), 6, gz(500, 1)).status(), "other players aren't limited by A");
+        int id = 3;
+        for (int i = 1; i < ProfileStore.PER_DAY; i++) {
+            assertEquals(ProfileStore.OK, upload(A, id++, gz(500, 1)).status(), "upload " + (i + 1) + " of the day");
+            now += ProfileStore.RATE_INTERVAL_MS;
+        }
+        assertEquals(ProfileStore.RATE_LIMITED, upload(A, id++, gz(500, 1)).status(), "one over the day's limit");
+        assertEquals(ProfileStore.OK, upload(UUID.randomUUID(), id++, gz(500, 1)).status(), "other players aren't limited by A");
         now += ProfileStore.DAY_MS;
-        assertEquals(ProfileStore.OK, upload(A, 7, gz(500, 1)).status(), "a day later");
+        assertEquals(ProfileStore.OK, upload(A, id, gz(500, 1)).status(), "a day later");
     }
 
     @Test

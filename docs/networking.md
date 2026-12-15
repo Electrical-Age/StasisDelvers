@@ -47,7 +47,7 @@ All payloads are in `src/main/java/org/erisia/stasis/StasisNet.java`: records wi
 | `ConsoleFeed(pos)` | `console_feed` | `TowerBlockEntity.toggleFeed` | `consoleTower` |
 | `ConsoleSet(pos, target, override)` | `console_set` | `TowerBlockEntity.setControls` (ignored when `locked`); logs OVERRIDE changes | `consoleTower` |
 | `ReportQuery(nonce, look?, face)` | `report_query` (optional) | `ReportResponder.answer` | 1 per 10 s per player (`MIN_INTERVAL_MS`); look honoured within 8 blocks |
-| `ProfileChunk(uploadId, index, count, total, data)` | `profile_chunk` (optional) | `ProfileStore.accept` (docs/gpu-profile.md) | in order, ≤ 30 000 bytes a chunk, ≤ 80 chunks, ≤ 2 MiB, gzip magic, 1 per player per 10 min / 3 a day, 1 in flight per player and 4 per server, 60 s |
+| `ProfileChunk(uploadId, index, count, total, data)` | `profile_chunk` (optional) | `ProfileStore.accept` (docs/gpu-profile.md) | in order, ≤ 30 000 bytes a chunk, ≤ 80 chunks, ≤ 2 MiB, gzip magic, 1 per player per 2 min / 6 a day, 1 in flight per player and 4 per server, 60 s |
 
 ## Other synced state (not StasisNet)
 - Tower block entities: the update tag is the full NBT (layout JSON, status, remnant), sent with
