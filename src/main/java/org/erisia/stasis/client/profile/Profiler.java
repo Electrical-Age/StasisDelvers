@@ -18,6 +18,7 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.erisia.stasis.StasisDelvers;
+import org.erisia.stasis.client.ChainProbe;
 import org.erisia.stasis.client.StasisPost;
 import org.erisia.stasis.client.report.BugReport;
 
@@ -534,6 +535,12 @@ public final class Profiler implements ProfileRun.Host {
             }
             case LIVE -> {
                 if (!effectAtStart && !currentPath.equals(s.arg())) return noEffect;
+                // the other path's chain has never loaded here: one that doesn't compile would go through
+                // ShaderManager.getPostChain's resource-pack recovery, so it's probed first and the phase fails instead
+                if (!currentPath.equals(s.arg())) {
+                    String why = ChainProbe.problem(path(s.arg()).effect());
+                    if (why != null) throw new IllegalStateException("the " + s.arg() + " chain doesn't compile on this GPU: " + why);
+                }
                 StasisPost.overridePath(path(s.arg()));
             }
             case OFF -> {
@@ -565,9 +572,11 @@ public final class Profiler implements ProfileRun.Host {
     }
 
     /**
-     * The chain of this data path drew in the last frame. Seen through the pass hook: the requested chain isn't enough,
-     * as one that fails to compile is requested but never draws (it would look very fast). Without the hook (another
-     * mod changed PostPass), the requested chain after 20 frames, and an error says so.
+     * Whether the Stasis chain of this data path ("ubo" / "texture") ran its passes in the last finished frame, as the
+     * pass hook (PostPassProfileMixin) counted them. The requested chain alone isn't enough: one that fails to load
+     * anyway is requested (StasisPost.activePath) but never draws, and would look very fast. Without the hook (no Stasis
+     * pass went through it this run: the mixin not applied, or another mod changed PostPass), the requested chain once
+     * 20 frames have passed since the phase's setup; finish() then adds an error saying the phases waited on it.
      */
     boolean drawing(String path) {
         if (ProfileHooks.hookSeen) return ProfileHooks.passesLastFrame > 0 && path.equals(ProfileHooks.chainLastFrame);

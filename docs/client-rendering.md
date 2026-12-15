@@ -95,6 +95,13 @@ The slots reach the shader one of two ways, each its own post chain with the sam
   (`"ubo"` or `"texture"` in `stasisdelvers-client.toml`). `tick()` requests that chain and removes the other;
   `frame()` writes the slots for whichever chain is active (the block or the texture), so a switch is seamless. Code
   asking "is the Stasis effect on" uses `StasisPost.isEffect(chainId)` / `effectOn()`, never `EFFECT` alone.
+- A chain that fails to compile when vanilla loads it (`ShaderManager.getPostChain`) triggers resource-pack recovery,
+  which can drop the player's resource packs. So the texture chain is never requested untested: `ChainProbe` builds
+  each pass's pipeline from the chain's JSON as `PostChain.createPass` does and compiles it with
+  `RenderSystem.getCompiledPipelineNullable` (a failure only logs), keeping the verdict until the next resource
+  reload. `tick()` probes it before the config's `texture` is first requested; if it doesn't compile, `dataPath()` is
+  `UBO` (and a log line says so). The profiler probes the other path before its `live_<path>` phase; failing, that
+  phase gets the error and the run goes on.
 
 ## Data slot layout
 - 5120 float slots in the uniform block `StasisData { vec4 D[1280]; }` (20 KB; slot i is `D[i / 4][i % 4]`), written

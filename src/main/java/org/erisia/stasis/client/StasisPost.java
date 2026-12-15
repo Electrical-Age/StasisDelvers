@@ -110,11 +110,17 @@ public final class StasisPost {
         }
     }
 
-    /** The data path in use: the profiler's override if one is set, else the client config's postDataPath. */
+    /**
+     * The data path in use: the profiler's override if one is set (the profiler only sets one ChainProbe passed), else
+     * the client config's postDataPath, except that a texture chain ChainProbe found not to compile falls back to the
+     * uniform block (loading it would trigger resource-pack recovery).
+     */
     public static DataPath dataPath() {
         DataPath o = pathOverride;
         if (o != null) return o;
-        return org.erisia.stasis.client.report.ReportConfig.postDataTexture() ? DataPath.TEXTURE : DataPath.UBO;
+        if (!org.erisia.stasis.client.report.ReportConfig.postDataTexture()) return DataPath.UBO;
+        String known = ChainProbe.known(EFFECT_TEX);
+        return known == null || known.isEmpty() ? DataPath.TEXTURE : DataPath.UBO;
     }
 
     /** Whether a post chain id is the Stasis effect, by either data path (GameRendererMixin, the profiler's pass timing). */
@@ -309,6 +315,18 @@ public final class StasisPost {
         List<Identifier> effects = mc.player.getActivePostEffects();
         // only once its textures exist: the chain binds them when it loads
         boolean want = ready && !profileOff && (Stasis.stops(mc.level) || returnsOnly(mc.level));
+        // the config's texture path: probed before its chain is first requested (ChainProbe), so a GPU that can't
+        // compile it gets the uniform block (dataPath) instead of resource-pack recovery
+        if (want && pathOverride == null && org.erisia.stasis.client.report.ReportConfig.postDataTexture()
+            && ChainProbe.known(EFFECT_TEX) == null) {
+            try {
+                if (ChainProbe.problem(EFFECT_TEX) != null)
+                    StasisDelvers.LOG.warn("postDataPath = texture, but its chain doesn't compile here: using the uniform block");
+            } catch (Throwable t) {
+                if (t instanceof VirtualMachineError v) throw v;
+                StasisDelvers.LOG.error("Probing the texture chain failed", t);
+            }
+        }
         // one chain, by dataPath(); the other one removed (a path switch, or the profiler's override)
         Identifier on = want ? dataPath().effect() : null;
         boolean change = false;

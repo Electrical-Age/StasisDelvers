@@ -22,6 +22,7 @@ public final class StasisClient {
         org.erisia.stasis.client.report.BugReport.init(modBus);
         // /stasisprofile: the GPU profiler (docs/gpu-profile.md)
         org.erisia.stasis.client.profile.Profiler.init();
+        modBus.addListener(net.neoforged.neoforge.client.event.AddClientReloadListenersEvent.class, ChainProbe::addReloadListener);
         WornCurios.register(modBus);
         modBus.addListener(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent.class, e -> e.registerAbove(
             net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, net.minecraft.resources.Identifier.fromNamespaceAndPath("stasisdelvers", "suit_gauge"),

@@ -35,6 +35,9 @@ none ran, for `off`). A chain that's requested but failed to compile never satis
   bolt points [256] and groups [4799]; deeps the drifting deep counts [31] and [1900], the storm [1312] and the
   strata mask flag [187]. `ProfileMaskTest` checks the shader tests these slots.
 - In a dimension where the effect isn't drawn, `live` still measures the frame; the others are skipped.
+- `live_<other path>` first asks `ChainProbe` whether that chain compiles here (docs/client-rendering.md): loading
+  one that doesn't would trigger resource-pack recovery. If not, the phase fails with "setup: the <path> chain doesn't
+  compile on this GPU: ..." and the run goes on.
 
 ### Timing
 - GPU: `GpuTimer` over renderpearl's timestamp queries (`createTimestampQueryPool`, `CommandEncoder.writeTimestamp`,
