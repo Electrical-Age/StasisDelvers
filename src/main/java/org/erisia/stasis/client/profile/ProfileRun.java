@@ -226,6 +226,17 @@ public final class ProfileRun {
         if (stage == Stage.MEASURE) phases.get(idx).moved = true;
     }
 
+    /**
+     * The current phase failed while it ran (e.g. its microbenchmark didn't draw): record it and go on to the next phase
+     * at the next frame(). Its samples so far stay, but it doesn't count as measured.
+     */
+    public void failCurrent(String error) {
+        Phase p = current();
+        if (p == null || stage == Stage.APPLY) return;
+        if (p.error == null) p.error = error;
+        nextPhase();
+    }
+
     /** Stop now: restore, record why. No-op once finished. */
     public void cancel(String reason) {
         if (finished()) return;

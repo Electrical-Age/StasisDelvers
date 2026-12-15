@@ -12,7 +12,8 @@ result to the server, after the post effect's move to a uniform block seemed to 
   bar names each phase. Stand still: movement or turning by more than 0.1 block / 2 degrees during a measurement sets
   the phase's `moved` flag (the samples are kept).
 - `/stasisprofile cancel`, any screen opening (Esc, inventory, death), leaving the level (dimension change) or the
-  server cancel it. A cancelled run is saved (marked cancelled) but not uploaded.
+  server cancel it. A cancelled run is saved (marked cancelled) but not uploaded. A run that failed (an exception in
+  the profiler) is saved and uploaded: a broken run on an old GPU is the profile most wanted.
 
 ### Phases (`Profiler.specs`, run by `ProfileRun`)
 Each phase: set up; wait until it really draws (at most 8 s, else an error and the next phase); settle 1 s; measure.
@@ -67,7 +68,10 @@ a GPU timer.
   `OptionInstance` on `Options`, Distant Horizons (present, distance, drawing) and Iris (present, shaderpack), OS,
   CPU name and cores, RAM, Java and heap, every mod's id and version, the Stasis client config, the dimension,
   whether time stops there, and the post shader's slot counts (`StasisPost.slotCounts`).
-- Every part and phase fails on its own into `errors` ("where: what"); the run goes on.
+- Every part and phase fails on its own into `errors` ("where: what"); the run goes on. A microbenchmark that
+  doesn't compile or throws while drawing fails its phase only (`ProfileRun.failCurrent`). A timestamp write that
+  throws inside the renderer (the mixin hooks) is caught there, never let into vanilla's code: the timer is dropped
+  and the rest of the run uses the CPU fallback.
 - Redacted with the bug report's `Redactor` (`BugReport.redactor`, `Redactor.redactJson`: every string and key),
   gzipped, saved as `<game>/stasisprofiles/<yyyyMMdd-HHmmss>.json.gz`, then given to `ProfileUpload.send`.
 - Chat at the end: the effect's GPU ms on this view (per pass, and the whole frame), UBO vs texture (and the current

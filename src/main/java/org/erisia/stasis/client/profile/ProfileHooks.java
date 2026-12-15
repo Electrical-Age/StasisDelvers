@@ -30,6 +30,7 @@ public final class ProfileHooks {
     }
 
     static void resetRun() {
+        failure = null;
         passesThisFrame = passesLastFrame = 0;
         chainThisFrame = chainLastFrame = null;
         hookSeen = false;
@@ -60,17 +61,16 @@ public final class ProfileHooks {
         int i = passIndex(name);
         if (i < 0) return draw;
         String chain = chainOf(name);
+        int zone = i < GpuTimer.MAX_PASSES ? GpuTimer.PASS0 + i : -1;
         return () -> {
             hookSeen = true;
             passesThisFrame++;
             chainThisFrame = chain;
-            GpuTimer t = timer;
-            int zone = i < GpuTimer.MAX_PASSES ? GpuTimer.PASS0 + i : -1;
-            if (t != null && zone >= 0) t.begin(zone);
+            if (zone >= 0) begin(zone);
             try {
                 draw.run();
             } finally {
-                if (t != null && zone >= 0) t.end(zone);
+                if (zone >= 0) end(zone);
             }
         };
     }
@@ -78,12 +78,36 @@ public final class ProfileHooks {
     public static void begin(int zone) {
         if (!active) return;
         GpuTimer t = timer;
-        if (t != null) t.begin(zone);
+        if (t == null) return;
+        try {
+            t.begin(zone);
+        } catch (Throwable e) {
+            failed(e);
+        }
     }
 
     public static void end(int zone) {
         if (!active) return;
         GpuTimer t = timer;
-        if (t != null) t.end(zone);
+        if (t == null) return;
+        try {
+            t.end(zone);
+        } catch (Throwable e) {
+            failed(e);
+        }
     }
+
+    /**
+     * A timestamp write threw inside vanilla's rendering (GameRenderer, a post pass): never let it out there (it would
+     * crash the game, or mark the Stasis chain failed until a reload). The timer is dropped; Profiler.pre picks the
+     * failure up for errors and the run carries on without GPU times.
+     */
+    static void failed(Throwable e) {
+        if (e instanceof VirtualMachineError v) throw v;
+        timer = null;
+        if (failure == null) failure = e;
+    }
+
+    /** The first timer failure inside a hook (Profiler.pre moves it into errors and clears it). */
+    static volatile Throwable failure;
 }

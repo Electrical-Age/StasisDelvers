@@ -12,11 +12,15 @@
 //   MICRO_ALU           64 rounds of sin/fract arithmetic, no memory
 //   MICRO_BROKEN        doesn't compile (-Dstasis.profile.failMicro=true: tests the failure path)
 
+// (each variant declares only what it reads, and Micro's layout for it lists only that)
+#ifdef MICRO_TEXTURE
 uniform sampler2D DataSampler;
-
+#endif
+#if defined(MICRO_UBO_DYNAMIC) || defined(MICRO_UBO_CONSTANT)
 layout(std140) uniform StasisData {
     vec4 D[1280];
 };
+#endif
 
 layout(location = 0) in vec2 texCoord;
 layout(location = 0) out vec4 fragColor;
@@ -25,10 +29,12 @@ layout(location = 0) out vec4 fragColor;
 #error stasis_micro: compile failure forced by stasis.profile.failMicro
 #endif
 
+#ifdef MICRO_TEXTURE
 float unpackTexel(int i) {
     uvec4 b = uvec4(round(texelFetch(DataSampler, ivec2(i & 1023, i >> 10), 0) * 255.0));
     return uintBitsToFloat(b.r | (b.g << 8) | (b.b << 16) | (b.a << 24));
 }
+#endif
 
 void main() {
     int px = int(gl_FragCoord.x), py = int(gl_FragCoord.y);

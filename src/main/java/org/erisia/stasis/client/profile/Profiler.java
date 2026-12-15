@@ -242,6 +242,15 @@ public final class Profiler implements ProfileRun.Host {
         lastFrameNs = now;
         prevTag = -1;
         ProfileHooks.resetFrame();
+        Throwable hf = ProfileHooks.failure;
+        if (hf != null) {
+            // a timestamp write threw inside the renderer: the hooks dropped the timer; carry on without it
+            ProfileHooks.failure = null;
+            StasisDelvers.LOG.warn("GPU profile {}: the GPU timer failed in a render hook; going on without it", id, hf);
+            errors.add("timer (render hook): " + hf);
+            closeTimer();
+            if ("probing".equals(timerState) || "available".equals(timerState)) unavailable("failed in a render hook: " + hf);
+        }
         if (waitingForScreen) {
             if (mc.level != level || mc.player == null) {
                 stop("left the level");
@@ -288,19 +297,44 @@ public final class Profiler implements ProfileRun.Host {
             run.countFrame();
         }
         prevTag = tag;
-        if (timer != null) {
-            timer.beginFrame(tag);
-            timer.begin(GpuTimer.FRAME);
+        GpuTimer t = timer;
+        if (t != null) {
+            try {
+                t.beginFrame(tag);
+                t.begin(GpuTimer.FRAME);
+            } catch (Throwable e) {
+                ProfileHooks.failed(e);   // (picked up at the next frame's start, like a render hook's failure)
+            }
         }
     }
 
     void post() {
         if (waitingForScreen || finished) return;
         ProfileRun.Phase p = run.current();
-        if (p != null && p.spec.kind() == ProfileRun.Kind.MICRO && micro.variant() != null) micro.draw(timer);
-        if (timer != null) {
-            timer.end(GpuTimer.FRAME);
-            timer.endFrame();
+        if (p != null && p.spec.kind() == ProfileRun.Kind.MICRO && micro.variant() != null) {
+            try {
+                micro.draw(timer);
+            } catch (Throwable t) {
+                if (t instanceof VirtualMachineError v) throw v;
+                // (one variant failing to draw costs that phase, not the run)
+                StasisDelvers.LOG.warn("GPU profile {}: micro {} failed to draw", id, micro.variant(), t);
+                run.failCurrent("draw: " + t);
+                try {
+                    micro.close();
+                } catch (Throwable t2) {
+                    if (t2 instanceof VirtualMachineError v) throw v;
+                    errors.add("micro close: " + t2);
+                }
+            }
+        }
+        GpuTimer t = timer;
+        if (t != null) {
+            try {
+                t.end(GpuTimer.FRAME);
+                t.endFrame();
+            } catch (Throwable e) {
+                ProfileHooks.failed(e);
+            }
         }
     }
 
@@ -531,9 +565,15 @@ public final class Profiler implements ProfileRun.Host {
         } catch (Throwable t2) {
             if (t2 instanceof VirtualMachineError v) throw v;
             StasisDelvers.LOG.error("GPU profile {}: cleanup failed", id, t2);
-            restore();
-            cur = null;
-            finished = true;
+            ProfileHooks.active = false;
+            try {
+                restore();
+            } finally {
+                closeTimer();
+                ProfileHooks.resetRun();
+                cur = null;
+                finished = true;
+            }
         }
         if (t instanceof VirtualMachineError v) throw v;
     }
@@ -575,6 +615,14 @@ public final class Profiler implements ProfileRun.Host {
             return;
         }
         StasisDelvers.LOG.info("GPU profile {} saved: {} ({} bytes){}", id, file.getFileName(), gz.length, cancelled ? ", cancelled: " + run.cancelReason() : "");
+        // a run that failed (rather than one the player stopped) is uploaded: the broken run from an old GPU is the
+        // profile most wanted
+        boolean failed = cancelled && run.cancelReason() != null && run.cancelReason().startsWith("error: ");
+        if (failed) {
+            say(Component.literal("GPU profile failed (" + run.cancelReason() + "); settings restored. Uploading what there is.").withStyle(ChatFormatting.YELLOW));
+            ProfileUpload.send(gz, r -> say(Component.literal("Upload: " + r + " (" + file.getFileName() + ")")));
+            return;
+        }
         if (cancelled) {
             say(Component.literal("GPU profile cancelled (" + run.cancelReason() + "); settings restored. The partial profile is in stasisprofiles/"
                 + file.getFileName() + " (not uploaded).").withStyle(ChatFormatting.YELLOW));

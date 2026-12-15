@@ -65,13 +65,22 @@ final class Micro {
                 .withFragmentShader(SHADER)
                 .withShaderDefine(VARIANTS.get(v));
             if (FAIL && v.equals(VARIANTS.keySet().iterator().next())) b.withShaderDefine("MICRO_BROKEN");
-            b.withBindGroupLayout(BindGroupLayout.builder()
-                .withUniform("DataSampler", UniformType.COMBINED_IMAGE_SAMPLER)
-                .withUniform("StasisData", UniformType.UNIFORM_BUFFER)
-                .build());
+            // only the resources this variant reads (the ALU one: none)
+            BindGroupLayout.Builder layout = BindGroupLayout.builder();
+            if (usesTexture(v)) layout.withUniform("DataSampler", UniformType.COMBINED_IMAGE_SAMPLER);
+            if (usesBlock(v)) layout.withUniform("StasisData", UniformType.UNIFORM_BUFFER);
+            b.withBindGroupLayout(layout.build());
             b.withColorTargetState(ColorTargetState.DEFAULT);
             return b.build();
         });
+    }
+
+    static boolean usesTexture(String v) {
+        return v.equals("texture_fetch");
+    }
+
+    static boolean usesBlock(String v) {
+        return v.startsWith("ubo_");
     }
 
     /** Compiles the variant (and makes the target and data on first use). Throws when it doesn't compile. */
@@ -112,8 +121,9 @@ final class Micro {
             Optional.empty(), null, OptionalDouble.empty())) {
             pass.setPipeline(compiled);
             RenderSystem.bindDefaultUniforms(pass);
-            pass.setUniform("StasisData", block);
-            pass.setUniform("DataSampler", texture.getTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+            if (usesBlock(variant)) pass.setUniform("StasisData", block);
+            if (usesTexture(variant))
+                pass.setUniform("DataSampler", texture.getTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
             pass.draw(3, 1, 0, 0);
         } finally {
             if (timer != null) timer.end(GpuTimer.MICRO);

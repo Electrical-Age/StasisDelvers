@@ -216,4 +216,23 @@ class ProfileRunTest {
         r.frame();
         assertEquals(ProfileRun.Stage.DONE, r.stage());
     }
+
+    @Test
+    void aPhaseThatFailsWhileRunningCostsOnlyThatPhase() {
+        FakeHost h = new FakeHost();
+        ProfileRun r = new ProfileRun(specs(), h, 8000);
+        while (r.measuringTag() != 2) {
+            r.frame();
+            h.now += 16;
+        }
+        r.failCurrent("draw: boom");
+        r.frame();
+        assertEquals("draw: boom", r.phases().get(2).error);
+        assertFalse(r.phases().get(2).measured());
+        drive(r, h, 10_000);
+        assertEquals(ProfileRun.Stage.DONE, r.stage());
+        assertTrue(r.phases().get(3).measured());
+        assertTrue(r.phases().get(4).measured());
+        assertEquals(1, h.restores);
+    }
 }
