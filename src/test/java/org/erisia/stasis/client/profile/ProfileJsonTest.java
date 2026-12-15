@@ -21,6 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ProfileJsonTest {
     static ProfileRun finishedRun(boolean gpu) {
+        return finishedRun(name -> gpu);
+    }
+
+    /** gpuIn: the phases (by name) the GPU timer worked in. */
+    static ProfileRun finishedRun(java.util.function.Predicate<String> gpuIn) {
         List<ProfileRun.Spec> specs = List.of(
             new ProfileRun.Spec("live", ProfileRun.Kind.LIVE, "ubo", 0, 10),
             new ProfileRun.Spec("off", ProfileRun.Kind.OFF, null, 0, 10),
@@ -58,7 +63,7 @@ class ProfileJsonTest {
                 ns[GpuTimer.FRAME] = 8_000_000;
                 ns[GpuTimer.PASS0] = pass;
                 ns[GpuTimer.PASS0 + 2] = pass;
-                if (gpu) ProfileJson.record(p, ns);
+                if (gpuIn.test(p.spec.name())) ProfileJson.record(p, ns);
                 p.interval.add(p.spec.kind() == ProfileRun.Kind.OFF ? 10_000_000 : 12_000_000);
                 p.cpuFrame.add(5_000_000);
             }
@@ -113,14 +118,22 @@ class ProfileJsonTest {
 
     @Test
     void summaryWithAndWithoutTheTimer() {
-        List<String> g = ProfileJson.summary(finishedRun(true), true, "ubo");
+        List<String> g = ProfileJson.summary(finishedRun(true), "ubo");
         assertEquals(2, g.size());
         assertTrue(g.get(0).startsWith("Stasis post effect: 2.00 ms GPU a frame here (mist 1.00 ms, full 1.00 ms); whole frame 8.00 ms"), g.get(0));
         assertEquals("Data paths: uniform block 2.00 ms, texture 1.00 ms; ubo again 2.00 ms.", g.get(1));
 
-        List<String> c = ProfileJson.summary(finishedRun(false), false, "ubo");
+        List<String> c = ProfileJson.summary(finishedRun(false), "ubo");
         assertTrue(c.get(0).contains("12.00 ms with the effect, 10.00 ms without"), c.get(0));
         assertTrue(c.get(1).contains("(frame time)"), c.get(1));
+    }
+
+    /** The timer lost after the first phases: GPU numbers from the phases that have them, the A/B in frame time only. */
+    @Test
+    void summaryWhenTheTimerIsLostMidRun() {
+        List<String> l = ProfileJson.summary(finishedRun(n -> n.equals("live") || n.equals("off")), "ubo");
+        assertTrue(l.get(0).startsWith("Stasis post effect: 2.00 ms GPU a frame here"), l.get(0));
+        assertEquals("Data paths: uniform block 12.00 ms, texture 12.00 ms (frame time); ubo again 12.00 ms.", l.get(1));
     }
 
     @Test

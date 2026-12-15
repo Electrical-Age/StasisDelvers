@@ -51,8 +51,16 @@ none ran, for `off`). A chain that's requested but failed to compile never satis
   fps cap at "unlimited" for the run.
 - CPU, always: `cpu_frame` (`Minecraft.getFrameTimeNs`: the CPU side of a frame, which ends before submit and present,
   so it misses most GPU time) and `frame_interval` (wall clock between frames: GPU-bound frames show here; the
-  fallback's numbers). Each phase also notes the chain seen drawing, vsync, the fps limit, window focus and size
-  (an unfocused window is throttled by vanilla's inactivity limit).
+  fallback's numbers). Each phase also notes the chain seen drawing, vsync, the fps limit, window focus and size, the
+  timer (`gpu`, `none (...)`, `lost at phase X`), and `fps_throttled` (vanilla's reason) when the effective fps
+  limit was below the cap while it was measured.
+- Vanilla's inactivity limit (`inactivityFpsLimit = afk`: 30 fps after 60 s without input, 10 after 10 min) would
+  throttle the late phases of a full run: each frame of the run reports input to `FramerateLimitTracker`, which
+  holds it off and changes no option. An iconified window can't be lifted (`fps_throttled: window_iconified`).
+- The timer can fail mid-run (a timestamp write throws in a render hook): `timer.state: lost`, `timer.lost_at`
+  names the phase; the phases before keep their GPU times, the later ones are timed on the CPU (vsync off, no cap,
+  as the fallback, unless the run has already restored). The chat summary takes GPU times from each phase that has
+  them, and compares the data paths in GPU time only when every phase in the comparison has it (else frame time).
 - Stats per zone: `n`, `median_ms`, `p95_ms`, `p99_ms` (nearest rank), `mean_ms`, `min_ms`, `max_ms`.
 
 ### Microbenchmarks (`Micro`, `shaders/post/stasis_micro.fsh`)
@@ -82,9 +90,13 @@ a GPU timer.
 ### Restore
 `Profiler.restore` (called once by `ProfileRun`, when the run ends or is cancelled, and by `finish` as a safety net;
 a hook that throws cancels the run): the path override back to the config, `profileOff` and `profileMask` cleared,
-vsync and the fps cap put back if the fallback changed them (`OptionInstance.set`, never `options.save()`), the
-micro target, buffer and texture freed. The query pool is closed after the last results are drained. A JVM crash
-mid-run can't restore, but nothing was saved to options.txt by the profiler.
+vsync and the fps cap put back to the values read when the run began (`putBackOptions`), the micro target, buffer
+and texture freed. The query pool is closed after the last results are drained.
+- Nothing changes an option after the restore (a timer failing in DRAIN only changes the timer's state), and
+  `finish` calls `putBackOptions` again whatever happened.
+- If the run changed vsync or the cap, `options.save()` runs once after they're put back: a save during the run
+  (F11, the options screen) may have written the run's values to options.txt, and this writes the player's own
+  back. A JVM crash mid-run can't restore; options.txt then holds whatever was last saved.
 
 ### Debug switches (JVM properties, to test the old-GPU paths on a modern GPU)
 - `-Dstasis.profile.noTimer=true`: no query pool; the run takes the CPU fallback (vsync off, no cap) and skips the

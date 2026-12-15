@@ -135,6 +135,12 @@ public final class ProfileJson {
         return null;
     }
 
+    /** Whether the phase has GPU times (the timer worked while it was measured: it may be lost mid-run). */
+    static boolean hasGpu(ProfileRun.Phase p) {
+        Stats f = p == null ? null : p.gpu.get("frame");
+        return f != null && f.count() > 0;
+    }
+
     /** The phase's cost of the effect: the Stasis passes' median GPU time, or (no timer) the median frame interval. */
     static double cost(ProfileRun.Phase p, boolean gpu) {
         if (p == null) return Double.NaN;
@@ -146,14 +152,15 @@ public final class ProfileJson {
     }
 
     /**
-     * Two chat lines: the effect's cost on this view, and the two data paths. With GPU timing, the Stasis passes'
-     * median; without, frame intervals (on vs off), marked as CPU timing.
+     * Two chat lines: the effect's cost on this view, and the two data paths. Per phase, whatever it has: the Stasis
+     * passes' median GPU time where the timer worked during that phase (it can fail mid-run), else frame intervals
+     * (on vs off), marked as CPU timing. The A/B line never mixes the two: GPU only when every phase in it has GPU times.
      */
-    public static List<String> summary(ProfileRun run, boolean gpu, String currentPath) {
+    public static List<String> summary(ProfileRun run, String currentPath) {
         List<String> out = new ArrayList<>();
         ProfileRun.Phase live = find(run, ProfileRun.Kind.LIVE, currentPath), off = find(run, ProfileRun.Kind.OFF, null);
         if (live == null) out.add("Stasis post effect: no measurement on this view (see errors in the file).");
-        else if (gpu) {
+        else if (hasGpu(live)) {
             double c = cost(live, true);
             StringBuilder b = new StringBuilder("Stasis post effect: " + (Double.isNaN(c) ? "not seen drawing" : fmt(c)) + " GPU a frame here");
             List<String> parts = new ArrayList<>();
@@ -167,16 +174,18 @@ public final class ProfileJson {
             out.add(b.append('.').toString());
         } else {
             double on = live.interval.median(), no = off == null ? Double.NaN : off.interval.median();
-            out.add("No GPU timer: frame time " + fmt(on) + " with the effect, " + (Double.isNaN(no) ? "n/a" : fmt(no)) + " without (CPU timing).");
+            out.add("No GPU timing: frame time " + fmt(on) + " with the effect, " + (Double.isNaN(no) ? "n/a" : fmt(no)) + " without (CPU timing).");
         }
-        double a = cost(find(run, ProfileRun.Kind.LIVE, "ubo"), gpu), t = cost(find(run, ProfileRun.Kind.LIVE, "texture"), gpu);
+        ProfileRun.Phase pa = find(run, ProfileRun.Kind.LIVE, "ubo"), pt = find(run, ProfileRun.Kind.LIVE, "texture");
+        // the current path measured again at the end: drift between the two shows how far to trust the A/B
+        ProfileRun.Phase again = null;
+        for (ProfileRun.Phase p : run.phases())
+            if (p.spec.kind() == ProfileRun.Kind.LIVE && currentPath.equals(p.spec.arg()) && p.measured() && p != live) again = p;
+        boolean gpu = (pa != null || pt != null) && (pa == null || hasGpu(pa)) && (pt == null || hasGpu(pt)) && (again == null || hasGpu(again));
+        double a = cost(pa, gpu), t = cost(pt, gpu);
         if (!Double.isNaN(a) || !Double.isNaN(t)) {
             String s = "Data paths: uniform block " + (Double.isNaN(a) ? "n/a" : fmt(a)) + ", texture " + (Double.isNaN(t) ? "n/a" : fmt(t))
                 + (gpu ? "" : " (frame time)");
-            // the current path measured again at the end: drift between the two shows how far to trust the A/B
-            ProfileRun.Phase again = null;
-            for (ProfileRun.Phase p : run.phases())
-                if (p.spec.kind() == ProfileRun.Kind.LIVE && currentPath.equals(p.spec.arg()) && p.measured() && p != live) again = p;
             if (again != null) s += "; " + currentPath + " again " + fmt(cost(again, gpu));
             out.add(s + ".");
         } else out.add("Data paths: not compared.");

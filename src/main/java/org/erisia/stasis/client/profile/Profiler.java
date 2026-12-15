@@ -43,8 +43,11 @@ import java.util.concurrent.ThreadLocalRandom;
  * <p>
  * Everything it changes (the data path override, StasisPost.profileOff and profileMask, vsync and the fps cap in the
  * no-timer fallback, the microbenchmark's GPU objects) is put back by restore(): when the run ends, is cancelled
- * (/stasisprofile cancel, a screen opening, leaving the level or the server) or a hook throws. Nothing is sent to the
- * server but the finished file. Render thread only (client commands and frame events run there).
+ * (/stasisprofile cancel, a screen opening, leaving the level or the server) or a hook throws; finish() puts the two
+ * options back again whatever happened, and saves options.txt if the run had changed them (a save mid-run, F11 or the
+ * options screen, may have written the run's values). Vanilla's inactivity limit (30 fps after 60 s without input) is
+ * held off for the run by reporting input each frame, which changes no option. Nothing is sent to the server but the
+ * finished file. Render thread only (client commands and frame events run there).
  */
 public final class Profiler implements ProfileRun.Host {
     /** -Dstasis.profile.noTimer=true: act as if GPU timestamps were unavailable (tests the CPU fallback on any GPU). */
@@ -82,9 +85,11 @@ public final class Profiler implements ProfileRun.Host {
     double periodNs = Double.NaN;
     long probeStart;
 
-    // what restore puts back
-    Boolean savedVsync;
-    Integer savedFps;
+    // what restore (and finish, again) puts back: the player's values, read once when the run begins
+    boolean savedOptions, savedVsync, optionsChanged;
+    int savedFps;
+    /** The phase during which the GPU timer was lost (it worked before), or null. */
+    String timerLostAt;
     final Micro micro = new Micro();
 
     // per frame
@@ -249,7 +254,13 @@ public final class Profiler implements ProfileRun.Host {
             StasisDelvers.LOG.warn("GPU profile {}: the GPU timer failed in a render hook; going on without it", id, hf);
             errors.add("timer (render hook): " + hf);
             closeTimer();
-            if ("probing".equals(timerState) || "available".equals(timerState)) unavailable("failed in a render hook: " + hf);
+            if ("available".equals(timerState)) {
+                // the phases measured so far keep their GPU times; the later ones are marked (notePhase) and timed on the CPU
+                ProfileRun.Phase at = run.current();
+                timerLostAt = at != null ? at.spec.name() : run.finished() || run.stage() == ProfileRun.Stage.DRAIN ? "the end" : "between phases";
+                if (at != null) at.notes.put("timer", "lost during this phase");
+                lost("lost at phase " + timerLostAt + ": failed in a render hook: " + hf);
+            } else if ("probing".equals(timerState)) unavailable("failed in a render hook: " + hf);
         }
         if (waitingForScreen) {
             if (mc.level != level || mc.player == null) {
@@ -272,6 +283,9 @@ public final class Profiler implements ProfileRun.Host {
             return;
         }
         framesSinceApply++;
+        // vanilla's inactivity limit (inactivityFpsLimit = afk: 30 fps after 60 s without input) would throttle the late
+        // phases of a run the player stands still for; input reported each frame holds it off and changes no option
+        mc.getFramerateLimitTracker().onInputReceived();
         ProfileRun.Phase before = run.current();
         run.frame();
         ProfileRun.Phase now2 = run.current();
@@ -294,6 +308,7 @@ public final class Profiler implements ProfileRun.Host {
                 notePhase(run.byTag(tag));
             } else if (Math.abs(pl.getX() - refX) + Math.abs(pl.getY() - refY) + Math.abs(pl.getZ() - refZ) > 0.1
                 || Math.abs(pl.getYRot() - refYaw) > 2 || Math.abs(pl.getXRot() - refPitch) > 2) run.markMoved();
+            noteThrottle(run.byTag(tag));
             run.countFrame();
         }
         prevTag = tag;
@@ -348,12 +363,27 @@ public final class Profiler implements ProfileRun.Host {
         p.notes.put("vsync", mc.options.enableVsync().get());
         p.notes.put("fps_limit", mc.getFramerateLimitTracker().getFramerateLimit());
         p.notes.put("focused", mc.isWindowActive());
+        p.notes.put("timer", timerLostAt != null ? "lost at phase " + timerLostAt : timer != null ? "gpu" : "none (" + timerState + ")");
         p.notes.put("window", mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight());
         if (p.spec.kind() == ProfileRun.Kind.MICRO) p.notes.put("target", micro.width() + "x" + micro.height());
     }
 
+    /**
+     * While measuring: the effective fps limit was below the configured cap (an iconified window, or a throttle the
+     * per-frame input report can't lift), with vanilla's reason; once per phase, at the first such frame.
+     */
+    void noteThrottle(ProfileRun.Phase p) {
+        if (p == null || p.notes.containsKey("fps_throttled")) return;
+        var tracker = mc.getFramerateLimitTracker();
+        int limit = tracker.getFramerateLimit(), cap = mc.options.framerateLimit().get();
+        if (limit < cap) p.notes.put("fps_throttled", tracker.getThrottleReason().name().toLowerCase(Locale.ROOT) + " (" + limit + " < " + cap + ")");
+    }
+
     /** The chat closed: collect the system section, make the timer, start timing. */
     void begin() {
+        savedVsync = mc.options.enableVsync().get();
+        savedFps = mc.options.framerateLimit().get();
+        savedOptions = true;
         ProfileHooks.resetRun();
         ProfileHooks.active = true;
         system = SystemInfo.collect(mc, errors);
@@ -426,13 +456,49 @@ public final class Profiler implements ProfileRun.Host {
         timerState = "unavailable";
         timerWhy = why;
         closeTimer();
-        var o = mc.options;
-        if (savedVsync == null) savedVsync = o.enableVsync().get();
-        if (savedFps == null) savedFps = o.framerateLimit().get();
-        if (o.enableVsync().get()) o.enableVsync().set(false);
-        if (o.framerateLimit().get() != UNLIMITED_FPS) o.framerateLimit().set(UNLIMITED_FPS);
-        StasisDelvers.LOG.info("GPU profile {}: no GPU timer ({}); CPU frame times, vsync off and no fps cap for the run", id, why);
+        liftLimits(why);
         return true;
+    }
+
+    /** The timer worked, then failed: the later phases are timed on the CPU, without vsync or the cap like the fallback. */
+    void lost(String why) {
+        timerState = "lost";
+        timerWhy = why;
+        liftLimits(why);
+    }
+
+    /**
+     * Vsync off and the fps cap at unlimited for the CPU timing. Never once the run has restored (the timer can fail in
+     * DRAIN, after restore): that would leave the player's options changed, as nothing restores them again.
+     */
+    void liftLimits(String why) {
+        if (run.restored() || finished || !savedOptions) return;
+        var o = mc.options;
+        if (o.enableVsync().get()) {
+            o.enableVsync().set(false);
+            optionsChanged = true;
+        }
+        if (o.framerateLimit().get() != UNLIMITED_FPS) {
+            o.framerateLimit().set(UNLIMITED_FPS);
+            optionsChanged = true;
+        }
+        StasisDelvers.LOG.info("GPU profile {}: no GPU timer ({}); CPU frame times, vsync off and no fps cap for the run", id, why);
+    }
+
+    /**
+     * Vsync and the fps cap back to the player's values when they differ (idempotent: restore and finish both call it),
+     * then options.txt saved once if the run changed them: a save during the run (F11, the options screen) may have
+     * written the run's values, and saving now writes the player's own back.
+     */
+    void putBackOptions() {
+        if (!savedOptions) return;
+        var o = mc.options;
+        if (o.enableVsync().get() != savedVsync) o.enableVsync().set(savedVsync);
+        if (o.framerateLimit().get() != savedFps) o.framerateLimit().set(savedFps);
+        if (optionsChanged) {
+            optionsChanged = false;
+            o.save();
+        }
     }
 
     void closeTimer() {
@@ -514,14 +580,7 @@ public final class Profiler implements ProfileRun.Host {
             () -> StasisPost.overridePath(null),
             () -> StasisPost.profileOff = false,
             () -> StasisPost.profileMask = 0,
-            () -> {
-                if (savedVsync != null && mc.options.enableVsync().get() != savedVsync) mc.options.enableVsync().set(savedVsync);
-                savedVsync = null;
-            },
-            () -> {
-                if (savedFps != null && mc.options.framerateLimit().get().intValue() != savedFps) mc.options.framerateLimit().set(savedFps);
-                savedFps = null;
-            },
+            this::putBackOptions,
             micro::close);
         for (Runnable r : steps) {
             try {
@@ -584,6 +643,13 @@ public final class Profiler implements ProfileRun.Host {
         finished = true;
         if (cur == this) cur = null;
         if (!run.restored()) restore();   // (safety net: ProfileRun restores on done and cancel)
+        try {
+            putBackOptions();   // (again, whatever happened since the restore)
+        } catch (Throwable t) {
+            if (t instanceof VirtualMachineError v) throw v;
+            StasisDelvers.LOG.warn("GPU profile {}: putting the options back failed", id, t);
+            errors.add("restore options: " + t);
+        }
         closeTimer();
         ProfileHooks.active = false;
         if (effectAtStart && !ProfileHooks.hookSeen)
@@ -605,7 +671,8 @@ public final class Profiler implements ProfileRun.Host {
                 errors, BugReport.redactor(mc));
             o.addProperty("current_path", currentPath);
             o.addProperty("effect_at_start", effectAtStart);
-            lines = ProfileJson.summary(run, "available".equals(timerState), currentPath);
+            if (timerLostAt != null) timerJson.addProperty("lost_at", timerLostAt);
+            lines = ProfileJson.summary(run, currentPath);
             gz = ProfileJson.gzip(o);
             file = save(gz);
         } catch (Throwable t) {
