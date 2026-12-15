@@ -32,10 +32,16 @@ import java.util.regex.Pattern;
  * Network-facing code that writes to the production disk, so it stays small and strict (plan "Upload security"):
  * the file name is made here only (UTC time + the player's UUID prefix), never from client text; the bytes are never
  * decompressed or parsed (only the gzip magic 1f 8b is checked); one assembly per player, MAX_IN_FLIGHT server-wide,
- * each dropped TIMEOUT_MS after its first chunk or when the player leaves; chunks in order with the same count and
- * total; RATE_INTERVAL_MS between a player's stored uploads and PER_DAY a day; the directory capped at DIR_MAX_FILES /
- * DIR_MAX_BYTES, oldest out first. Rate limits are memory-only: a restart forgets them.
- * Runs on the server thread (the payload handler and the tick); the methods are synchronized anyway.
+ * each dropped TIMEOUT_MS after its first chunk or when the player leaves (a restart keeps the first start's clock);
+ * chunks in order with the same count and total, every chunk but the last exactly CHUNK_MAX, kept as they come (memory
+ * grows with the bytes received, never with the declared total); START_INTERVAL_MS between a player's starts and
+ * STARTS_PER_HOUR an hour, refused starts included; RATE_INTERVAL_MS between a player's stored (or failed) uploads and
+ * PER_DAY a day; the directory capped at DIR_MAX_FILES / DIR_MAX_BYTES, oldest out first. Rate limits are memory-only:
+ * a restart forgets them.
+ * <p>
+ * Runs on the server thread (the payload handler and the tick); the methods are synchronized anyway. The write and the
+ * prune stay on it too: the ack carries the stored id, and the rate limits bound them to a few 2 MiB writes a player a
+ * day (a directory listing of at most DIR_MAX_FILES), so moving them to Util.ioPool() isn't worth the async ack.
  */
 public final class ProfileStore {
     public static final long TIMEOUT_MS = 60_000;
@@ -43,6 +49,10 @@ public final class ProfileStore {
     public static final long DAY_MS = 24 * 3600_000L;
     public static final int PER_DAY = 3;
     public static final int MAX_IN_FLIGHT = 4;
+    /** Starts (index-0 chunks, refused or not): at least this long apart per player, and at most STARTS_PER_HOUR. */
+    public static final long START_INTERVAL_MS = 5_000;
+    public static final int STARTS_PER_HOUR = 20;
+    static final long HOUR_MS = 3600_000L;
     public static final int DIR_MAX_FILES = 500;
     public static final long DIR_MAX_BYTES = 200L * 1024 * 1024;
     /** Stale tmp files (a crash between write and move) are deleted after this. */
@@ -71,11 +81,16 @@ public final class ProfileStore {
         }
     }
 
-    /** An upload being assembled; started: the time of its first chunk (the timeout runs from there). */
+    /**
+     * An upload being assembled; started: the time of its first chunk (the timeout runs from there). The chunks are kept
+     * as they came and joined on the last one, so a client declaring a big total and sending one small chunk costs that
+     * chunk, not total bytes.
+     */
     private static final class Assembly {
         final int uploadId;
         final int count;
-        final byte[] buf;
+        final int total;
+        final List<byte[]> chunks = new ArrayList<>();
         final long started;
         int next;
         int len;
@@ -83,8 +98,18 @@ public final class ProfileStore {
         Assembly(int uploadId, int count, int total, long started) {
             this.uploadId = uploadId;
             this.count = count;
-            this.buf = new byte[total];
+            this.total = total;
             this.started = started;
+        }
+
+        byte[] join() {
+            byte[] all = new byte[total];
+            int at = 0;
+            for (byte[] c : chunks) {
+                System.arraycopy(c, 0, all, at, c.length);
+                at += c.length;
+            }
+            return all;
         }
     }
 
@@ -96,6 +121,8 @@ public final class ProfileStore {
     private final LongSupplier clock;
     private final Map<UUID, Assembly> inFlight = new HashMap<>();
     private final Map<UUID, Deque<Long>> stored = new HashMap<>();
+    /** Each player's recent starts (at most STARTS_PER_HOUR kept; kept over a logout, so a relog doesn't reset them). */
+    private final Map<UUID, Deque<Long>> starts = new HashMap<>();
 
     public ProfileStore(Path dir, LongSupplier clock) {
         this.dir = dir;
@@ -114,16 +141,22 @@ public final class ProfileStore {
         long now = clock.getAsLong();
         byte[] data = c.data();
         if (c.index() == 0) {
-            inFlight.remove(player);   // (a new upload replaces the player's unfinished one)
+            // a new upload replaces the player's unfinished one, but keeps its clock: restarting can't hold a slot
+            // past TIMEOUT_MS
+            Assembly old = inFlight.remove(player);
+            long started = old != null && now - old.started <= TIMEOUT_MS ? old.started : now;
+            // first, so every start counts, refused ones too (a client can't make us check sizes or magic in a loop)
+            if (startLimited(player, now)) return Reply.of(RATE_LIMITED);
+            int max = StasisNet.ProfileChunk.CHUNK_MAX;
+            // count must be what the client's split makes of total (every chunk but the last exactly CHUNK_MAX)
             if (c.count() < 1 || c.count() > StasisNet.ProfileChunk.COUNT_MAX || c.total() < 2 || c.total() > StasisNet.ProfileChunk.TOTAL_MAX
-                || c.total() > (long) c.count() * StasisNet.ProfileChunk.CHUNK_MAX || c.total() < c.count()
-                || data.length > StasisNet.ProfileChunk.CHUNK_MAX || data.length > c.total())
+                || c.count() != (c.total() + max - 1) / max)
                 return Reply.of(BAD_SIZE);
             if (data.length < 2 || (data[0] & 0xff) != 0x1f || (data[1] & 0xff) != 0x8b) return Reply.of(NOT_GZIP);
             if (rateLimited(player, now)) return Reply.of(RATE_LIMITED);
             expireOld(now);
             if (inFlight.size() >= MAX_IN_FLIGHT) return Reply.of(BUSY);
-            Assembly a = new Assembly(c.uploadId(), c.count(), c.total(), now);
+            Assembly a = new Assembly(c.uploadId(), c.count(), c.total(), started);
             inFlight.put(player, a);
             return add(player, name, a, data, now);
         }
@@ -133,7 +166,7 @@ public final class ProfileStore {
             inFlight.remove(player);
             return Reply.of(TIMED_OUT);
         }
-        if (c.index() != a.next || c.count() != a.count || c.total() != a.buf.length) {
+        if (c.index() != a.next || c.count() != a.count || c.total() != a.total) {
             inFlight.remove(player);
             return Reply.of(BAD_ORDER);
         }
@@ -142,27 +175,28 @@ public final class ProfileStore {
 
     private Reply add(UUID player, String name, Assembly a, byte[] data, long now) {
         boolean last = a.next == a.count - 1;
-        // the running length never passes total, and is exactly total on the last chunk; an empty chunk is refused
-        // (count would no longer bound the work a client can make us do)
-        if (data.length == 0 || a.len + data.length > a.buf.length || (last && a.len + data.length != a.buf.length)
-            || (!last && a.len + data.length == a.buf.length)) {
+        // every chunk but the last is exactly CHUNK_MAX (as split makes them), and the last brings the length to total
+        // exactly: so the bytes held only ever grow by full chunks the client really sent
+        if (last ? a.len + data.length != a.total : data.length != StasisNet.ProfileChunk.CHUNK_MAX) {
             inFlight.remove(player);
             return Reply.of(BAD_SIZE);
         }
-        System.arraycopy(data, 0, a.buf, a.len, data.length);
+        a.chunks.add(data);
         a.len += data.length;
         a.next++;
         if (!last) return null;
         inFlight.remove(player);
+        // counted before the write: a failing write (a full disk) is no cheaper for us than a stored one
+        stored.computeIfAbsent(player, k -> new ArrayDeque<>()).addLast(now);
+        byte[] all = a.join();
         String id;
         try {
-            id = write(player, a.buf, now);
+            id = write(player, all, now);
         } catch (IOException | RuntimeException e) {
             StasisDelvers.LOG.warn("GPU profile from {} could not be stored", name, e);
             return Reply.of(WRITE_FAILED);
         }
-        stored.computeIfAbsent(player, k -> new ArrayDeque<>()).addLast(now);
-        StasisDelvers.LOG.info("GPU profile {} from {} ({} bytes)", id, name, a.buf.length);
+        StasisDelvers.LOG.info("GPU profile {} from {} ({} bytes)", id, name, all.length);
         return new Reply(OK, id);
     }
 
@@ -175,6 +209,16 @@ public final class ProfileStore {
             return false;
         }
         return d.size() >= PER_DAY || now - d.peekLast() < RATE_INTERVAL_MS;
+    }
+
+    /** Too soon after the player's last start, or STARTS_PER_HOUR in the last hour; else records this start. */
+    private boolean startLimited(UUID player, long now) {
+        Deque<Long> d = starts.computeIfAbsent(player, k -> new ArrayDeque<>());
+        while (!d.isEmpty() && now - d.peekFirst() >= HOUR_MS) d.removeFirst();
+        // (a refused start isn't recorded: the deque stays at most STARTS_PER_HOUR long however a client spams)
+        if (d.size() >= STARTS_PER_HOUR || (!d.isEmpty() && now - d.peekLast() < START_INTERVAL_MS)) return true;
+        d.addLast(now);
+        return false;
     }
 
     private void expireOld(long now) {
@@ -194,6 +238,10 @@ public final class ProfileStore {
         }
         stored.values().removeIf(d -> {
             while (!d.isEmpty() && now - d.peekFirst() >= DAY_MS) d.removeFirst();
+            return d.isEmpty();
+        });
+        starts.values().removeIf(d -> {
+            while (!d.isEmpty() && now - d.peekFirst() >= HOUR_MS) d.removeFirst();
             return d.isEmpty();
         });
         return out;

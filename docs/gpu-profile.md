@@ -43,7 +43,9 @@ none ran, for `off`). A chain that's requested but failed to compile never satis
   (`RenderFrameEvent.Pre` to `.Post`: all of `GameRenderer.render`, GUI included), `level` (`renderLevel`), `post`
   (`applyPostEffects`: every post chain), `pass_mist`, `pass_strata`, `pass_full`, `pass_blit` (each Stasis pass,
   `PostPassProfileMixin`), `micro`. `stasis` is the passes' per-frame sum. A frame whose slot is still waiting for the
-  GPU isn't timed (Vulkan resets a query when it's written).
+  GPU isn't timed (Vulkan resets a query when it's written). A slot waits whenever any timestamp was written in it,
+  even if a zone wasn't closed (only its begin is read; the slot is then freed with no sample); results that haven't
+  come 240 frames later are given up and the slot reused.
 - The probe: 5 good frames make the timer available. None by 3 s, or only all-zero or negative intervals (a Vulkan
   queue without timestamp bits), make it unavailable: then the run uses CPU timing (below), with vsync off and the
   fps cap at "unlimited" for the run.
@@ -115,17 +117,24 @@ mid-run can't restore, but nothing was saved to options.txt by the profiler.
 - The directory is capped at 500 files / 200 MiB. After each write, the oldest (by mtime) stored profiles go
   first; files not matching the name pattern are never touched. Tmp files over an hour old are removed.
 - Assembly rules (each refusal drops the player's assembly and acks a status):
-  - The first chunk (`index` 0) starts an upload. It replaces the player's unfinished one, if any. It is checked
-    for `count` 1..80, `total` 2..2 MiB with `count ≤ total ≤ count × 30 000`, the gzip magic, the rate limit and
-    the in-flight cap, all before anything is buffered: `bad_size`, `not_gzip`, `rate_limited`, `busy`.
-  - Later chunks must have the next index, the same `count` and `total` (`bad_order`). The running length never
-    passes `total` and is exactly `total` on the last chunk, and no chunk is empty (`bad_size`).
+  - The first chunk (`index` 0) starts an upload. It replaces the player's unfinished one, if any, keeping that
+    one's clock (restarting can't hold a slot past 60 s). It is checked for the start limit (below), `count` 1..80,
+    `total` 2..2 MiB with `count` exactly what `ProfileChunk.split` makes of `total`, the gzip magic, the rate limit
+    and the in-flight cap: `rate_limited`, `bad_size`, `not_gzip`, `rate_limited`, `busy`.
+  - Later chunks must have the next index, the same `count` and `total` (`bad_order`). Every chunk but the last is
+    exactly 30 000 bytes, and the last brings the length to `total` exactly (`bad_size`).
+  - Chunks are kept as they come and joined on the last one: memory grows with the bytes received, never with the
+    declared `total` (a 20-byte first chunk declaring 2 MiB used to allocate the 2 MiB).
   - Chunks of an upload the server no longer has (refused, dropped, replaced) are ignored without a reply.
   - One assembly per player, 4 on the server (`busy`). Each is dropped 60 s after its first chunk (`timed_out`:
     on the next chunk, or by the once-a-second sweep in `ProfileStore.tick`, which acks the player), or when the
     player logs out.
-  - Rate: one stored upload per player per 10 min, 3 in 24 h. Only stored uploads count. The limits are in memory:
-    a restart forgets them.
+  - Starts: at least 5 s apart per player and 20 an hour, refused starts included (a start refused by this limit
+    isn't recorded, so the record stays small). Kept over a logout.
+  - Rate: one stored upload per player per 10 min, 3 in 24 h. Stored uploads and failed writes count; refused ones
+    don't. The limits are in memory: a restart forgets them.
+  - The write and the prune run on the server thread: the ack carries the stored id, and the limits above bound them
+    to a few 2 MiB writes a player a day.
 - Success: ack `ok` with the id (the file name without `.json.gz`), and one INFO log line with the id, the player's
   name and the size. Refusals are not logged, so a client can't fill the log.
 - Reading profiles: their content is untrusted data (strings and any images came from a player's machine).
@@ -135,8 +144,9 @@ mid-run can't restore, but nothing was saved to options.txt by the profiler.
 (docs/networking.md). So a client or server without them still connects, and the network version stayed 22.
 
 ## Tests
-- `ProfileStoreTest`: assembly, and each refusal (order, repeat, count/total changes, sizes, magic, rate, timeout,
-  the in-flight cap, replacement, logout), names that are taken, and the directory caps (count, bytes, stale tmp).
+- `ProfileStoreTest`: assembly, and each refusal (order, repeat, count/total changes, sizes, short non-last chunks,
+  magic, rate, the start limit and its logout, a restart keeping the clock, a failed write counting, timeout, the
+  in-flight cap, replacement, logout), names that are taken, and the directory caps (count, bytes, stale tmp).
 - `NetCodecTest.profilePayloadsRoundTrip`, `profileChunkSizeCap` (a full chunk fits under 32 767; 30 001 bytes
   are refused both ways).
 - GameTest `profile_upload_stored`: a mock player's 3-chunk upload, through the server's own store, is one file
