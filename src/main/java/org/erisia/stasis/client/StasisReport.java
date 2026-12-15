@@ -388,7 +388,7 @@ public final class StasisReport {
             o.addProperty("status", "no data yet");
             return o;
         }
-        o.addProperty("data_path", StasisPost.dataPath().name().toLowerCase(java.util.Locale.ROOT));   // (which chain draws: UBO or texture)
+        o.addProperty("data_path", StasisPost.activePath());   // (the chain drawing, not the one requested: they differ for a tick after a switch)
         int n = StasisPost.SLOTS;
         java.nio.ByteBuffer raw = java.nio.ByteBuffer.allocate(n * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         for (int i = 0; i < n; i++) raw.putInt(Float.floatToRawIntBits(d[i]));

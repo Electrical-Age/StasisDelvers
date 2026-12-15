@@ -39,6 +39,9 @@ There are three layers. All of them run through Gradle; the wrapper script below
 - `client/report/RedactorTest.java`, `PackagerTest.java` (no chat in `log.txt` unless allowed): see bug-reports.md.
 - `client/DataSlotsTest.java`: the static deeps' inhale and the possessed eyes don't share data-texture slots, and
   `stasis.fsh` reads them where `StasisPost` writes them (client-rendering.md).
+- `client/PostTexChainTest.java`: the generated `stasis_tex.json` is `stasis.json` with the `_tex` shaders, the `Data`
+  input and no `StasisData` block (both parse with `PostChainConfig.CODEC`); the six generated `.fsh` carry their
+  defines; a slot's texel round-trips through the shader's unpack (client-rendering.md, "Two data paths").
 
 ## 2. towergen (`towergen/src/test/java/org/erisia/stasis/towergen/`)
 - `GoldenTest` (+ `Goldens`): stage-by-stage comparison with the Python goldens

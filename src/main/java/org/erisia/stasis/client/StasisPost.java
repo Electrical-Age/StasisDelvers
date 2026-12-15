@@ -90,6 +90,14 @@ public final class StasisPost {
         return false;
     }
 
+    /** The chain drawing now, for reports: "ubo", "texture" or "off" (dataPath() is the one requested). */
+    static String activePath() {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return "off";
+        var effects = p.getActivePostEffects();
+        return effects.contains(EFFECT_TEX) ? "texture" : effects.contains(EFFECT) ? "ubo" : "off";
+    }
+
     /** The slot's float as setPixelABGR's int: its raw bits, so r (the low byte) is the shader's b.r (stasis.fsh data()). */
     static int packTexel(float v) {
         return Float.floatToRawIntBits(v);
