@@ -102,7 +102,7 @@ public final class ProfileUpload {
         return switch (status) {
             case ProfileStore.OK -> "uploaded as " + id;
             case ProfileStore.RATE_LIMITED -> "rate limited (the server takes one profile per player per 10 minutes, " + ProfileStore.PER_DAY
-                + " a day, and a new upload at most every " + ProfileStore.START_INTERVAL_MS / 1000 + " s); " + SAVED;
+                + " a day, and a new upload at most every " + ProfileStore.START_INTERVAL_MS / 1000 + " s and " + ProfileStore.STARTS_PER_HOUR + " an hour); " + SAVED;
             case ProfileStore.BUSY -> "the server is busy with other uploads, try again in a minute; " + SAVED;
             case ProfileStore.TIMED_OUT -> "the server dropped the upload (too slow); " + SAVED;
             case ProfileStore.WRITE_FAILED -> "the server could not store it; " + SAVED;

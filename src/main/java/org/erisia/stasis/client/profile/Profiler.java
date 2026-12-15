@@ -530,16 +530,18 @@ public final class Profiler implements ProfileRun.Host {
         framesSinceApply = 0;
         StasisPost.profileOff = false;
         StasisPost.profileMask = 0;
-        StasisPost.overridePath(path(currentPath));
+        // (a texture path from the config may never have been probed, if the effect was off when the run began)
+        StasisPost.overridePath(path(currentPath) == StasisPost.DataPath.TEXTURE && ChainProbe.problem(StasisPost.EFFECT_TEX) != null
+            ? StasisPost.DataPath.UBO : path(currentPath));
         String noEffect = "the Stasis effect isn't drawn in this dimension";
         switch (s.kind()) {
             case PROBE -> {
             }
             case LIVE -> {
                 if (!effectAtStart && !currentPath.equals(s.arg())) return noEffect;
-                // the other path's chain has never loaded here: one that doesn't compile would go through
+                // the texture chain may never have loaded here: one that doesn't compile would go through
                 // ShaderManager.getPostChain's resource-pack recovery, so it's probed first and the phase fails instead
-                if (!currentPath.equals(s.arg())) {
+                if (path(s.arg()) == StasisPost.DataPath.TEXTURE) {
                     String why = ChainProbe.problem(path(s.arg()).effect());
                     if (why != null) throw new IllegalStateException("the " + s.arg() + " chain doesn't compile on this GPU: " + why);
                 }
