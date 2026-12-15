@@ -190,7 +190,7 @@ public final class Profiler implements ProfileRun.Host {
             + "the screen will flicker between looks. Collected: your GPU and driver, OS, CPU, memory, video settings, window size, "
             + "language, resource and shader pack names, mods and versions, Stasis' client settings, the dimension you're in, "
             + "whether time stops there and how many fields, rifts and the like the effect draws, and the timings "
-            + "(not your name or position). It's saved in stasisprofiles/ and uploaded to the server. ")
+            + "(no position or world contents). It's saved in stasisprofiles/ and uploaded to the server. ")
             .append(start), false);
         return 1;
     }

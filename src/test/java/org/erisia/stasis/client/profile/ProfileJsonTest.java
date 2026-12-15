@@ -128,12 +128,12 @@ class ProfileJsonTest {
         assertTrue(c.get(1).contains("(frame time)"), c.get(1));
     }
 
-    /** The timer lost after the first phases: GPU numbers from the phases that have them, the A/B in frame time only. */
+    /** The timer lost after the first phases: GPU numbers from the phases that have them, never mixed with frame time. */
     @Test
     void summaryWhenTheTimerIsLostMidRun() {
         List<String> l = ProfileJson.summary(finishedRun(n -> n.equals("live") || n.equals("off")), "ubo");
         assertTrue(l.get(0).startsWith("Stasis post effect: 2.00 ms GPU a frame here"), l.get(0));
-        assertEquals("Data paths: uniform block 12.00 ms, texture 12.00 ms (frame time); ubo again 12.00 ms.", l.get(1));
+        assertEquals("Data paths: uniform block 2.00 ms, texture n/a (timer lost); ubo again n/a (timer lost).", l.get(1));
     }
 
     @Test

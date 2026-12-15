@@ -63,7 +63,8 @@ none ran, for `off`). A chain that's requested but failed to compile never satis
 - The timer can fail mid-run (a timestamp write throws in a render hook): `timer.state: lost`, `timer.lost_at`
   names the phase; the phases before keep their GPU times, the later ones are timed on the CPU (vsync off, no cap,
   as the fallback, unless the run has already restored). The chat summary takes GPU times from each phase that has
-  them, and compares the data paths in GPU time only when every phase in the comparison has it (else frame time).
+  them; in the data-path line a phase without them is "n/a (timer lost)" (its frame time ran under other limits), and
+  frame time is used only when no phase there has GPU times.
 - Stats per zone: `n`, `median_ms`, `p95_ms`, `p99_ms` (nearest rank), `mean_ms`, `min_ms`, `max_ms`.
 
 ### Microbenchmarks (`Micro`, `shaders/post/stasis_micro.fsh`)

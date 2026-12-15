@@ -135,6 +135,14 @@ public final class ProfileJson {
         return null;
     }
 
+    /** A phase's cost for the A/B line: "n/a" when not measured, "n/a (timer lost)" when the line is GPU and it has none. */
+    static String value(ProfileRun.Phase p, boolean gpu) {
+        if (p == null) return "n/a";
+        if (gpu && !hasGpu(p)) return "n/a (timer lost)";
+        double c = cost(p, gpu);
+        return Double.isNaN(c) ? "n/a" : fmt(c);
+    }
+
     /** Whether the phase has GPU times (the timer worked while it was measured: it may be lost mid-run). */
     static boolean hasGpu(ProfileRun.Phase p) {
         Stats f = p == null ? null : p.gpu.get("frame");
@@ -181,12 +189,13 @@ public final class ProfileJson {
         ProfileRun.Phase again = null;
         for (ProfileRun.Phase p : run.phases())
             if (p.spec.kind() == ProfileRun.Kind.LIVE && currentPath.equals(p.spec.arg()) && p.measured() && p != live) again = p;
-        boolean gpu = (pa != null || pt != null) && (pa == null || hasGpu(pa)) && (pt == null || hasGpu(pt)) && (again == null || hasGpu(again));
+        // GPU times wherever any phase here has them (a phase without, once the timer was lost, is n/a: its frame time
+        // ran without vsync or the cap, so it can't stand next to the others); frame time only when none has them
+        boolean gpu = hasGpu(pa) || hasGpu(pt) || hasGpu(again);
         double a = cost(pa, gpu), t = cost(pt, gpu);
         if (!Double.isNaN(a) || !Double.isNaN(t)) {
-            String s = "Data paths: uniform block " + (Double.isNaN(a) ? "n/a" : fmt(a)) + ", texture " + (Double.isNaN(t) ? "n/a" : fmt(t))
-                + (gpu ? "" : " (frame time)");
-            if (again != null) s += "; " + currentPath + " again " + fmt(cost(again, gpu));
+            String s = "Data paths: uniform block " + value(pa, gpu) + ", texture " + value(pt, gpu) + (gpu ? "" : " (frame time)");
+            if (again != null) s += "; " + currentPath + " again " + value(again, gpu);
             out.add(s + ".");
         } else out.add("Data paths: not compared.");
         return out;
