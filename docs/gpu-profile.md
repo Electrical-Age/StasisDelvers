@@ -6,7 +6,7 @@ result to the server, after the post effect's move to a uniform block seemed to 
 
 ## The profiler (client: `client/profile`)
 ### The command
-- `/stasisprofile` (full run, about 60 s) or `/stasisprofile view` (about 20 s): a chat message says what runs, what is
+- `/stasisprofile` (full run, about 70 s) or `/stasisprofile view` (about 20 s): a chat message says what runs, what is
   collected and that it's uploaded, with a clickable `[Start]` (`/stasisprofile start`, `/stasisprofile view start`).
 - The run begins on the first frame with no screen open (close the chat after clicking; 30 s to do so). The action
   bar names each phase. Stand still: movement or turning by more than 0.1 block / 2 degrees during a measurement sets
@@ -25,7 +25,7 @@ none ran, for `off`). A chain that's requested but failed to compile never satis
 | `probe` | whether GPU timestamps work (below); no measurement | yes | yes |
 | `live` | the view as it is, on the configured data path | 5 s | 5 s |
 | `off` | the Stasis effect removed (`StasisPost.profileOff`): its marginal cost | 3 s | 3 s |
-| `mask_rifts`, `mask_fields`, `mask_lightning`, `mask_deeps` | one feature class hidden (`StasisPost.profileMask`) | 3 s each | - |
+| `mask_rifts`, `mask_fields`, `mask_lightning`, `mask_deeps`, `mask_shields`, `mask_rift_vol` | one feature class hidden (`StasisPost.profileMask`) | 3 s each | - |
 | `live_<other path>` | the other data path (`StasisPost.overridePath`) | 5 s | 5 s |
 | `live_<path>_again` | the configured path again (drift between the two `live` runs bounds the A/B) | 5 s | - |
 | `micro_ubo_dynamic`, `micro_ubo_constant`, `micro_texture_fetch`, `micro_alu` | microbenchmarks (below) | 1 s each | - |
@@ -33,7 +33,11 @@ none ran, for `off`). A chain that's requested but failed to compile never satis
 - Masks (`StasisPost.applyMask`, at the end of `frame()`, before the upload): rifts zero the static deep count
   [218], the lance beam [250] and the strain [1596]; fields the field count [24] (shells and shields); lightning the
   bolt points [256] and groups [4799]; deeps the drifting deep counts [31] and [1900], the storm [1312] and the
-  strata mask flag [187]. `ProfileMaskTest` checks the shader tests these slots.
+  strata mask flag [187]. Two finer ones (GPU plan step 0, Neon's review: `mask_fields` also hides the time-runs loop,
+  `mask_rifts` the rifts' surface shape and eye) set skip flags instead: shields [130] (the shield loop with its eddy
+  mist; the fields' colour stays) and rift volume [131] (the static deeps' volume march; their surface black, fringe
+  and eye stay). The first four keep their names and order, so old and new profiles compare. `ProfileMaskTest` checks
+  the shader tests these slots.
 - In a dimension where the effect isn't drawn, `live` still measures the frame; the others are skipped.
 - `live_<other path>` first asks `ChainProbe` whether that chain compiles here (docs/client-rendering.md): loading
   one that doesn't would trigger resource-pack recovery. If not, the phase fails with "setup: the <path> chain doesn't
@@ -77,7 +81,15 @@ a GPU timer.
 
 ### The file
 - `{schema: 1, id, created, mode, system, timer, phases: [...], micro: [...], errors: [...], current_path,
-  effect_at_start}`. `system`: renderpearl's `DeviceInfo` (every field: limits, features, hints, extensions, type),
+  effect_at_start, scene}`. (`scene` was added later without a schema bump: it only adds a key, and the server never
+  parses the file.)
+- `scene` (`StasisPost.scene`, from the last frame drawn without a mask as the run began; numbers only): `fields` (live
+  ones), `fields_column`, `fields_stretched` (any slot with a stretch), `fields_failing` (failing, not collapsing),
+  `fields_collapsing`, `fields_eddy_mist` (the shield loop's eddy march: collapsing, failing past 0.25, remnants),
+  `lulls`, `remnants`, `field_slots_on_screen` and `field_slots_full_screen` (by their screen boxes,
+  docs/client-rendering.md), `camera_in_field`, `static_deeps`, `static_deep_nearest_m` and `static_deep_nearest_radius`
+  (to the centre; the radius times the lance strength), `drifting_deeps`, `far_deeps`, `storm`, `bolt_points`,
+  `bolt_groups`, `bolts_active`. `system`: renderpearl's `DeviceInfo` (every field: limits, features, hints, extensions, type),
   GL's uniform block limits and GLSL version (OpenGL only), the window, `ClientCollector.client` (with the language
   and resource pack names), the video options (`SystemInfo.videoOptions`: an allow-list, so sound, chat and controls
   stay out), Distant Horizons (present, distance, drawing) and Iris (present, shaderpack), OS,

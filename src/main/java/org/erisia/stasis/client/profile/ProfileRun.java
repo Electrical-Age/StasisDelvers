@@ -26,7 +26,7 @@ public final class ProfileRun {
         LIVE,
         /** The Stasis post effect off. */
         OFF,
-        /** A feature class masked (arg: rifts, fields, lightning, deeps). */
+        /** A feature class masked (arg: rifts, fields, lightning, deeps, shields, rift_vol). */
         MASK,
         /** A microbenchmark shader (arg: its name). */
         MICRO

@@ -42,12 +42,17 @@ There are three layers. All of them run through Gradle; the wrapper script below
 - `client/PostTexChainTest.java`: the generated `stasis_tex.json` is `stasis.json` with the `_tex` shaders, the `Data`
   input and no `StasisData` block (both parse with `PostChainConfig.CODEC`); the six generated `.fsh` carry their
   defines; a slot's texel round-trips through the shader's unpack (client-rendering.md, "Two data paths").
+- `client/FieldBoundsTest.java`: each field's screen box (`FieldBounds`) holds every pixel whose ray, cast as
+  `stasis.fsh` casts it, meets the field (its fieldSpan ported): random views and fields, and the eye inside, the near
+  plane crossed, stretched fields, columns looking up and down; its slots are free and the shader reads them.
+  `client/ShieldMathTest.java`: `FACE_N` against `ICO`/`FACES`, hexCell by cosine against by acos, the round
+  fieldSpan against the general one (client-rendering.md, "Field screen bounds").
 - GPU profiler (gpu-profile.md): `client/profile/StatsTest` (nearest-rank percentiles, ms rounding),
   `GpuTimerTest` (the timestamp ring against a fake pool: late results, no rewrite of a pending slot, no read of an
   unwritten index, zero and negative timestamps), `ProfileRunTest` (phase order, waiting and settling, failures and
   skips, restore exactly once on done, cancel at any frame or a throwing restore), `ProfileJsonTest` (the file's
   shape, redaction, gzip, the chat summary, Stasis pass names), `client/ProfileMaskTest` (each mask zeroes only its
-  slots, and `stasis.fsh` tests them). The GPU side (timestamps, the mixins, the micro shaders) runs only in a client.
+  slots or sets only its skip flag, and `stasis.fsh` tests them), `client/ProfileSceneTest` (the file's scene counts). The GPU side (timestamps, the mixins, the micro shaders) runs only in a client.
 
 ## 2. towergen (`towergen/src/test/java/org/erisia/stasis/towergen/`)
 - `GoldenTest` (+ `Goldens`): stage-by-stage comparison with the Python goldens

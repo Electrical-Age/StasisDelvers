@@ -134,10 +134,30 @@ The slots reach the shader one of two ways, each its own post chain with the sam
     and turns gold). Slots 32-129: riftstone rooms (`ROOM_BASE`: count, then 6 a room, up to 16): an accelerator's box with its walls (in
     colour), a stopped chronal damper's box with its walls and max x half a block short (the marker: grey whatever
     runs round it; through riftstone glass the glass is the surface seen). In a level that doesn't stop, a damper turns the chain on (`returnsOnly`).
-    Slots 130-161 and 1722-1807 (the old 13-field blocks, after Distant Horizons' 1700-1721) are free.
+    Slots 132-161 and 1722-1807 (the old 13-field blocks, after Distant Horizons' 1700-1721) are free.
+  - 130, 131: the GPU profiler's skip flags (`StasisPost.SKIP_SHIELDS`, `SKIP_RIFT_VOL`; 0 draws): the shield loop, the
+    static deeps' volume march (docs/gpu-profile.md).
+  - 4960 + 4i (`FieldBounds.BASE`, up to 5087, after the bolt groups' 4800-4959): field i's box on screen (below).
 - Fields get slots nearest the camera first (`StasisPost.gap`: blocks to the shell), live before frozen remnants;
   fields whose centre chunk the client hasn't loaded are left out (Baughn: their shields drew through terrain that
   wasn't there). Rift querns made 13 too few (2026-10-21).
+- Field screen bounds (`FieldBounds`, GPU plan step 0, Baughn's yes 1583614306237284444; Neon's review): each frame,
+  after the field slots are written, `frame` works out each field's NDC box from those slots (eased radius and stretch,
+  remnants, lulls) and the same matrix and eye as the shader's rays. Both field loops in `stasis.fsh` (time runs, and
+  the shields with their eddy mist) skip a pixel outside its field's box (`offField`) before the field's other reads;
+  `insideOther`, `inRunningField` and the mist and strata passes don't use it (they test points, not pixels).
+  - Round and stretched fields, and remnants: the cone of view directions meeting the bounding sphere (radius x the
+    largest stretch), cut by four planes through the eye against the screen; where all eight corners of the stretched
+    box are in front of the eye, also the box of their projections (the overlap of the two).
+  - Columns and lulls (infinite in y): the wedge between the two vertical planes through the eye that touch the
+    footprint's bounding circle, cut against the screen. Under pitch or roll that is not a band of x, so it is clipped,
+    not assumed.
+  - The eye within the bounding sphere or footprint: the whole screen (`FULL`; sky pixels take the eye's place in the
+    time-runs loop). A field wholly off screen: `NONE` (3, 3, 4, 4). A box whose max isn't above its min (all zero,
+    never written) culls nothing.
+  - Slack: radius x 1.002 + 0.05 blocks, and 0.004 NDC each side. `FieldBoundsTest` casts rays through a grid of pixels
+    as the shader does (fieldSpan ported) over 400 random views, fields, stretches and columns, plus the named cases;
+    it passes with no slack at all and fails at 0.97 x the radius. Bug reports show each field's `screen_box`.
 - Overlapping fields draw only the union's surface: a shell fragment inside another live, uncollapsing field is
   skipped (`insideOther` in `stasis.fsh`).
 - `FIELD_BASE`/`FIELD_STRIDE`/`MAX_FIELDS` are duplicated in `stasis.fsh` (`const int`). Change both sides together.
@@ -195,6 +215,30 @@ The slots reach the shader one of two ways, each its own post chain with the sam
 ## Tests
 - `frozen_texture_math` (the `FrozenTextures` pure parts), `tower_shield_shows_drain`, `stretched_field_shape`.
   The rest is checked by eye: AdventurAgent and λ-Nero playtests and screenshots.
+- `FieldBoundsTest` (the screen boxes against the shader's rays), `ShieldMathTest` (`FACE_N` against `ICO`/`FACES`;
+  hexCell by cosine against by acos; the round fast path of fieldSpan against the general one), `DataSlotsTest`,
+  `ProfileMaskTest`, `PostTexChainTest`.
+- LabAssistant's `tools/postbench` renders the full pass headless; for step 0 the old and new shaders gave the same
+  pixels (RGBA8, llvmpipe) on field scenes (camera inside a field, stretched, columns looking up and down, failing,
+  collapsing, a remnant, a lull, one beside the eye), with the boxes from `FieldBounds` and with none.
+
+### Lab check for the field bounds and shield math (step 0)
+Nothing should look different from before. Look for a shield or a field's colour cut off along a straight screen line
+(a box too small), or hexes that changed:
+- Shields near and far (a quern a few blocks off, a tower field at 100+ blocks), and from inside a field looking out at
+  its shell and at another field's.
+- A stretched tower field (booms), from its long side and its short side, and from inside its stretched part.
+- Column fields and lulls: looking straight up and straight down beside one, from outside its footprint and inside it,
+  and with the view tilted (hurt tilt, nausea).
+- A field at the screen's edge, turning slowly so it slides off; a big field beside you, partly behind the camera.
+- Failing and collapsing fields' eddy mist and dropping hexes; a frozen remnant; an acceleration field's gold shield.
+- The colour inside a field seen from outside (its land in colour, the grey round it), with the camera at its edge.
+- F7 bug report: `post_data.fields[].screen_box` per field; (-2, -2, 2, 2) is the whole screen, (3, 3, 4, 4) off it.
+- The new profile phases: stand where fields and a rift are in view, type `/stasisprofile`, click `[Start]`, close the
+  chat and stand still (about 70 s). The file (`<game>/stasisprofiles/`, and the server's `stasis-profiles/`) has
+  `mask_shields` and `mask_rift_vol` after `mask_deeps`, and a top-level `scene`. While `mask_shields` runs the
+  shields vanish but the colour inside fields stays; while `mask_rift_vol` runs a rift's floating black body and violet
+  border vanish but its surface black and its eye stay.
 
 ## Gotchas
 - Sodium-like renderers bypass `SectionCompiler` and `FluidRenderer`, so frozen textures and water lines are lost.

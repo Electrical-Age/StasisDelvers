@@ -76,8 +76,14 @@ public final class StasisPost {
      */
     public static volatile boolean profileOff;
 
-    /** profileMask bits: each zeroes the counts the shader loops over for one feature class (applyMask). */
-    public static final int MASK_RIFTS = 1, MASK_FIELDS = 2, MASK_LIGHTNING = 4, MASK_DEEPS = 8;
+    /**
+     * profileMask bits: each zeroes the counts the shader loops over for one feature class, or sets a skip flag the shader
+     * tests (applyMask). MASK_SHIELDS and MASK_RIFT_VOL split two classes further (GPU plan step 0, Neon's review): the
+     * fields' mask also hides the time-runs loop, and the rifts' the surface shape and the eye.
+     */
+    public static final int MASK_RIFTS = 1, MASK_FIELDS = 2, MASK_LIGHTNING = 4, MASK_DEEPS = 8, MASK_SHIELDS = 16, MASK_RIFT_VOL = 32;
+    /** The skip flags (stasis.fsh; 0 draws, so an unwritten slot changes nothing): the shield loop, the rift volume march. */
+    static final int SKIP_SHIELDS = 130, SKIP_RIFT_VOL = 131;
     /**
      * The GPU profiler's attribution phases: the feature classes hidden this frame (MASK_* bits; 0 normally). Applied
      * at the end of frame(), so the shader skips their loops; the profiler compares each masked run with the full one.
@@ -89,7 +95,8 @@ public final class StasisPost {
      * rifts: the static deep count [218], the lance beam [250] and the strain [1596]; fields (their shells and shields):
      * the field count [24]; lightning: the bolt point count [256] and its segment groups [4799]; deeps (mist and
      * weather): the drifting deep counts [31] and [1900] (DH's far ones), storm intensity [1312] and the strata
-     * mask's valid flag [187].
+     * mask's valid flag [187]; shields: the skip flag [130] (the shield loop with its eddy mist, not the time-runs loop);
+     * rift volume: the skip flag [131] (the static deeps' volume march only, not their surface shape or eye).
      */
     static void applyMask(float[] d, int mask) {
         if ((mask & MASK_RIFTS) != 0) {
@@ -108,6 +115,8 @@ public final class StasisPost {
             d[1312] = 0;
             d[187] = 0;
         }
+        if ((mask & MASK_SHIELDS) != 0) d[SKIP_SHIELDS] = 1;
+        if ((mask & MASK_RIFT_VOL) != 0) d[SKIP_RIFT_VOL] = 1;
     }
 
     /**
@@ -169,6 +178,84 @@ public final class StasisPost {
         m.put("strata_mask", d[187] > 0.5f ? 1 : 0);
         m.put("dh", d[1700] > 0.5f ? 1 : 0);
         m.put("stops_here", d[22] > 0.5f ? 1 : 0);
+        return m;
+    }
+
+    /** The last frame's slots drawn without a profiler mask (scene()); null before the first. */
+    static volatile float[] lastScene;
+
+    /**
+     * What the view held when the last unmasked frame was drawn, for the GPU profile's scene section (docs/gpu-profile.md):
+     * counts by kind from the slots the shader loops over, so a profile says what was on screen. Numbers only (no names).
+     */
+    public static java.util.Map<String, Object> scene() {
+        return scene(lastScene);
+    }
+
+    static java.util.Map<String, Object> scene(float[] d) {
+        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+        if (d == null) return m;
+        int n = Math.max(0, Math.min(MAX_FIELDS, (int) d[24]));
+        int fields = 0, columns = 0, lulls = 0, remnants = 0, failing = 0, collapsing = 0, eddies = 0, stretched = 0;
+        int onScreen = 0, fullScreen = 0;
+        boolean inside = false;
+        for (int i = 0; i < n; i++) {
+            int o = FIELD_BASE + FIELD_STRIDE * i, s = o + STRETCH_OFF;
+            float kind = d[o + 6], collapse = d[o + 4], fail = d[o + 5], r = d[o + 3];
+            boolean lull = kind < -0.5f, remnant = kind > 1.5f, column = !remnant && Math.abs(kind) > 0.5f;
+            if (lull) lulls++;
+            else if (remnant) remnants++;
+            else {
+                fields++;
+                if (column) columns++;
+                if (collapse > 0) collapsing++;
+                else if (fail > 0) failing++;
+                // the camera inside it (stasis.fsh unstretch: the stretch of the side the point is on divided out)
+                double dx = d[19] - d[o], dy = column ? 0 : d[20] - d[o + 1], dz = d[21] - d[o + 2];
+                dx /= dx >= 0 ? d[s] : d[s + 2];
+                dz /= dz >= 0 ? d[s + 1] : d[s + 3];
+                if (Math.sqrt(dx * dx + dy * dy + dz * dz) < r) inside = true;
+            }
+            // (the shield loop's eddy mist: a collapse, a shield failing past 0.25, and every remnant; lulls have no shell)
+            if (!lull && (collapse > 0 || fail > 0.25f)) eddies++;
+            if (d[s] != 1 || d[s + 1] != 1 || d[s + 2] != 1 || d[s + 3] != 1) stretched++;
+            int b = FieldBounds.BASE + 4 * i;
+            float x0 = d[b], y0 = d[b + 1], x1 = d[b + 2], y1 = d[b + 3];
+            if (!(x1 > x0) || x0 <= -1 && y0 <= -1 && x1 >= 1 && y1 >= 1) fullScreen++;
+            if (!(x1 > x0) || x0 < 1 && y0 < 1 && x1 > -1 && y1 > -1) onScreen++;
+        }
+        m.put("fields", fields);
+        m.put("fields_column", columns);
+        m.put("fields_stretched", stretched);
+        m.put("fields_failing", failing);
+        m.put("fields_collapsing", collapsing);
+        m.put("fields_eddy_mist", eddies);
+        m.put("lulls", lulls);
+        m.put("remnants", remnants);
+        m.put("field_slots_on_screen", onScreen);
+        m.put("field_slots_full_screen", fullScreen);
+        m.put("camera_in_field", inside);
+        int ns = Math.max(0, Math.min(4, (int) d[218]));
+        m.put("static_deeps", ns);
+        double nearest = -1, nearestR = -1;
+        for (int i = 0; i < ns; i++) {
+            int o = 220 + 5 * i;
+            double dist = Math.sqrt(sq(d[o] - d[19]) + sq(d[o + 1] - d[20]) + sq(d[o + 2] - d[21]));
+            if (nearest < 0 || dist < nearest) {
+                nearest = dist;
+                nearestR = d[o + 3] * d[240 + i];
+            }
+        }
+        if (ns > 0) {
+            m.put("static_deep_nearest_m", Math.round(nearest * 10) / 10.0);
+            m.put("static_deep_nearest_radius", Math.round(nearestR * 10) / 10.0);
+        }
+        m.put("drifting_deeps", (int) d[31]);
+        m.put("far_deeps", (int) d[1900]);
+        m.put("storm", d[1312] > 0);
+        m.put("bolt_points", (int) d[256]);
+        m.put("bolt_groups", (int) d[4799]);
+        m.put("bolts_active", d[256] > 1);
         return m;
     }
 
@@ -489,6 +576,8 @@ public final class StasisPost {
             d[sh + 3] = (float) ((rem.frozeAt() / 20.0) % (1048576 / 20.0));
         }
         d[24] = n;
+        // each field's box on screen, from the slots just written: the shader's field loops skip it outside (FieldBounds)
+        FieldBounds.fill(d, n, viewProjection(camState));
         // riftstone rooms (Rooms): up to MAX_ROOMS boxes, nearest first, relative to floor(camera): [32] count, [33 + 6i]
         // min x y z, max x y z (exclusive), walls included. An accelerator's lights up in colour with its walls. A stopped
         // damper's goes grey with its walls, whatever runs round it (AdventurAgent: seen through riftstone glass, the
@@ -747,6 +836,7 @@ public final class StasisPost {
         BoltRenderer.groups(d, 260, (int) d[256]);
         int mask = profileMask;
         if (mask != 0) applyMask(d, mask);
+        else lastScene = d;
         last = d;
         // (only while the effect is on: elsewhere nothing reads the slots, and loading the chain in every world would
         // compile it there too, and a failed compile triggers resource-pack recovery). By the active chain, not

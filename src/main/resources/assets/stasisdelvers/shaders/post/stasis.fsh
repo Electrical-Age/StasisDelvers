@@ -37,6 +37,9 @@
 // (i < 32, nearest first, live before remnants): centre - floor(camera) (3), radius, collapse, failing,
 // column (0/1; -1 a lull: a column without a shell), seed (24-bit, exact), seconds since it formed (-1: no start-up animation), reserved (a remnant: the time
 // [29] as it froze). Column 2: a frozen remnant.
+// [4960 + 4i ..] field i's box on screen (FieldBounds; NDC min x, min y, max x, max y; max not above min: no cull): the
+// field loops skip a pixel outside it. [130] skip the shield loop (1; the GPU profiler's mask_shields), [131] skip the
+// static deeps' volume march (1; mask_rift_vol).
 // [4106 + 19i ..] field i's shield: amber share, dropout share, side (yaw, radians: towards (cos, 0, sin)), unused (a
 // remnant: the eddy time [30] as it froze). [4110 + 19i ..] field i's reach east, south, west, north as multiples of
 // its radius (Field.Stretch: a tower's booms stretch it; 1 = round). [4114 + 19i] an acceleration field's rate (0: not one).
@@ -191,6 +194,16 @@ vec4 stretchOf(int i) {
 
 
 
+// Is a pixel (NDC) outside field i's box on screen (FieldBounds: slots 4960 + 4i)? Then no view ray through it meets the
+// field and no scene point there is inside it: the field loops skip it before reading the rest (GPU plan step 0). A box
+// whose max isn't above its min (all zero: not written) culls nothing.
+const int FIELD_BOX = 4960;
+bool offField(int i, vec2 ndc) {
+    int b = FIELD_BOX + 4 * i;
+    vec4 bx = vec4(data(b), data(b + 1), data(b + 2), data(b + 3));
+    return bx.z > bx.x && (ndc.x < bx.x || ndc.y < bx.y || ndc.x > bx.z || ndc.y > bx.w);
+}
+
 // d (from a field's centre) in the field's round space: the stretch on d's side divided out (Field.norm * r)
 vec3 unstretch(vec3 d, vec4 st) {
     return vec3(d.x / (d.x >= 0.0 ? st.x : st.z), d.y, d.z / (d.z >= 0.0 ? st.y : st.w));
@@ -231,6 +244,18 @@ bool inRunningField(vec3 p) {
 // the sphere of radius r scaled, so the ray is cut at x = 0 and z = 0 and each piece solved as a sphere; the shape is
 // convex, so the pieces' spans join into one (t1 the entry, t2 the exit).
 bool fieldSpan(vec3 oc, vec3 v, float r, vec4 st, out float t1, out float t2) {
+    if (st == vec4(1.0)) {
+        // a round field (most are): the plain sphere, which is what the quarters below come to with every stretch 1
+        // (GPU plan step 0). v needn't be unit: a column passes the ray's xz
+        float aa = dot(v, v), b = dot(oc, v), cc = dot(oc, oc) - r * r, disc = b * b - aa * cc;
+        t1 = 1e30;
+        t2 = -1e30;
+        if (disc <= 0.0) return false;
+        float sq = sqrt(disc);
+        t1 = (-b - sq) / aa;
+        t2 = (-b + sq) / aa;
+        return t2 > t1;
+    }
     float bx = abs(v.x) > 1e-7 ? -oc.x / v.x : 1e30, bz = abs(v.z) > 1e-7 ? -oc.z / v.z : 1e30;
     float b0 = min(bx, bz), b1 = max(bx, bz);
     t1 = 1e30;
@@ -618,6 +643,14 @@ const ivec3 FACES[20] = ivec3[20](
     ivec3(0, 11, 5), ivec3(0, 5, 1), ivec3(0, 1, 7), ivec3(0, 7, 10), ivec3(0, 10, 11), ivec3(1, 5, 9), ivec3(5, 11, 4), ivec3(11, 10, 2),
     ivec3(10, 7, 6), ivec3(7, 1, 8), ivec3(3, 9, 4), ivec3(3, 4, 2), ivec3(3, 2, 6), ivec3(3, 6, 8), ivec3(3, 8, 9), ivec3(4, 9, 5),
     ivec3(2, 4, 11), ivec3(6, 2, 10), ivec3(8, 6, 7), ivec3(9, 8, 1));
+// FACES[i]'s centre, normalize(ICO[a] + ICO[b] + ICO[c]): constants (worked out 20 times a shield hit before; GPU plan
+// step 0, Neon's review). ShieldMathTest checks them against ICO and FACES.
+const vec3 FACE_N[20] = vec3[20](
+    vec3(-0.5773503, 0.5773503, 0.5773503), vec3(0.0, 0.9341724, 0.3568221), vec3(0.0, 0.9341724, -0.3568221), vec3(-0.5773503, 0.5773503, -0.5773503),
+    vec3(-0.9341724, 0.3568221, 0.0), vec3(0.5773503, 0.5773503, 0.5773503), vec3(-0.3568221, 0.0, 0.9341724), vec3(-0.9341724, -0.3568221, 0.0),
+    vec3(-0.3568221, 0.0, -0.9341724), vec3(0.5773503, 0.5773503, -0.5773503), vec3(0.5773503, -0.5773503, 0.5773503), vec3(0.0, -0.9341724, 0.3568221),
+    vec3(0.0, -0.9341724, -0.3568221), vec3(0.5773503, -0.5773503, -0.5773503), vec3(0.9341724, -0.3568221, 0.0), vec3(0.3568221, 0.0, 0.9341724),
+    vec3(-0.5773503, -0.5773503, 0.5773503), vec3(-0.5773503, -0.5773503, -0.5773503), vec3(0.3568221, 0.0, -0.9341724), vec3(0.9341724, 0.3568221, 0.0));
 
 // Hexagon cell of unit direction n at lattice frequency f: x = angular gap between nearest and second-nearest
 // lattice points (0 on a cell edge), y = a random number per cell.
@@ -625,12 +658,11 @@ vec2 hexCell(vec3 n, float f, out vec3 centre) {
     int best = 0;
     float bd = -2.0;
     for (int i = 0; i < 20; i++) {
-        vec3 c = normalize(ICO[FACES[i].x] + ICO[FACES[i].y] + ICO[FACES[i].z]);
-        float d = dot(n, c);
+        float d = dot(n, FACE_N[i]);
         if (d > bd) { bd = d; best = i; }
     }
     vec3 A = ICO[FACES[best].x], B = ICO[FACES[best].y], C = ICO[FACES[best].z];
-    vec3 cn = normalize(A + B + C);
+    vec3 cn = FACE_N[best];
     vec3 p = n * (dot(A, cn) / dot(n, cn));
     // barycentric of p in A, B, C
     vec3 v0 = B - A, v1 = C - A, v2 = p - A;
@@ -639,17 +671,19 @@ vec2 hexCell(vec3 n, float f, out vec3 centre) {
     float wb = (d11 * d20 - d01 * d21) / den, wc = (d00 * d21 - d01 * d20) / den;
     float gi = wb * f, gj = wc * f;
     float fi = floor(gi), fj = floor(gj);
-    float d1 = 9.0, d2 = 9.0;
+    // the nearest and second-nearest lattice points by their cosines (acos falls as the cosine rises, so the same two),
+    // and acos for those two only (it was 16 a hit: GPU plan step 0)
+    float c1 = -2.0, c2 = -2.0;
     vec3 q1 = n;
     for (int a = -1; a <= 2; a++)
         for (int b = -1; b <= 2; b++) {
             float i = fi + float(a), j = fj + float(b);
             vec3 q = normalize(A * (f - i - j) + B * i + C * j);
-            float d = acos(clamp(dot(q, n), -1.0, 1.0));
-            if (d < d1) { d2 = d1; d1 = d; q1 = q; } else if (d < d2) { d2 = d; }
+            float cq = clamp(dot(q, n), -1.0, 1.0);
+            if (cq > c1) { c2 = c1; c1 = cq; q1 = q; } else if (cq > c2) { c2 = cq; }
         }
     centre = q1;
-    return vec2(d2 - d1, hash13(floor(q1 * 2048.0)));
+    return vec2(acos(c2) - acos(c1), hash13(floor(q1 * 2048.0)));
 }
 
 // Column fields: a hexagon grid on the cylinder, unrolled (u = angle * r, v = height). Same result as hexCell, in
@@ -1182,7 +1216,9 @@ void main() {
         vec3 w = p + camInt;
         if (w.x >= data(25) && w.z >= data(26) && w.x < data(27) + 1.0 && w.z < data(28) + 1.0) run = 1.0;
         int n = int(data(24));
+        vec2 ndcF = texCoord * 2.0 - 1.0;
         for (int i = 0; i < n && i < MAX_FIELDS; i++) {
+            if (offField(i, ndcF)) continue;   // (off its box on screen: this pixel's scene point can't be inside it)
             int o = FIELD_BASE + FIELD_STRIDE * i;
             if (data(o + 6) > 1.5) continue;   // (a frozen remnant: time is stopped there)
             vec3 fc = vec3(data(o), data(o + 1), data(o + 2));
@@ -1342,7 +1378,8 @@ void main() {
             float trans = 1.0;
             vec3 glow = vec3(0.0);
             float jit2 = ign(gl_FragCoord.xy + 17.0);
-            for (int i = 0; i < nsd && i < 4; i++) {
+            // (slot 131: the GPU profiler's mask_rift_vol skips this march alone)
+            for (int i = 0; i < nsd && i < 4 && data(131) < 0.5; i++) {
                 vec3 sc = vec3(data(220 + 5 * i), data(221 + 5 * i), data(222 + 5 * i)) - camFrac;
                 float sR = data(223 + 5 * i) * 0.8 + 8.0;    // the border lies within ~0.65 r + 8 (warp included)
                 float b = dot(sc, dir2), cc = dot(sc, sc) - sR * sR, disc = b * b - cc;
@@ -1441,8 +1478,9 @@ void main() {
         }
         if (vivid > 0.0) c = clamp(mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 1.0 + 2.0 * vivid) * (1.0 + 0.3 * vivid), 0.0, 1.0);
     }
-    // the shields, over the (desaturated) scene: every sphere surface the view ray crosses before the scene
-    if (stops > 0.5) {
+    // the shields, over the (desaturated) scene: every sphere surface the view ray crosses before the scene (slot 130:
+    // the GPU profiler's mask_shields skips them, eddy mist included)
+    if (stops > 0.5 && data(130) < 0.5) {
         mat4 inv = mat4(data(0), data(1), data(2), data(3), data(4), data(5), data(6), data(7),
                         data(8), data(9), data(10), data(11), data(12), data(13), data(14), data(15));
         vec4 h = inv * vec4(texCoord * 2.0 - 1.0, depth > 0.0 ? depth : 0.5, 1.0);
@@ -1453,7 +1491,9 @@ void main() {
         float time = data(29);
         int n = int(data(24));
         float camY = data(17);
+        vec2 ndcS = texCoord * 2.0 - 1.0;
         for (int i = 0; i < n && i < MAX_FIELDS; i++) {
+            if (offField(i, ndcS)) continue;   // (off its box on screen: the view ray misses it)
             int k = FIELD_BASE + FIELD_STRIDE * i;
             vec3 fc = vec3(data(k), data(k + 1), data(k + 2));
             float r = data(k + 3), collapse = data(k + 4), failing = data(k + 5);

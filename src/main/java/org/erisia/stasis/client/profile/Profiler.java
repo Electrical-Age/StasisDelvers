@@ -75,6 +75,8 @@ public final class Profiler implements ProfileRun.Host {
     final Level level;
     final boolean effectAtStart;
     JsonObject system;
+    /** What the view held as the run began (StasisPost.scene: the last frame drawn without a mask). */
+    JsonObject scene;
 
     /** Waiting for the chat (where [Start] was clicked) to close; the run starts on the first frame without a screen. */
     boolean waitingForScreen = true;
@@ -120,7 +122,8 @@ public final class Profiler implements ProfileRun.Host {
         l.add(new ProfileRun.Spec("live", ProfileRun.Kind.LIVE, currentPath, SETTLE_MS, 5000));
         l.add(new ProfileRun.Spec("off", ProfileRun.Kind.OFF, null, SETTLE_MS, 3000));
         if (mode == Mode.FULL)
-            for (String m : List.of("rifts", "fields", "lightning", "deeps"))
+            // (shields and rift_vol after the first four, which keep their names and order: old and new profiles compare)
+            for (String m : List.of("rifts", "fields", "lightning", "deeps", "shields", "rift_vol"))
                 l.add(new ProfileRun.Spec("mask_" + m, ProfileRun.Kind.MASK, m, SETTLE_MS, 3000));
         l.add(new ProfileRun.Spec("live_" + other, ProfileRun.Kind.LIVE, other, SETTLE_MS, 5000));
         if (mode == Mode.FULL) {
@@ -136,6 +139,8 @@ public final class Profiler implements ProfileRun.Host {
             case "fields" -> StasisPost.MASK_FIELDS;
             case "lightning" -> StasisPost.MASK_LIGHTNING;
             case "deeps" -> StasisPost.MASK_DEEPS;
+            case "shields" -> StasisPost.MASK_SHIELDS;
+            case "rift_vol" -> StasisPost.MASK_RIFT_VOL;
             default -> throw new IllegalArgumentException("no mask " + m);
         };
     }
@@ -181,7 +186,7 @@ public final class Profiler implements ProfileRun.Host {
     /** The first step: what will run and what is sent, and a [Start] to click. */
     static int offer(CommandSourceStack src, Mode mode) {
         String cmd = mode == Mode.FULL ? "/stasisprofile start" : "/stasisprofile view start";
-        String took = mode == Mode.FULL ? "about 60 s" : "about 20 s";
+        String took = mode == Mode.FULL ? "about 70 s" : "about 20 s";
         MutableComponent start = Component.literal("[Start]").withStyle(ChatFormatting.GREEN, ChatFormatting.UNDERLINE)
             .withStyle(s -> s.withClickEvent(new ClickEvent.RunCommand(cmd)));
         // (three lines, not one paragraph of a hundred words; what is collected stays in full)
@@ -392,6 +397,12 @@ public final class Profiler implements ProfileRun.Host {
         ProfileHooks.resetRun();
         ProfileHooks.active = true;
         system = SystemInfo.collect(mc, errors);
+        try {
+            scene = ProfileJson.GSON.toJsonTree(StasisPost.scene()).getAsJsonObject();
+        } catch (Throwable t) {
+            if (t instanceof VirtualMachineError v) throw v;
+            errors.add("scene: " + t);
+        }
         makeTimer();
         probeStart = Util.getMillis();
         StasisDelvers.LOG.info("GPU profile {} started ({}, path {}, effect {}, timer {})", id, mode, currentPath,
@@ -686,6 +697,7 @@ public final class Profiler implements ProfileRun.Host {
                 errors, BugReport.redactor(mc));
             o.addProperty("current_path", currentPath);
             o.addProperty("effect_at_start", effectAtStart);
+            if (scene != null) o.add("scene", scene);   // (numbers and fixed keys only: nothing to redact)
             if (timerLostAt != null) timerJson.addProperty("lost_at", timerLostAt);
             lines = ProfileJson.summary(run, currentPath);
             gz = ProfileJson.gzip(o);
