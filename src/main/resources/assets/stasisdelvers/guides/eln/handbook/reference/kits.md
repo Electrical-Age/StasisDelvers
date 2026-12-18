@@ -34,15 +34,15 @@ item_ids:
 
 * **One kit per metal:** An **Iron Pipe Kit** or **Alloy Pipe Kit** holds metal, not pipe; what it lays is a setting on the kit. Kits of one metal merge whatever their settings, and the receiving kit keeps its setting. Merged in a crafting grid, the result takes the setting of the kit in the last slot.
 * **Setting:** Sneak-right-click in the air for the radial: size from 0.5 to 2 or XL, then standard or light wall. Any kit takes any setting, whoever made it. Changing settings mid-route ends the route.
-* **Cost:** A block of pipe takes **size²** blocks of size-1 stock. XL counts as size 6. A light wall uses **40%** of the metal for 40% of the pressure rating.
+* **Cost:** A block of pipe takes **size²** blocks of size-1 stock. XL counts as size 6. A light wall uses **40 %** of the metal for 40 % of the pressure rating.
 * **Getting it back:** Breaking a pipe returns exactly the stock it took.
-* **By hand:** Rolled iron plates only, two per block of size-1 pipe; an odd plate crafts nothing. Alloy only goes into a kit at the 230V Pipe Bender. Both kits unroll back into plates, at the bender's rate below.
+* **By hand:** Rolled iron plates only, two per block of size-1 pipe; an odd plate crafts nothing. Alloy only goes into a kit at the 230 V Pipe Bender. Both kits unroll back into plates, at the bender's rate below.
 * **Fittings:** A safety, purge or breather valve fitted on a tank's top stands on a half-block stub of pipe. The stub comes from a kit of the tank's metal anywhere in your inventory, Toolbag included.
 
 ## Pipe Benders
 
-* **48V Pipe Bender:** iron, up to size 1.25. That limits only the kit it hands you; the kit's stock can be set to any size afterwards.
-* **230V Pipe Bender:** iron and alloy, every size and XL. The only source of alloy pipe.
+* **48 V Pipe Bender:** iron, up to size 1.25. That limits only the kit it hands you; the kit's stock can be set to any size afterwards.
+* **230 V Pipe Bender:** iron and alloy, every size and XL. The only source of alloy pipe.
 * **Running:** Power goes on the back. Set size, wall and length in its screen; the metal is whatever plates you load. It bends one kit per Start, topping up a kit of the same metal left in the output slot and setting it to the bender's pipe. Changing the pipe or the length scraps the kit in progress; a finished kit in the output slot is safe.
 * **Cheaper:** Bending uses a third less metal than crafting by hand.
 * **Unrolling:** Any pipe kit unrolls into plates at the bender's rate, so a hand-filled iron kit gives back two thirds of its plates. Less than one plate's worth stays in the kit.

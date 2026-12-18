@@ -114,9 +114,9 @@ Battery chargers charge **items only** — portable batteries, Electrical Age to
 
 | Item | Specs |
 |---|---|
-| **Weak 48V Battery Charger** | 48 V, 200 W |
-| **48V Battery Charger** | 48 V, 400 W |
-| **230V Battery Charger** | 230 V, 1000 W |
+| **Weak 48 V Battery Charger** | 48 V, 200 W |
+| **48 V Battery Charger** | 48 V, 400 W |
+| **230 V Battery Charger** | 230 V, 1000 W |
 | **Portable Battery** | 40 kJ |
 | **Portable Battery Pack** | 120 kJ |
 

@@ -85,7 +85,7 @@ public class DelverSuitItem extends Item implements IItemEnergyBattery, TimeSuit
         out.accept(chargeLine(getEnergy(stack), storage()));
     }
 
-    /** "Charge: 73% (31.5kJ of 43.2kJ)" (EA's Meters) for any EA-charged suit piece (nero 2026-11-10: no charge showed in a charger). */
+    /** "Charge: 73 % (31.5kJ of 43.2kJ)" (EA's Meters) for any EA-charged suit piece (nero 2026-11-10: no charge showed in a charger). */
     static net.minecraft.network.chat.Component chargeLine(double energy, double max) {
         int pct = max > 0 ? (int) Math.floor(100 * Math.min(1, energy / max)) : 0;
         return net.minecraft.network.chat.Component.translatable("item.stasisdelvers.charge", pct,

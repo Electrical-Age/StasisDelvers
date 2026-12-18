@@ -17,7 +17,7 @@ item_ids:
   - eln:50v_carbon_incandescent_light_bulb
 ---
 
-# Early Heat and the 48V Compact Steam Turbine
+# Early Heat and the 48 V Compact Steam Turbine
 
 *Reference notes for [Fire and the Kettle](../diary/02-fire-and-kettle.md).*
 
@@ -25,7 +25,7 @@ item_ids:
 
 Use this setup for your first ~62–220 W of 48 V power, before you have the rolled plates, pumps and high-pressure boilers for a real steam plant.
 
-1. **Place the 48V Compact Steam Turbine.** Its generator end faces you; the copper heat pad sits on your left as you face it.
+1. **Place the 48 V Compact Steam Turbine.** Its generator end faces you; the copper heat pad sits on your left as you face it.
 2. **Couple the furnace.** The Stone Heat Furnace gives heat only from its back. Place it directly against the copper heat pad so its back touches the pad. These devices connect by touching, block to block; no thermal cable is needed.
 3. **Add water.** Right-click the turbine with Water Buckets. The tank holds 4 buckets (4000 mB) and takes a bucket whenever 1000 mB is free. The top flange also takes an EA water pipe, whose float valve refills to 3000 mB, or another mod's water pipe.
 4. **Upgrade and regulate the furnace.** Insert up to 4 **Combustion Chambers** into the chamber slot. Fit an **On/Off Regulator** into the regulator slot and set its limit above the coupled furnace's running temperature and well below burnout, so the fire throttles back if the water ever runs out. A new furnace starts on **Taking fuel**; feed it coal or charcoal.
@@ -35,20 +35,20 @@ Use this setup for your first ~62–220 W of 48 V power, before you have the rol
 
 | Device / Parameter | Value / Rating | Behaviour and Limits |
 | :--- | :--- | :--- |
-| **Stone Heat Furnace** | **1 kW** base fire, **3 kW** max | Only **80%** of the fire heats the furnace; the rest goes up the flue. Coal or charcoal gives **200 kJ**, about 1 min per coal at full 3 kW fire. See the notes below the table. |
+| **Stone Heat Furnace** | **1 kW** base fire, **3 kW** max | Only **80 %** of the fire heats the furnace; the rest goes up the flue. Coal or charcoal gives **200 kJ**, about 1 min per coal at full 3 kW fire. See the notes below the table. |
 | **Combustion Chamber** | **+500 W** fire each | Max **4 chambers** in the furnace for **3 kW** total fire. |
 | **Furnace burnout** | **800 °C** failure | Burns out in place and sets fire nearby. Repair with **1 Combustion Chamber**; a repaired furnace starts on **Declining fuel**. A bare furnace never burns out, but a furnace with even 1 chamber at full fire burns out if the turbine runs dry or is not on the heat pad. |
-| **Furnace regulators** | **Set point** up to **980 °C** | **On/Off Regulator (1%)** or **(10%)**: overshoots its set point by ~25 K when the load goes. **Analogue Regulator**: a tuned PID that settles within a few kelvin. See the notes below the table. |
+| **Furnace regulators** | **Set point** up to **980 °C** | **On/Off Regulator (1 %)** or **(10 %)**: overshoots its set point by ~25 K when the load goes. **Analogue Regulator**: a tuned PID that settles within a few kelvin. See the notes below the table. |
 | **Thermal Insulation** | Halves shell loss | Consumes 1 insulation item whenever the furnace exceeds **520 °C**. |
-| **48V Compact Steam Turbine** | **50.4 V** max, **~62–64 W** bare, **~218–220 W** upgraded | Converts **10%** of received heat to electricity, capped at **300 W**; one Stone Heat Furnace cannot reach 300 W. Power begins at **105 °C** and reaches full output at **140 °C**. Built-in condenser bypass opens above **150 °C**, up to 3.5 kW at the cost of fuel; idle sits near **155 °C**. Safety valve vents water above **180 °C**, unreachable on one stone furnace while wet. Grounded internally; **no Ground Cable**. |
-| **Turbine water use** | **4000 mB** tank, **3%** makeup loss | Loses **~0.37 mB/s** with 4 chambers: about **45 min per bucket** loaded or idle, and **~2.4 h per bucket** bare. Dry: zero power and zero heat draw. Refilling above **180 °C** vents water until below 180 °C. |
-| **Lamp Socket** | **48 V** load | Ships set to `Powered by Lamp Supply`; switch it to `Powered by cable` when wired directly. A **48V Carbon** bulb draws **25 W** at 48 V and suppresses monster spawns within 9 blocks only while lit; dim, starved bulbs do not stop spawns, and Endermen and Withers ignore light. |
+| **48 V Compact Steam Turbine** | **50.4 V** max, **~62–64 W** bare, **~218–220 W** upgraded | Converts **10 %** of received heat to electricity, capped at **300 W**; one Stone Heat Furnace cannot reach 300 W. Power begins at **105 °C** and reaches full output at **140 °C**. Built-in condenser bypass opens above **150 °C**, up to 3.5 kW at the cost of fuel; idle sits near **155 °C**. Safety valve vents water above **180 °C**, unreachable on one stone furnace while wet. Grounded internally; **no Ground Cable**. |
+| **Turbine water use** | **4000 mB** tank, **3 %** makeup loss | Loses **~0.37 mB/s** with 4 chambers: about **45 min per bucket** loaded or idle, and **~2.4 h per bucket** bare. Dry: zero power and zero heat draw. Refilling above **180 °C** vents water until below 180 °C. |
+| **Lamp Socket** | **48 V** load | Ships set to `Powered by Lamp Supply`; switch it to `Powered by cable` when wired directly. A **48 V Carbon** bulb draws **25 W** at 48 V and suppresses monster spawns within 9 blocks only while lit; dim, starved bulbs do not stop spawns, and Endermen and Withers ignore light. |
 | **Wind Turbine** | **48 V** nominal, **57 V** max | Later tech. ~160 W at 10 m/s; 4 blocks tall; scales by `min(y, 100)/100`; needs a clear 15×5×5 air box. Cannot fail. |
 | **Water Turbine** | **48 V** nominal, **57 V** max, **30 W** | Later tech. Needs flowing water 1 block out and 1 block down from the front; up to ~3× in local rain. Cannot fail. |
 
 **The stone furnace's fire:**
 
-* It kindles in ~30 s. Its air damper follows the Throttle or regulator in ~5 s; the coal bed takes ~3 min to spread to a bigger fire, and with the air shut it smoulders (3% of its bed) for ~5 min until it is down to embers. A firebox over ~350 °C lights fresh coal at once.
+* It kindles in ~30 s. Its air damper follows the Throttle or regulator in ~5 s; the coal bed takes ~3 min to spread to a bigger fire, and with the air shut it smoulders (3 % of its bed) for ~5 min until it is down to embers. A firebox over ~350 °C lights fresh coal at once.
 * The stone weighs ~600 J/K: about a minute from cold to 250 °C at full fire.
 * It starts on **Taking fuel**; a button on its screen toggles Taking and Declining fuel.
 * Two sliders: without a regulator in the slot, **Throttle** sets the fire directly, and a wet coupled turbine holds the furnace safe near **150–170 °C** on bypass. With a regulator, **Set point** sets the target temperature instead. The Analogue Regulator needs a Cheap Chip, so it comes later.

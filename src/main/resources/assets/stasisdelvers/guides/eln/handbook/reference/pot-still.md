@@ -46,7 +46,7 @@ pot grows right, back and up from the block you place.
 
 Buckets go in on the block you placed (front, bottom, left) and also stop at 24 B.
 
-Jade shows **Temperature**, **Boiling now** ("mostly gasoline (97%)") and **Liquid** ("12.0 B, 38%"). Sneak for
+Jade shows **Temperature**, **Boiling now** ("mostly gasoline (97 %)") and **Liquid** ("12.0 B, 38 %"). Sneak for
 **Pressure**, **Shell** (the metal's temperature), **Contents**, **Viscosity** and **Signal**. Pressures in Jade are
 absolute: a pot at rest reads **1.01 bar**. The sight glass shows the real level, one colour per layer.
 
@@ -59,7 +59,7 @@ absolute: a pot at rest reads **1.01 bar**. The sight glass shows the real level
 | Liquid out | underside, or front, low |
 | Cooling | back and both sides, both blocks |
 
-Put thermal dissipators against the cooling faces. Two powered **230V Active Thermal Dissipators** are enough for the
+Put thermal dissipators against the cooling faces. Two powered **230 V Active Thermal Dissipators** are enough for the
 batch below. One Small Passive Thermal Dissipator takes about 8 W/K: not enough. The coil may stand on a pipe.
 Jade shows **Temperature** (in → out) and **Condensing** (g/s). Over 60 °C it adds **Warning: Vapour escaping**.
 

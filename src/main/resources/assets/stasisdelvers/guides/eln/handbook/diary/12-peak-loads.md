@@ -8,7 +8,7 @@ navigation:
 
 # Peak Loads: The Desk That Eats a Plant
 
-**Day 24 — Stability at the fencepost: 22%**
+**Day 24 — Stability at the fencepost: 22 %**
 
 The stillness crept past the north culvert this morning. Twenty-two percent at the post now, and no spare steel coming up from the valley. That made it a bad morning for my good pick to hit its fourth life. Every time I took it to the old anvil the smith's price climbed, until today the iron simply refused with *Too expensive!* Steel does not get tired, Kid. That ratchet is a smith's superstition hammered into the block, and I was not about to lose a good pick to it.
 
@@ -30,9 +30,9 @@ The big one is the **[Capacitor Bank](../reference/peak-loads.md#capacitor-bank)
 
 Do not mistake it for a battery, mind. It leaks through roughly 1.25 kΩ inside, about **128 W** at 400 V. Leave it disconnected for an hour and two percent is left; by morning it is flat. It is for the punch, not the pantry.
 
-Watch the inrush, too. The first time I hooked an empty capacitor straight to a stiff 400 V line, the cable went cherry red and burnt through before I could reach the lever. An empty capacitor is a dead short until it fills. A **Large Rheostat** in series is the obvious tamer, but know this about it: it scales with its control signal, and with **no signal** it sits near **1%** of its top value, barely more than bare wire.
+Watch the inrush, too. The first time I hooked an empty capacitor straight to a stiff 400 V line, the cable went cherry red and burnt through before I could reach the lever. An empty capacitor is a dead short until it fills. A **Large Rheostat** in series is the obvious tamer, but know this about it: it scales with its control signal, and with **no signal** it sits near **1 %** of its top value, barely more than bare wire.
 
-At the bench itself, lay the worn tool in the **left** slot and its repair material in the **right**. A plain unenchanted copy of the tool works in the right slot as well. Enchanted books and enchanted gear are turned away there. If something is missing or wrong, the bench tells you plainly: *Put a tool on the bench*, *Needs its repair material*, or *This can't be mended here*. Once it has power and stock, it steps through *Waiting for 380V*, *Welding*, *Between bursts: waiting for 380V*, and finally *Repaired*.
+At the bench itself, lay the worn tool in the **left** slot and its repair material in the **right**. A plain unenchanted copy of the tool works in the right slot as well. Enchanted books and enchanted gear are turned away there. If something is missing or wrong, the bench tells you plainly: *Put a tool on the bench*, *Needs its repair material*, or *This can't be mended here*. Once it has power and stock, it steps through *Waiting for 380 V*, *Welding*, *Between bursts: waiting for 380 V*, and finally *Repaired*.
 
 Every repair step knocks the old anvil penalty down a notch, from 31 to 15, 7, 3, 1, and 0, stopping only at the floor set by the enchantments on the tool. It never raises the cost. If you want a name cut into the head, type it and press Enter. Engraving costs **2 kJ**.
 

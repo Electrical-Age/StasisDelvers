@@ -8,7 +8,7 @@ navigation:
 
 # The Array on the Knoll: Sun Inside the Bubble
 
-**Day 27 — Stability at the fencepost: 19%**
+**Day 27 — Stability at the fencepost: 19 %**
 
 The last open coal seam on the east side went grey on Monday. I walked down to look at it this morning: the pick marks still bright in the face, a lamp hanging on its nail, and the whole gallery as still as a photograph. The steam plant has perhaps a fortnight of coal in the bunker, and then it is wood, and then it is nothing.
 
@@ -28,7 +28,7 @@ I finished by lantern light after sundown, and, as you would for a battery's min
 
 > **Picture to come:** Five 2x3 Solar Panels in a row on a grassy knoll, wired in series, a grey 400 V cable run down the slope to an Advanced MPPT Charge Controller (gold stripe, lit display) on a shed wall, and a cable from its bottom and right terminals to the cellar.
 
-**Day 28 — Stability at the fencepost: 18%**
+**Day 28 — Stability at the fencepost: 18 %**
 
 I woke to the smell of burning rubber and went out in my socks.
 
@@ -44,7 +44,7 @@ Third, that Ground Cable. Insulation counts its volts to ground. With the minus 
 
 The rule, then, and I have written it on the shed door in chalk: **take the open-circuit voltage of a cold panel, times the panels in the string, and keep it under both the controller's rating and every cable's trip voltage.** The coldest a panel gets is the air it stands in, at night, so that is the number. The Advanced controller's 700 V takes five 2x3 panels in the coldest weather the hills can throw, but grey cable takes four.
 
-So I tore out the grey and laid the string again with the **1kV Cable Kit**, the red and black twist the Ministry made for solar strings. It trips at **1.3 kV**, and five cold panels don't come near that. Then I opened the controller and set the charge current for the cellar bank instead of leaving it on the factory's guess. The rest of what the array can make waits for a bigger bank. The full table of panels per string, by temperature and cable, is under [string design](../reference/solar.md#string-design).
+So I tore out the grey and laid the string again with the **1 kV Cable Kit**, the red and black twist the Ministry made for solar strings. It trips at **1.3 kV**, and five cold panels don't come near that. Then I opened the controller and set the charge current for the cellar bank instead of leaving it on the factory's guess. The rest of what the array can make waits for a bigger bank. The full table of panels per string, by temperature and cable, is under [string design](../reference/solar.md#string-design).
 
 ## The Sun That Isn't the World's
 

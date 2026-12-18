@@ -36,9 +36,9 @@ Shown on the desk's screen and in the block overlay, except where marked *screen
 
 | Message | Meaning |
 | :--- | :--- |
-| `Waiting for 380V (now xV)` | Ready to weld; waiting for 380 V, or 372 V level for 2 s. |
-| `Supply too weak (xV): paused` | Voltage dropped below 360 V mid-burst. Progress is kept; holds off 1 s. |
-| `Between bursts: waiting for 380V (now xV)` | Resting at least 3 s and waiting for line voltage to climb back. |
+| `Waiting for 380 V (now x V)` | Ready to weld; waiting for 380 V, or 372 V level for 2 s. |
+| `Supply too weak (x V): paused` | Voltage dropped below 360 V mid-burst. Progress is kept; holds off 1 s. |
+| `Between bursts: waiting for 380 V (now x V)` | Resting at least 3 s and waiting for line voltage to climb back. |
 | `Welding` | Arc active, drawing up to 5 kW. |
 | `Put a tool on the bench` | Left slot is empty. |
 | `Needs its repair material` | Right slot needs the matching repair material or an unenchanted copy. |
@@ -58,8 +58,8 @@ Energy stored in any capacitor is `E = 0.5 × C × U²`. Only the share between 
 * **Ratings:** **1.44 F**, rated **500 V**, ESR **0.1 Ω**.
 * **Limits and repair:** Explodes above **650 V** or above **75 K** over ambient temperature. Repair a burnt bank with a **Dielectric**.
 * **Polar:** **`+`** is low on the left flank of the front (HV-coloured band), **`−`** on the right (black band, to a **Ground Cable**).
-* **Inrush:** Has no internal current limit: an empty bank connected straight to a stiff line acts as a dead short and burns cables. Charging through a series resistance turns roughly as much energy into heat in the resistor as ends up stored in the bank. A **Rheostat** with nothing on its control pin sits at full resistance; at 0 V on the pin it drops to **1%** of it.
-* **Self-discharge:** RC time constant of **1800 s**, a leak of about **1.25 kΩ** (~128 W at 400 V); roughly 2% remains after an hour. Because of this leak, too much series charging resistance forms a voltage divider and caps the steady voltage the bank can reach.
+* **Inrush:** Has no internal current limit: an empty bank connected straight to a stiff line acts as a dead short and burns cables. Charging through a series resistance turns roughly as much energy into heat in the resistor as ends up stored in the bank. A **Rheostat** with nothing on its control pin sits at full resistance; at 0 V on the pin it drops to **1 %** of it.
+* **Self-discharge:** RC time constant of **1800 s**, a leak of about **1.25 kΩ** (~128 W at 400 V); roughly 2 % remains after an hour. Because of this leak, too much series charging resistance forms a voltage divider and caps the steady voltage the bank can reach.
 
 ### Power Capacitor
 

@@ -34,7 +34,7 @@ edge). In the screen the primary slot is green, the secondary yellow, and the co
 Every transformer has to pass two checks. Its screen and Jade show both.
 
 * **Volts per turn:** each side's voltage divided by its turns; the higher of the two counts. Keep it at or under the
-  core's rating. Over **1.1 ×** the rating the core **saturates**: it draws a heavy magnetising current, heats, and **burns in about 10 seconds**. More turns on both
+  core's rating. Over **1.1×** the rating the core **saturates**: it draws a heavy magnetising current, heats, and **burns in about 10 seconds**. More turns on both
   sides (same ratio) lowers the volts per turn.
 * **The window:** the core only holds so much copper: `turns × mm²` of **both** windings together. A transformer whose
   windings overfill the window stays **disconnected** until you fix it. Jade says `FULL`.
@@ -45,7 +45,7 @@ Every transformer has to pass two checks. Its screen and Jade show both.
 | Average Ferromagnetic Core | 8 V | 8.8 V | 300 | anneal **Silicon Steel Laminations** in an Electrical Furnace at 550–700 °C (over 750 °C spoils them) |
 | Optimal Ferromagnetic Core | 16 V | 17.6 V | 800 | a long pass of a Nanocrystalline Core Blank through a Magnetiser |
 
-Windings also heat with current: at **1.3 ×** their wire's rated current they reach their burning temperature (about
+Windings also heat with current: at **1.3×** their wire's rated current they reach their burning temperature (about
 30 s to get there). Use wire rated for the current on that side.
 
 ## Windings
@@ -56,8 +56,8 @@ A winding slot takes a **Winding** item only (cable kits are refused; ones alrea
   1.5 mm² wire insulated for 230 V.
 * **Merging:** windings of the **same wire** merge in a crafting grid, up to **64 turns** (you can add Copper Cable
   and insulation in the same grid).
-* **Wire Drawing Machine:** any cross-section and insulation, **1 to 1000 turns** in one Winding (the 48V machine up to
-  6 mm² and 230 V insulation; the 230V machine everything). This is the only way to the turn counts the 11 kV grid
+* **Wire Drawing Machine:** any cross-section and insulation, **1 to 1000 turns** in one Winding (the 48 V machine up to
+  6 mm² and 230 V insulation; the 230 V machine everything). This is the only way to the turn counts the 11 kV grid
   needs.
 
 The wire's **insulation** must suit the voltage on its side (a 230 V winding on the 400 V side is asking for trouble),

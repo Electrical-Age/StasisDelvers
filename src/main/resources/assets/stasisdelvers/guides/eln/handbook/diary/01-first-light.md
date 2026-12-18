@@ -10,7 +10,7 @@ navigation:
 
 *Rubber, copper, and the first lamp on the wall.*
 
-**Day 2 — Stability at the fencepost: 79%**
+**Day 2 — Stability at the fencepost: 79 %**
 
 Before I build anything that turns or boils, I am putting one honest lamp on the shed wall and writing down why it stays lit instead of turning the rafters to charcoal.
 
@@ -35,7 +35,7 @@ Gather four parts before you touch the wall:
 * **Single-Use Battery:** it comes off the bench full at **48 V**, rated **500 W**, holding **120 kJ**. Never try to recharge it when it runs dry; pushing current back into it only cooks it until it burns. Inspect its opposite side faces along the bottom edge to find the **+** and **−** plugs.
 * **Ground Cable:** it mounts on a block face and offers one pin.
 * **Low Voltage Switch:** it connects at its front and back edges.
-* **Lamp Socket and bulb:** a **Simple Lamp Socket** or **Lamp Socket A**, and either a **Small 48V Carbon** bulb at 15 W or a **48V Carbon** bulb at 25 W.
+* **Lamp Socket and bulb:** a **Simple Lamp Socket** or **Lamp Socket A**, and either a **Small 48 V Carbon** bulb at 15 W or a **48 V Carbon** bulb at 25 W.
 
 Set the battery down with both plugged faces reachable, then place the switch, the socket, and the Ground Cable nearby.
 
@@ -66,7 +66,7 @@ Picture water in a closed loop of hose with a rotary pump in the middle:
 
   `P = U × I`
 
-  A **48V Macerator** needs **200 W** to crush iron ore. At **48 V**, it draws about **4.2 A**: `48 V × 4.2 A ≈ 200 W`.
+  A **48 V Macerator** needs **200 W** to crush iron ore. At **48 V**, it draws about **4.2 A**: `48 V × 4.2 A ≈ 200 W`.
 
 ## 2. Where the Water Analogy Lies
 
@@ -95,7 +95,7 @@ That squared `I` is what catches people out: **double the current and you get fo
 
 At **21 A** in a 20 °C room, LV cable warms to about **110 °C**. Push it to **25 A** and it climbs past **150 °C**; leave it there and the rubber bursts into flame, ignites nearby wood, and kills the run — sooner still in a hot desert or cavern. To mend a burnt run, right-click the charred wire with a matching cable kit and it draws that run's full length; look at the wire and your readout reminds you: *Repair with: a matching cable kit*.
 
-Even below fire temperature, long runs lose pressure to **voltage drop**: `U_drop = I × R`. Push a full **21 A** trunk down 40 blocks of LV cable, about **0.92 Ω** of copper, and you drop **19 V** just fighting the wire. A 48V Macerator tapped at the far end sees only **29 V** and crawls.
+Even below fire temperature, long runs lose pressure to **voltage drop**: `U_drop = I × R`. Push a full **21 A** trunk down 40 blocks of LV cable, about **0.92 Ω** of copper, and you drop **19 V** just fighting the wire. A 48 V Macerator tapped at the far end sees only **29 V** and crawls.
 
 To move serious power — or feed a Safeguard Tower across the valley — we **step up the voltage** with a **[Transformer (DC-DC)](../reference/electricity.md#transformers)**. Take **2,000 W**:
 

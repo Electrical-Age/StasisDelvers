@@ -188,17 +188,17 @@ public final class ConsoleScreen extends Screen {
         g.text(font, states[Math.max(0, Math.min(2, s))], x + 90, y, s == 2 ? 0xFFFF5050 : s == 1 ? 0xFF70E070 : 0xFFA0A0A0);
         // charge bar, with the safety's 60% mark
         double share = v(1) / Math.max(1, v(2));
-        int by = y + 24;   // (room for the 15/50/80% labels under the title)
+        int by = y + 24;   // (room for the 15/50/80 % labels under the title)
         g.fill(x, by, x + 300, by + 10, 0xFF202028);
         g.fill(x, by, x + (int) (300 * Math.max(0, Math.min(1, share))), by + 10, share < 0.15 ? 0xFFD05030 : share < 0.5 ? 0xFFD0A030 : 0xFF50A0D0);
         // the safety's marks: the last ditch (15%) and where a retreated field grows back (80%)
         g.fill(x + 45, by - 2, x + 46, by + 12, 0xFFFF8060);
         g.fill(x + 240, by - 2, x + 241, by + 12, 0xFFFFFFFF);
         g.fill(x + 150, by - 2, x + 151, by + 12, 0xFF60E060);   // (Baughn: green at 50%, where a dead tower starts)
-        g.text(font, "15%", x + 37, by - 10, 0xFFB0B0B0);
-        g.text(font, "50%", x + 142, by - 10, 0xFF80E080);
-        g.text(font, "80%", x + 232, by - 10, 0xFFB0B0B0);
-        g.text(font, String.format("Charge %.0f%%: %s of %s", 100 * share, mods.eln.api.Meters.joules(v(1)), mods.eln.api.Meters.joules(v(2))), x, by + 14, 0xFFE0E0E0);
+        g.text(font, "15 %", x + 35, by - 10, 0xFFB0B0B0);
+        g.text(font, "50 %", x + 140, by - 10, 0xFF80E080);
+        g.text(font, "80 %", x + 230, by - 10, 0xFFB0B0B0);
+        g.text(font, String.format("Charge %.0f %%: %s of %s", 100 * share, mods.eln.api.Meters.joules(v(1)), mods.eln.api.Meters.joules(v(2))), x, by + 14, 0xFFE0E0E0);
         double in = v(3), draw = s == 1 ? v(4) : 0, net = in - draw;
         String power = "Power: in " + mods.eln.api.Meters.watts(in) + ", draw " + mods.eln.api.Meters.watts(draw) + (v(5) > 1.001 ? String.format(" (%.2f×)", v(5)) : "")
             + ", net " + (net >= 0 ? "+" : "") + mods.eln.api.Meters.watts(net);
@@ -220,8 +220,8 @@ public final class ConsoleScreen extends Screen {
         String sustain = carry > 0 ? String.format("its power holds radius %.0f", carry) : "its power can't hold any radius";
         String safety = on ? "SAFETY OFF: no retreat; it collapses when the charge runs out"
             : armed ? "Confirm: the field will not save itself and collapses when the charge runs out"
-            : retreat ? String.format("SAFETY RETREAT to radius %.0f to recharge; back to %.0f at 80%%", v(11), v(9))
-            : strainNow > 0.05 ? String.format("FAILING, strain %.0f%%: %s", 100 * strainNow, sustain)
+            : retreat ? String.format("SAFETY RETREAT to radius %.0f to recharge; back to %.0f at 80 %%", v(11), v(9))
+            : strainNow > 0.05 ? String.format("FAILING, strain %.0f %%: %s", 100 * strainNow, sustain)
             : "Safety: on";
         int ly = by + 68;
         for (var line : font.split(Component.literal(safety), 300)) {
@@ -256,7 +256,7 @@ public final class ConsoleScreen extends Screen {
         g.fill(x, by, x + 300, by + 10, 0xFF202028);
         g.fill(x, by, x + (int) (300 * Math.max(0, Math.min(1, share))), by + 10, feeding ? 0xFF70C0F0 : share < 0.25 ? 0xFFD05030 : 0xFF5080B0);
         if (keep > 0) g.fill(x + (int) (300 * keep), by - 2, x + (int) (300 * keep) + 1, by + 12, 0xFFFFFFFF);
-        String t = String.format("Your suit %.0f%%: %s of %s%s", 100 * share, mods.eln.api.Meters.joules(e), mods.eln.api.Meters.joules(max),
+        String t = String.format("Your suit %.0f %%: %s of %s%s", 100 * share, mods.eln.api.Meters.joules(e), mods.eln.api.Meters.joules(max),
             bat >= 1 ? ", batteries " + mods.eln.api.Meters.joules(bat) : "");
         g.text(font, t, x + 3, by + 1, 0xFFFFFFFF);
     }

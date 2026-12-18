@@ -92,7 +92,7 @@ exchangers turn part of that into steam for a steam turbine.
 2. **Water path (side B), the other way:** the feed pump (about 16 bar) into the economiser's B at the **front**
    (where the exhaust leaves, coolest), out at its back, through a **Pipe Throttle Valve**, into the raiser's B at its front.
 3. **Steam:** off the raiser's B at the back, **top row**, into a separator tank, and from its top to a steam turbine
-   (for example a 400V HP Steam Turbine driving a 400V Generator).
+   (for example a 400 V HP Steam Turbine driving a 400 V Generator).
 4. **Two controls:**
    * **Level:** the raiser's water side holds only 8 B, about a minute of steaming. The feed valve must follow its level:
      open more as it drops, less as it rises.
@@ -107,7 +107,7 @@ Measured, the turbine burning 26.1 kW of fuel for 7.5 kW of shaft power (28.8 %)
 
 ### Condensate reheat in a small plant
 
-For a boiler and a **230V Steam Turbine** with a **Steam Condenser**: the condenser hands back its water at about
+For a boiler and a **230 V Steam Turbine** with a **Steam Condenser**: the condenser hands back its water at about
 35 °C, and the boiler spends fuel heating it again. Heat it with the furnace's flue instead.
 
 1. **Water (side A):** the condenser's pump outlet into the exchanger's A at the **back**, out of its front into the

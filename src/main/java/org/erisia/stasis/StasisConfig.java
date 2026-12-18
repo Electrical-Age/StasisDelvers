@@ -115,7 +115,7 @@ public final class StasisConfig {
         RIFT_ORE_SHARE = b.comment("Share of rift wall and strata rock that becomes ore, in veins (Baughn: 6-8 times the old 0.006 scatter).")
             .defineInRange("riftOreShare", 0.042, 0.0, 0.2);
         CRYSTAL_STAGE_SECONDS = b.comment("Seconds of strata weather (mist, violet or rift, outside fields) per rift crystal growth stage:",
-                "small after one, cluster after four. A pocket is in weather 75% of the time.")
+                "small after one, cluster after four. A pocket is in weather 75 % of the time.")
             .defineInRange("crystalStageSeconds", 1200, 10, 86400);
         RIFT_DESTINATIONS = b.comment("Where static rifts lead, as dimension:weight (Baughn: the End 2, the Nether 1). Packs can add",
                 "dimensions. Gate rifts in stronghold portal rooms always lead to the End. Worldgen: new chunks only.")

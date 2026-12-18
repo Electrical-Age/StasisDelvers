@@ -8,7 +8,7 @@ navigation:
 
 # Keeping It: The Bank in the Cellar
 
-**Day 11 — Stability at the fencepost: 52%**
+**Day 11 — Stability at the fencepost: 52 %**
 
 Half the valley's clock has gone missing, Kid, and my stone furnace still cannot keep a lamp lit five minutes past the last shovel of coal.
 

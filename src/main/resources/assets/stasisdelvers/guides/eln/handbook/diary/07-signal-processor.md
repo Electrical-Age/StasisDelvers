@@ -8,7 +8,7 @@ navigation:
 
 # The Signal Processor: A Handful of Chips
 
-**Day 19 — Stability at the fencepost: 29%**
+**Day 19 — Stability at the fencepost: 29 %**
 
 The drifting clouds are thicker this week. One of them, a low bruise-coloured bank of mist forty paces wide, slid across the lower pasture at noon. While it hung over the fence, the crows in the rowan tree stopped mid-caw with their beaks open, and the rain froze in mid-air like glass beads on wire. Ten minutes later the cloud drifted east into the ravine, the whole shower hit the mud at once, and the crows finished swearing and cleared off.
 

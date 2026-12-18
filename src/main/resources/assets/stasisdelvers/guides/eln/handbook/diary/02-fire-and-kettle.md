@@ -8,7 +8,7 @@ navigation:
 
 # Fire and the Kettle: A Kettle with a Dynamo
 
-**Day 4 — Stability at the fencepost: 74%**
+**Day 4 — Stability at the fencepost: 74 %**
 
 The lower valley went still at four o'clock this morning.
 
@@ -20,11 +20,11 @@ First thing after breakfast I built the **Multimeter** I promised myself two nig
 
 So today I built a kettle.
 
-Its proper name is the **48V Compact Steam Turbine**, paired with a **Stone Heat Furnace**. Back at the Authority we called this sort of rig a packaged cogeneration unit, though a boiler inspector would have had a fit on the spot. Boiler, governor, dynamo, and air-cooled condenser are all crammed into one iron box.
+Its proper name is the **48 V Compact Steam Turbine**, paired with a **Stone Heat Furnace**. Back at the Authority we called this sort of rig a packaged cogeneration unit, though a boiler inspector would have had a fit on the spot. Boiler, governor, dynamo, and air-cooled condenser are all crammed into one iron box.
 
-Placement matters, so do it in order. Set the **48V Compact Steam Turbine** down first. It faces you when placed, generator end towards you. Stand in front of it and look to your left: that square of bare metal on the side is the **copper heat pad**. The **Stone Heat Furnace** only delivers heat out of its **back**. Walk around so you are facing that copper pad, then place the furnace flush against it so the back of the furnace sits squarely on the copper. Machines like these pass heat block to block just by touching. No thermal cable between them.
+Placement matters, so do it in order. Set the **48 V Compact Steam Turbine** down first. It faces you when placed, generator end towards you. Stand in front of it and look to your left: that square of bare metal on the side is the **copper heat pad**. The **Stone Heat Furnace** only delivers heat out of its **back**. Walk around so you are facing that copper pad, then place the furnace flush against it so the back of the furnace sits squarely on the copper. Machines like these pass heat block to block just by touching. No thermal cable between them.
 
-> **Picture to come:** Early steam rig in a timber shed. The back of a Stone Heat Furnace sits flush against the copper heat pad on the left side of a 48V Compact Steam Turbine. Low Voltage Cable runs straight from the turbine's front terminal plate up to a wall-mounted Lamp Socket in Cable mode holding a lit 48V Carbon Incandescent Light Bulb, with no Ground Cable on the line.
+> **Picture to come:** Early steam rig in a timber shed. The back of a Stone Heat Furnace sits flush against the copper heat pad on the left side of a 48 V Compact Steam Turbine. Low Voltage Cable runs straight from the turbine's front terminal plate up to a wall-mounted Lamp Socket in Cable mode holding a lit 48 V Carbon Incandescent Light Bulb, with no Ground Cable on the line.
 
 Next, fill the boiler. Right-click the turbine with buckets of water. The tank holds four buckets, 4000 mB in all, and accepts another bucket whenever there is 1000 mB of room. Later on you can pipe water into the top flange: an Electrical Age water pipe feeds a built-in float valve that tops the tank up to 3000 mB, and other water pipes work too. Crouch while looking at the turbine casing to see every gauge line, water level included.
 
@@ -52,7 +52,7 @@ Sixty-two watts! The firebox was glowing cherry-red behind its grate. Why was th
 
 What that message and its neighbours mean is listed under [reading the gauges](../reference/early-heat.md#reading-the-gauges). At twenty-five volts, a 48 V 25 W carbon bulb only draws about **6.5 W**—dim enough that it stops keeping monsters out of the yard. I cut the workshop load so the lamp could burn bright for the night, and went to bed muttering at the ceiling.
 
-**Day 5 — Stability at the fencepost: 71%**
+**Day 5 — Stability at the fencepost: 71 %**
 
 I drank a cup of chicory coffee this morning and apologised to Carnot.
 
@@ -62,7 +62,7 @@ Picture filling a bath from a jug. **Temperature**, in degrees Celsius, is how h
 
 A bare **Stone Heat Furnace** burns a **1 kW** fire. Twenty percent of that heat goes straight up the flue, so only eighty percent heats the furnace, and the stone shell sheds a bit more to the room before the rest crosses into the boiler.
 
-Now look at the **48V Compact Steam Turbine**. Its efficiency is **10%**. Write that yardstick across the front of your notebook, because we will judge every heat engine in this ledger by the same rule: out of every ten watts of heat that enter the boiler, one watt comes out the wire as electricity and nine watts warm the shed through the air-cooled condenser fins.
+Now look at the **48 V Compact Steam Turbine**. Its efficiency is **10 %**. Write that yardstick across the front of your notebook, because we will judge every heat engine in this ledger by the same rule: out of every ten watts of heat that enter the boiler, one watt comes out the wire as electricity and nine watts warm the shed through the air-cooled condenser fins.
 
 The arithmetic is plain enough:
 
@@ -82,13 +82,13 @@ The condenser saves ninety-seven percent of the steam, losing just three percent
 
 If the tank runs dry, the turbine stops making power and stops taking heat. A bare furnace cannot climb hot enough to hurt itself, so it just sits there sulking. A furnace with even one **Combustion Chamber** at full fire is another matter: with nowhere for the heat to go—dry boiler or uncoupled back—it climbs straight past **800 °C**, burns out in place, and sets the shed alight. You can repair a burnt-out furnace with a single **Combustion Chamber**, though remember that a repaired furnace wakes up on **Declining fuel** and will refuse coal until you flip the button back. And never tip cold water into a boiling-dry turbine expecting mercy: refilling a hot turbine vents water straight back out as steam until the iron cools below **180 °C**.
 
-Do not rely on your memory to keep the tank topped up. Put a regulator in the furnace's regulator slot. Without one, the slider just sets fire strength. With an **On/Off Regulator** (the 1% or the 10% kind; either works), the slider becomes a temperature limit from **20 to 1000 °C**. Later, once we can make a Cheap Chip, an **Analogue Regulator** will throttle the fire smoothly and hold the setting within a few degrees, instead of clicking hard on and off. Coupled to a wet turbine, the furnace sits somewhere around **150–170 °C**. Set the limit comfortably above that, and far below where the furnace burns out. While there is water in the kettle, the fire runs flat out; if the tank ever goes dry, the damper shuts within seconds, the furnace overshoots by a few dozen degrees at most, and the roof over your head is saved.
+Do not rely on your memory to keep the tank topped up. Put a regulator in the furnace's regulator slot. Without one, the slider just sets fire strength. With an **On/Off Regulator** (the 1 % or the 10 % kind; either works), the slider becomes a temperature limit from **20 to 1000 °C**. Later, once we can make a Cheap Chip, an **Analogue Regulator** will throttle the fire smoothly and hold the setting within a few degrees, instead of clicking hard on and off. Coupled to a wet turbine, the furnace sits somewhere around **150–170 °C**. Set the limit comfortably above that, and far below where the furnace burns out. While there is water in the kettle, the fire runs flat out; if the tank ever goes dry, the damper shuts within seconds, the furnace overshoots by a few dozen degrees at most, and the roof over your head is saved.
 
 There is also a port on the furnace's left and right sides that takes a **5 V** control signal to set the fire from outside, which will matter once we start building real grid controls. All the furnace and turbine numbers are collected in [the device table](../reference/early-heat.md#device-numbers).
 
-Tonight, for the first time since the lower valley froze, the yard stayed quiet. With a proper forty-eight volts on the **Lamp Socket** above the shed door, the 25 W **48V Carbon Incandescent Light Bulb** burns bright enough to keep the dark at bay—nothing foul can spawn within nine paces of a lit electric bulb, provided you actually feed it the voltage it asks for. Two zombies shambled out of the pines around midnight, squinted into the glare, and turned right back into the trees. It will not stop the Endermen, mind you. Nothing stops the Endermen.
+Tonight, for the first time since the lower valley froze, the yard stayed quiet. With a proper forty-eight volts on the **Lamp Socket** above the shed door, the 25 W **48 V Carbon Incandescent Light Bulb** burns bright enough to keep the dark at bay—nothing foul can spawn within nine paces of a lit electric bulb, provided you actually feed it the voltage it asks for. Two zombies shambled out of the pines around midnight, squinted into the glare, and turned right back into the trees. It will not stop the Endermen, mind you. Nothing stops the Endermen.
 
-*My tidied-up notes for this chapter: [Early Heat and the 48V Compact Steam Turbine](../reference/early-heat.md).*
+*My tidied-up notes for this chapter: [Early Heat and the 48 V Compact Steam Turbine](../reference/early-heat.md).*
 
 ---
 

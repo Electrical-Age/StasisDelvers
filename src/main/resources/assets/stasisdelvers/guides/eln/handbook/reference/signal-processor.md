@@ -104,7 +104,7 @@ The status line reads `N Cheap Chip(s) required` in green when enough chips are 
 
 * **Hysteresis latch (`rs()` set-first):** `rs(A<0.6, A>0.8)` *(2 Cheap Chips)*: sets to 5 V when `A` falls below `0.6` (3 V), resets to 0 V when `A` rises past `0.8` (4 V).
 * **Night-time switch (`daytime`):** `daytime>0.5` *(1 Cheap Chip)*: outputs 5 V from sunset to sunrise.
-* **Battery charge input (`batteryCharge(u)`):** `batteryCharge()` expects `u = U / U_nominal`, not the raw `0..1` probe reading. Map the probe's window into that ratio: for a voltage probe spanning 80%–120% of nominal, `batteryCharge(0.8+0.4*A)`.
+* **Battery charge input (`batteryCharge(u)`):** `batteryCharge()` expects `u = U / U_nominal`, not the raw `0..1` probe reading. Map the probe's window into that ratio: for a voltage probe spanning 80 %–120 % of nominal, `batteryCharge(0.8+0.4*A)`.
 
 ---
 

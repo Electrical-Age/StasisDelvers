@@ -46,8 +46,8 @@ A panel is not a battery. It gives about the same current whatever you ask, up t
 | Short-circuit current | 6.07 A | 6.13 A | 6.24 A |
 | Best point | 634 W at 108 V | 593 W at 101 V | 520 W at 88 V |
 
-* **Cold panels give more volts:** open-circuit voltage falls **0.35% per kelvin**; current rises 0.05% per kelvin. A cold panel makes more power, and more voltage than you planned for.
-* **Weak light:** current scales with light, while voltage barely drops—quarter sun still gives over 90% of open-circuit voltage.
+* **Cold panels give more volts:** open-circuit voltage falls **0.35 % per kelvin**; current rises 0.05 % per kelvin. A cold panel makes more power, and more voltage than you planned for.
+* **Weak light:** current scales with light, while voltage barely drops—quarter sun still gives over 90 % of open-circuit voltage.
 * **Straight onto a battery:** acts as a current source near short-circuit current while the battery sits well below the best point. A 2x3 on a 48 V bank pushes about **300 W**, three fifths of its best, and keeps pushing into a full bank. A battery above the best point draws little.
 * **Bypass diode:** below 0 V a panel conducts backwards through its bypass, so a shaded panel in a series string sits near 0 V and the sunny ones carry on.
 * **Driven backwards hard:** a battery wired backwards across a panel overheats it; it **burns at 150 °C**. A reversed 48 V battery will burn a Small Solar Panel.
@@ -65,10 +65,10 @@ Rotating panels tilt east to west. Right-click one for a **Panel angle** slider,
 
 | Sun from overhead | Flat panel | Small Rotating + Tracker | 2x3 Rotating + Tracker |
 |---|---:|---:|---:|
-| 30° | 87% | 100% | 99% |
-| 45° | 71% | 100% | 92% |
-| 60° | 50% | 97% | 79% |
-| 75° | 26% | 87% | 61% |
+| 30° | 87 % | 100 % | 99 % |
+| 45° | 71 % | 100 % | 92 % |
+| 60° | 50 % | 97 % | 79 % |
+| 75° | 26 % | 87 % | 61 % |
 
 The fixed panels lie flat and take no tracker.
 
@@ -80,7 +80,7 @@ A wall-mounted step-down converter between a panel string and a battery. It hold
 |---|---|---|
 | Input rating, open circuit | **350 V** | **700 V** |
 | Rated power | 2 kW | 8 kW |
-| Efficiency | 94% | 97% |
+| Efficiency | 94 % | 97 % |
 | Tracker | perturb and observe: a step every second, hunts round the peak, follows changing light slowly | incremental conductance: sits on the peak, follows changing light quickly |
 | Stripe | orange | gold |
 
@@ -130,14 +130,14 @@ Maximum 2x3 panels in one series string:
 | 20 °C | 110.4 V | 2 | 3 | 4 | 6 | 11 |
 
 * **Two 2x3 panels** a string for the MPPT Charge Controller and **five** for the Advanced one stand any cold. The −20 °C row holds for the highest peaks too, which reach about −25 °C.
-* Five in a string is over 520 V when cold: it needs the **1kV Cable**.
+* Five in a string is over 520 V when cold: it needs the **1 kV Cable**.
 * More power: wire strings in parallel to add current without adding volts, up to the controller's rating, then add controllers.
 * **Parallel strings must match.** They all sit at one voltage. A shorter string beside a longer one gives little, or nothing once the voltage passes its open circuit. That does it no harm: above open circuit a panel takes no current.
 * Small panels reach about 15.6 V open circuit at −20 °C: up to 22 in a string on a 350 V controller.
 
 ### The 1 kV cable
 
-Its own tier, between 400 V and 11 kV, made for panel strings. The hand-made **1kV Cable Kit** lays **1.5 mm²** copper rated for 13 A; draw thicker gauges on the **230V Wire Drawing Machine**. It **trips at 1.3 kV** and wears a red-and-black twisted jacket.
+Its own tier, between 400 V and 11 kV, made for panel strings. The hand-made **1 kV Cable Kit** lays **1.5 mm²** copper rated for 13 A; draw thicker gauges on the **230 V Wire Drawing Machine**. It **trips at 1.3 kV** and wears a red-and-black twisted jacket.
 
 ## The field sun
 
