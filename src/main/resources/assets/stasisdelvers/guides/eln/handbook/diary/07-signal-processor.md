@@ -14,7 +14,7 @@ The drifting clouds are thicker this week. One of them, a low bruise-coloured ba
 
 I spent the afternoon crouched behind the battery rack with a soldering iron, losing an argument with my own wiring.
 
-If the furnace and the 48 V battery bank are going to mind themselves while I'm down in the mine, the shed needs a circuit that watches battery charge, drops the workshop tools below thirty percent, waits until the bank recovers past sixty before bringing them back, and minds the furnace fire cleanly. Building that out of discrete Schmitt Trigger Chips, Flip Flop Chips, Amplifiers, and PID Regulators was eating half a stone wall and a small fortune in Signal Cable. You would have labelled every strand in neat block letters, Kid, and still rolled your eyes at the mess.
+If the furnace and the 48 V battery bank are going to mind themselves while I'm down in the mine, the shed needs a circuit that watches battery charge, drops the workshop tools below thirty percent, waits until the bank recovers past sixty before bringing them back, and minds the furnace fire cleanly. Building that out of discrete Schmitt Trigger Chips, Flip-Flop Chips, Amplifiers, and PID Regulators was eating half a stone wall and a small fortune in Signal Cable. You would have labelled every strand in neat block letters, Kid, and still rolled your eyes at the mess.
 
 Then I remembered the **Signal Processor** sitting at the back of the parts drawer.
 
