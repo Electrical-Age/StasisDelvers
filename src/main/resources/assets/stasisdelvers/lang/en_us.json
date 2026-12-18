@@ -15,7 +15,7 @@
   "item.stasisdelvers.stasis_boots": "Stasis-Proof E-Coal Boots",
   "block.stasisdelvers.lance_core": "Rift Lance Core",
   "tooltip.stasisdelvers.lance_core.0": "Place at a rift's rim with 3+ Stasis Tower Poles and a top boom over the eye.",
-  "tooltip.stasisdelvers.lance_core.1": "Use a Rift Focus on it (a Charged one for End rifts). Right-click: status.",
+  "tooltip.stasisdelvers.lance_core.1": "Use a Rift Focus on it (Charged for End rifts). Right-click: status.",
   "tooltip.stasisdelvers.lance_core.2": "Power (FE, e.g. EA's exporter): ~30-50 kW to breach, 10 kW to hold.",
   "tooltip.stasisdelvers.lance_core.3": "The breach shrinks the rift to a quarter and opens the gate: step into the eye.",
   "item.stasisdelvers.rift_focus": "Rift Focus",
@@ -25,8 +25,8 @@
   "tooltip.stasisdelvers.stasis_tower.0": "Stack two to form a tower core, which runs a stasis field.",
   "tooltip.stasisdelvers.stasis_tower.1": "Power (FE, e.g. EA's exporter) into any face; starts when half charged.",
   "tooltip.stasisdelvers.stasis_tower.2": "Stack Stasis Tower Poles on top; booms can start at the top block.",
-  "tooltip.stasisdelvers.stasis_tower.3": "Right-click: console. Sneak-use: status in chat.",
-  "tooltip.stasisdelvers.stasis_tower_segment.0": "Stack on a tower core's top to raise the mast and widen the field.",
+  "tooltip.stasisdelvers.stasis_tower.3": "Use: console. Sneak-use: status in chat.",
+  "tooltip.stasisdelvers.stasis_tower_segment.0": "Stack on top of a tower core to raise the mast and widen the field.",
   "tooltip.stasisdelvers.stasis_tower_segment.1": "Use a pole on the mast to extend it upwards.",
   "tooltip.stasisdelvers.stasis_tower_segment.2": "Sneak-use on a mast pole's side to start a boom.",
   "tooltip.stasisdelvers.stasis_tower_segment.3": "Climbable like scaffolding. The tower takes shape around the poles.",
@@ -187,5 +187,5 @@
   "entity.stasisdelvers.field_wagon": "Field Wagon",
   "block.stasisdelvers.field_wagon_dock": "Field Wagon Dock",
   "message.stasisdelvers.field_wagon.charge": "Field wagon: %1$s %% (%2$s of %3$s)",
-  "message.stasisdelvers.field_wagon.low": "Field wagon below 10 %%: find a field or a dock"
+  "message.stasisdelvers.field_wagon.low": "Field wagon below 10 %: find a field or a dock"
 }
