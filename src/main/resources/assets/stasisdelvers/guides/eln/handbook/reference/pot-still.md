@@ -137,7 +137,7 @@ is the mixed cut between two fuels. Keep it apart, and put it back in with the n
 A batch takes about 9 minutes at 5 kW and about 26 minutes at 2 kW. The cuts come out the same either way.
 
 With a regulator in the furnace (an On/Off Regulator or an Analogue Regulator) the Throttle slider is replaced by a
-**Set point**. Set it to 490 °C: the furnace then cannot overheat the pot if you forget it.
+**Set point**, which keeps the furnace from overheating the pot if you forget it.
 
 ### A purer Gasoline
 

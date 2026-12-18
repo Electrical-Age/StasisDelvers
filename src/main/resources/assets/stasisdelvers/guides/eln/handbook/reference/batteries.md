@@ -61,13 +61,7 @@ Batteries follow a lead-acid curve built from 2 V cells — 24 cells for a 48 V 
 
 On a plain 48 V bus, a loaded compact steam turbine holds ~47.7 V, leaving a bank stuck around a third charged. With all loads off, the turbine idles at 50.4 V and reaches only ~82 %.
 
-To float-charge a 48 V bank at 54 V, step the line voltage up by **9:8** with a **Transformer (DC-DC)** — see [the transformer reference](transformer.md).
-
-**Example 9:8 winding on a Cheap Ferromagnetic Core**
-- Core limits: 4 V per turn max, window 150 turns·mm².
-- **Primary** on the left: 16 turns of 2.5 mm² wire — 48 V side.
-- **Secondary** on the right: 18 turns of 2.5 mm² wire — 54 V bank side.
-- Operating point: 3 V per turn, window 85 turns·mm².
+A bank only fills when the line sits above its resting voltage, so a full float charge needs the line stepped up with a **Transformer (DC-DC)** (see [the transformer reference](transformer.md)).
 
 **Two-way caveat**: a transformer conducts in both directions. When the generator stops, the bank feeds the line back through the transformer at **8/9** of its own voltage. A resting full bank near 51 V supplies roughly 45 V to the 48 V bus.
 

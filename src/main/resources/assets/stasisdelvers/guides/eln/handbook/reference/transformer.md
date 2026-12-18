@@ -63,35 +63,19 @@ A winding slot takes a **Winding** item only (cable kits are refused; ones alrea
 The wire's **insulation** must suit the voltage on its side (a 230 V winding on the 400 V side is asking for trouble),
 and its **cross-section** both sets its current rating and fills the window.
 
-## Worked windings
+## Fitting one
 
-Copper presets: 48 V cable 2.5 mm², 230 V and 400 V 1.5 mm², 11 kV 0.5 mm².
+1. Place the transformer. It starts **Switched off**.
+2. Put the core in the middle, the primary winding in the green slot and the secondary in the yellow slot. The screen
+   shows the ratio, the expected output, the volts per turn and the window used.
+3. Lay cable to the **left** face from the supply and from the **right** face to the load.
+4. Check the screen: volts per turn under the core's limit, the window not overfilled. If both sides are already live,
+   it also says how far the ratio is from what's there.
+5. Press **Switched off** so it reads **Switched on**. Changing a winding or the core, or a burn and repair, switches it
+   off again.
 
-| Step | Core | Primary | Secondary | Out | Volts per turn | Window used |
-|---|---|---|---|---|---|---|
-| 48 V → 230 V | Cheap | 12 turns, 2.5 mm² (48 V) | 58 turns, 1.5 mm² (230 V) | 232 V | 4.0 | 117 of 150 |
-| 48 V → 230 V | Average | 6 turns, 2.5 mm² | 29 turns, 1.5 mm² | 232 V | 8.0 | 59 of 300 |
-| 48 V → 230 V | Optimal | 5 turns, 2.5 mm² | 24 turns, 1.5 mm² | 230.4 V | 9.6 | 49 of 800 |
-| 230 V → 400 V | Average | 29 turns, 1.5 mm² (230 V) | 50 turns, 1.5 mm² (400 V) | 396.6 V | 7.9 | 119 of 300 |
-| 230 V → 400 V | Optimal | 23 turns, 1.5 mm² | 40 turns, 1.5 mm² | 400 V | 10.0 | 95 of 800 |
-| 400 V → 11 kV | Optimal | 25 turns, 1.5 mm² (400 V) | 688 turns, 0.5 mm² (11 kV) | 11 kV | 16.0 | 382 of 800 |
-
-A cheap core can't do 230 V → 400 V: at 4 V a turn it needs 58 turns on the primary and 100 on the secondary, and
-158 turns of 1.5 mm² overfill its window. Stepping **down** is the same table read right to left (swap the windings).
-
-## Guide: your first step-up (48 V → 230 V)
-
-1. Make a **Cheap Ferromagnetic Core** and the windings: 12 turns of 2.5 mm² wire and 58 turns of 1.5 mm² 230 V wire.
-   By hand you only get 1.5 mm² (rated 13 A): fine for the 230 V side, but on the 48 V side it carries only about
-   **620 W** (13 A × 48 V) before it overheats. For a full 1 kW, draw the 12-turn primary in 2.5 mm² (21 A) on a
-   **Wire Drawing Machine**.
-2. Place the transformer. It starts **Switched off**.
-3. Put the core in the middle, the 12-turn winding in the green (primary) slot, the 58-turn winding in the yellow
-   (secondary) slot. The screen shows the ratio, the expected output, the volts per turn and the window.
-4. Lay cable from a kit (or the Toolbag) from your 48 V supply to the **left** face and from the **right** face to the 230 V load (bottom edge).
-5. Check the screen: **expected output about 232 V, volts per turn 4.0 (under 4.4), window 117 of 150**. If both sides
-   are already live, it also says how far the ratio is from what's there.
-6. Press **Switched off** so it reads **Switched on**. Changing a winding or the core, or a burn and repair, switches it off again.
+Stepping **down** is the same transformer with the windings swapped. Hand-made windings are 1.5 mm² (rated 13 A), which
+limits what a low-voltage primary can carry; thicker wire comes from a **Wire Drawing Machine**.
 
 ## Variable Transformer (DC-DC)
 

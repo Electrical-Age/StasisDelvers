@@ -80,48 +80,15 @@ Rules of thumb:
 * It is narrow inside: a stream loses a little pressure crossing it, more through a lone block than a stack. A
   reheater's 44 g/s of crossover steam needs about 5 kPa across a 2 × 2 × 4; a pump or a boiler covers that easily.
 
-## Builds
+## Where it pays
 
-### Combined cycle: a gas turbine's exhaust raises steam
-
-This is what the exchanger is for. A gas turbine throws away about 70 % of its fuel as exhaust at 500 °C. Two 2 × 2 × 2
-exchangers turn part of that into steam for a steam turbine.
-
-1. **Exhaust path (side A):** gas turbine exhaust into the **raiser**'s A at the back, out at its front, through a pipe
-   into the **economiser**'s A at the back, and out of its front to the air.
-2. **Water path (side B), the other way:** the feed pump (about 16 bar) into the economiser's B at the **front**
-   (where the exhaust leaves, coolest), out at its back, through a **Pipe Throttle Valve**, into the raiser's B at its front.
-3. **Steam:** off the raiser's B at the back, **top row**, into a separator tank, and from its top to a steam turbine
-   (for example a 400 V HP Steam Turbine driving a 400 V Generator).
-4. **Two controls:**
-   * **Level:** the raiser's water side holds only 8 B, about a minute of steaming. The feed valve must follow its level:
-     open more as it drops, less as it rises.
-   * **Pressure:** the steam turbine's throttle holds the raiser at about 14 bar. Wide open, the pressure falls and each
-     kg of steam does less work.
-
-Measured, the turbine burning 26.1 kW of fuel for 7.5 kW of shaft power (28.8 %):
-
-* The raiser took **10.9 kW** and the economiser **3.8 kW** from 18.6 kW of exhaust. The exhaust leaves at about 115 °C.
-* The water went 20 → about 180 °C in the economiser, and boiled in the raiser at 14 bar: **4.7 g/s** of steam.
-* The steam turbine made **1.7 kW**. Together: **9.2 kW from the same fuel, 35 %, +22 %** over the gas turbine alone.
-
-### Condensate reheat in a small plant
-
-For a boiler and a **230 V Steam Turbine** with a **Steam Condenser**: the condenser hands back its water at about
-35 °C, and the boiler spends fuel heating it again. Heat it with the furnace's flue instead.
-
-1. **Water (side A):** the condenser's pump outlet into the exchanger's A at the **back**, out of its front into the
-   boiler's feed flange. A 2 × 2 × 1 (50 W/K) is plenty.
-2. **Flue (side B):** a pipe from the furnace's flue flange into B at the **front**, out at the back to a chimney or the
-   air.
-3. The turbine's throttle holds the boiler pressure (8 bar in the figures below).
-
-Measured, two such plants side by side, each boiler fired at the same 12 kW (a furnace's share; its flue carries about
-5.3 kW over the ambient at 300 °C):
-
-* The condensate went **34 → 167 °C**. The exchanger took **3.0 kW** from the flue.
-* The plant without it made **2.19 kW**; with it, **2.70 kW**: **+23 %** from the same fuel.
-* The feed can't get hotter than the boiler's boiling point (170 °C at 8 bar). A bigger exchanger buys nothing more.
+* **Behind a gas turbine:** about 70 % of a gas turbine's fuel leaves as exhaust at 500 °C. Run that exhaust through an
+  exchanger against feed water and it raises steam for a steam turbine, from the same fuel. Water and exhaust flow
+  opposite ways; the water enters where the exhaust leaves, coolest. A boiling exchanger holds little water (8 B in a
+  2 × 2 × 2), so its feed must follow its level, and the steam turbine's throttle holds its pressure.
+* **Reheating condensate:** a condenser hands back its water at about 35 °C, and the boiler spends fuel heating it
+  again. A furnace's flue can do that instead. The feed can't get hotter than the boiler's boiling point, so a small
+  exchanger is enough.
 
 ## Common mistakes
 
