@@ -14,13 +14,13 @@ Half the valley's clock has gone missing, Kid, and my stone furnace still cannot
 
 The compact steam turbine from Day 5 does honest work while the grate is hot — two hundred and twenty watts, steady enough to see my bench by. The trouble with steam is that it has no memory. Let the fire drop while you fetch lead from the mine and the workshop goes black. Back on Day 2 I got a lamp going off a **Single-Use Battery**, and it did its job, right up until it died. Do not try to push current back into one. It will not take a charge; it will only sit there getting hot until you regret it. What I needed was a proper store in the cellar.
 
-I started at the bench with a **Cost Oriented Battery** — 48 V, 250 W rated, 60 kJ. Four minutes at full pull. Fine for a test rig, useless for a night's lighting. So I built four **Capacity Oriented Battery** blocks instead. They hold 240 kJ apiece, four times the energy, and trickle out 125 W for over half an hour.
+I started at the bench with a **Cost-Oriented Battery** — 48 V, 250 W rated, 60 kJ. Four minutes at full pull. Fine for a test rig, useless for a night's lighting. So I built four **Capacity-Oriented Battery** blocks instead. They hold 240 kJ apiece, four times the energy, and trickle out 125 W for over half an hour.
 
-That is where I got cocky. Every other battery on my bench is 48 V, so my hands moved faster than my head. I set the first Capacity Oriented block on the cellar flags, tied its minus terminal to a **Ground Cable** — remember, unlike the turbine, a battery's minus floats and needs its own earth — and clipped the plus straight onto the 48 V bus to check the wiring.
+That is where I got cocky. Every other battery on my bench is 48 V, so my hands moved faster than my head. I set the first Capacity-Oriented block on the cellar flags, tied its minus terminal to a **Ground Cable** — remember, unlike the turbine, a battery's minus floats and needs its own earth — and clipped the plus straight onto the 48 V bus to check the wiring.
 
 Pop. A smell of cooked lead, a blackened casing, and the workshop lamps jumped.
 
-Capacity Oriented blocks are **12 V**. Nothing in this valley runs on 12 V, which is the point: you are meant to wire four of them in series. Feed a 12 V battery 48 V and you are well past 1.4 times its rated voltage, which means it burns on the spot. I had to make a fifth block just to right-click the burnt casing and repair the mess. Cheap lesson, all things considered. A whole substation used to go up for less carelessness than that.
+Capacity-Oriented blocks are **12 V**. Nothing in this valley runs on 12 V, which is the point: you are meant to wire four of them in series. Feed a 12 V battery 48 V and you are well past 1.4 times its rated voltage, which means it burns on the spot. I had to make a fifth block just to right-click the burnt casing and repair the mess. Cheap lesson, all things considered. A whole substation used to go up for less carelessness than that.
 
 I wired the four survivors the right way: plus of the first to minus of the next, all the way along the rack, with only the bottom minus tied to ground. Four 12 V blocks in series give a 48 V string rated at 500 W and 960 kJ. Plenty to keep the house lit through the dark.
 

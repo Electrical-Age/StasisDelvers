@@ -28,17 +28,17 @@ item_ids:
 
 | Block | Voltage | Rated power | Energy | Time at rated power | Notes |
 |---|---:|---:|---:|---:|---|
-| **Cost Oriented Battery** | 48 V | 250 W | 60 kJ | 4 min | Base block for all rechargeable upgrades |
-| **Capacity Oriented Battery** | **12 V** | 125 W | 240 kJ | 32 min | Wire 4 in series for a 48 V bank: 500 W, 960 kJ |
-| **Current Oriented Battery** | 48 V | 1000 W | 40 kJ | 40 s | High draw, short duration |
-| **Voltage Oriented Battery** | 230 V | 250 W | 60 kJ | 4 min | High-voltage bus storage |
-| **Life Oriented Battery** | 48 V | 250 W | 60 kJ | 4 min | Wears 8× slower |
+| **Cost-Oriented Battery** | 48 V | 250 W | 60 kJ | 4 min | Base block for all rechargeable upgrades |
+| **Capacity-Oriented Battery** | **12 V** | 125 W | 240 kJ | 32 min | Wire 4 in series for a 48 V bank: 500 W, 960 kJ |
+| **Current-Oriented Battery** | 48 V | 1000 W | 40 kJ | 40 s | High draw, short duration |
+| **Voltage-Oriented Battery** | 230 V | 250 W | 60 kJ | 4 min | High-voltage bus storage |
+| **Life-Oriented Battery** | 48 V | 250 W | 60 kJ | 4 min | Wears 8× slower |
 | **Single-Use Battery** | 48 V | 500 W | 120 kJ | 4 min | Cannot be recharged; charging only heats it |
 
 - **Peak output**: maximum power is **1.2× rated power**.
 - **Starting charge**: newly crafted rechargeable blocks start half charged.
 - **Terminals and grounding**: plus and minus sit at the bottom edge of two opposite side faces. Unlike turbines, a battery's minus floats — connect it to a **Ground Cable**.
-- **Series strings**: wire plus of one block to minus of the next, and ground only the bottom minus of the string: a Ground Cable anywhere else shorts the blocks below it. Nothing in the mod runs on 12 V; always place **Capacity Oriented Battery** blocks in series of four for a 48 V string. A single 12 V block on a 48 V line burns immediately.
+- **Series strings**: wire plus of one block to minus of the next, and ground only the bottom minus of the string: a Ground Cable anywhere else shorts the blocks below it. Nothing in the mod runs on 12 V; always place **Capacity-Oriented Battery** blocks in series of four for a 48 V string. A single 12 V block on a 48 V line burns immediately.
 - **Moving and repair**: mining a battery preserves its charge and wear. Right-click a burnt battery with a battery of the same type to repair it.
 
 ## Voltage and Charge
@@ -73,7 +73,7 @@ Wear is shown as **Life** in Jade and the item tooltip. Life is never restored, 
 - **Current**: wear scales with the square of current over rated current. At rated current, a battery loses half its Life in ~20 hours; at twice rated current it wears 4× faster. Charging wears the battery just as much as discharging.
 - **Temperature**: above 30 °C, wear doubles every 10 K, up to **16×**.
 - **Deep discharge**: running near empty increases wear by up to **4×**.
-- **Life Oriented Battery**: wears **8× slower** than standard blocks.
+- **Life-Oriented Battery**: wears **8× slower** than standard blocks.
 
 ### Heat
 Batteries heat with current and settle around **60 °C** at rated current. At **80 °C** the block burns and sets fire to nearby blocks.

@@ -45,11 +45,11 @@ item_ids:
 ## First power, batteries and early wiring
 
 * **Single-Use Battery:** First power source. Delivers **48 V**, rated **500 W**, holds **120 kJ** (240 s at 500 W). Placed full and cannot be recharged; pushing current back into it heats it until it burns. Its `+` and `−` terminals sit at the bottom edge of opposite side faces. Tie its `−` terminal to a **Ground Cable**.
-* **Rechargeable batteries:** All are made from a Cost Oriented battery, and runtime at rated load differs by type. Charging, wear and banks: [Batteries](batteries.md).
-  * **Cost Oriented:** 48 V, 60 kJ, 250 W (240 s at rated load). Takes lead, so it comes later.
-  * **Capacity Oriented:** 12 V, 240 kJ, 125 W (32 min at rated load).
-  * **Current Oriented:** 48 V, 40 kJ, 1000 W (40 s at rated load), for heavy short bursts.
-  * **Voltage Oriented:** 230 V, 60 kJ, 250 W. **Life Oriented:** as Cost Oriented, but wears 8× slower.
+* **Rechargeable batteries:** All are made from a Cost-Oriented battery, and runtime at rated load differs by type. Charging, wear and banks: [Batteries](batteries.md).
+  * **Cost-Oriented:** 48 V, 60 kJ, 250 W (240 s at rated load). Takes lead, so it comes later.
+  * **Capacity-Oriented:** 12 V, 240 kJ, 125 W (32 min at rated load).
+  * **Current-Oriented:** 48 V, 40 kJ, 1000 W (40 s at rated load), for heavy short bursts.
+  * **Voltage-Oriented:** 230 V, 60 kJ, 250 W. **Life-Oriented:** as Cost-Oriented, but wears 8× slower.
 * **Low Voltage Switch:** Connects at its front and back edges.
 * **Lamp sockets and early bulbs:** Simple Lamp Socket and Wall Lamp Socket are placed in wireless `Powered by Lamp Supply` mode. Right-click and switch the button to `Powered by cable` before wiring; a cable kit refuses to connect until you do. Early 48 V bulbs are the **Small 48 V Carbon** (15 W) and the **48 V Carbon** (25 W). Bulbs return internally to 0 V, so the circuit only closes through the battery's grounded minus. A lamp at too low a voltage stays dark.
 * **Rubber and resin:** A **Tree Resin Collector** works on any trunk with at least 4 leaves within 2 blocks. Yield is 0.75 resin per hour per trunk log, or 2.25 on Rubber Fig, split among collectors on the same face. A pot holds 2 resin; anything past that is lost, and collection stops while the chunk is unloaded. Smelt **Tree Resin → Raw Rubber → Rubber** in a furnace.
@@ -100,7 +100,7 @@ On an overloaded net, **only one failure occurs per tick: the single weakest com
 * **Electrical Fuse Holder + Lead Fuse:** One fuse type fits any cable. Right-click the holder with a Lead Fuse to load it; an empty-hand click opens its screen to set its **rating** in amps or remove a fuse (including a blown one). Blows at **~1.08×** its set rating (21 A if unset). The holder never burns.
 * **Electrical Breaker:** Its screen sets its **trip current** in amps and its `U_min` / `U_max` voltage window. Default `U_max` is **48 V**: raise `U_max` before connecting a 230 V or 400 V line, or it trips at once.
 * **Ground Cable:** Ties its net to 0 V through a tiny resistance. Place it on a face and end a cable on its pin. Cannot burn.
-* **Multimeter / AllMeter:** Right-click any device or cable to log voltage (`U`), current (`I`) and power (`P`) without opening its screen.
+* **Multimeter / All-Meter:** Right-click any device or cable to log voltage (`U`), current (`I`) and power (`P`) without opening its screen.
 * **Burnt devices:** A burnt device's expanded diagnostics list the repair parts it needs. Repairing a burnt machine never takes a Machine Block.
 
 ---
