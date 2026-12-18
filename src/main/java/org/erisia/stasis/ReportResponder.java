@@ -245,6 +245,7 @@ public final class ReportResponder {
             o.addProperty("status_text", t.statusText().getString());
             o.addProperty("structure_status", String.valueOf(t.structure.status));
             o.addProperty("structure_message", t.structure.message);
+            o.addProperty("structure_detail", t.structure.detail);
             TowerBlockEntity.Remnant r = t.remnant();
             if (r != null) {
                 JsonObject ro = new JsonObject();

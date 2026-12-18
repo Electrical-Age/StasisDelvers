@@ -166,8 +166,28 @@ public final class BugReport {
             if (r != null) Packager.deleteTree(r.tmp);
             cur = null;
             cooldownUntil = Util.getMillis() + COOLDOWN_MS;
-            say(mc, Component.literal("Bug report failed: " + t).withStyle(ChatFormatting.RED));
+            say(mc, Component.literal("Bug report failed: " + why(t)).withStyle(ChatFormatting.RED));
         }
+    }
+
+    /** An error as a chat line can say it: its message, else its kind (the stack trace is in the log). The bug report's
+     *  and the GPU profiler's. */
+    public static String why(Throwable t) {
+        if (t == null) return "unknown error";
+        String m = t.getMessage();
+        if (m == null || m.isBlank()) return t.getClass().getSimpleName();
+        // (a file error's message is only the path: NoSuchFileException, AccessDeniedException say what went wrong)
+        return t instanceof java.nio.file.FileSystemException ? t.getClass().getSimpleName() + ": " + m : m;
+    }
+
+    /** Why the report has no server info, for chat (the report's JSON keeps the code). */
+    static String serverStatusText(String status) {
+        if (status == null) return "unknown";
+        if (status.equals("timeout")) return "the server didn't answer in time";
+        if (status.startsWith("rate_limited")) return "asked too soon after the last report (once per 10 s)";
+        if (status.equals("no_channel")) return "this server doesn't send it";
+        if (status.startsWith("error")) return "it couldn't be asked for";
+        return status;
     }
 
     static String id(Minecraft mc) {
@@ -459,7 +479,7 @@ public final class BugReport {
         cooldownUntil = Util.getMillis() + COOLDOWN_MS;
         if (err != null || zip == null) {
             StasisDelvers.LOG.error("Bug report {} failed", r.id, err);
-            say(mc, Component.literal("Bug report failed: " + err).withStyle(ChatFormatting.RED));
+            say(mc, Component.literal("Bug report failed: " + why(err)).withStyle(ChatFormatting.RED));
             return;
         }
         StasisDelvers.LOG.info("Bug report saved: {}", zip.getFileName());
@@ -473,7 +493,7 @@ public final class BugReport {
         String parts = (r.shotIncluded ? "screenshot, " : "") + "game log tail, " + (r.chatIncluded ? "last 50 chat lines, " : "") + "inventory";
         MutableComponent msg = Component.literal("Bug report saved: ").append(file).append(" ").append(folder)
             .append(Component.literal(" - includes " + parts + "."));
-        if (!"ok".equals(serverStatus)) msg.append(Component.literal(" (server info unavailable: " + serverStatus + ")").withStyle(ChatFormatting.GRAY));
+        if (!"ok".equals(serverStatus)) msg.append(Component.literal(" (no server info: " + serverStatusText(serverStatus) + ")").withStyle(ChatFormatting.GRAY));
         say(mc, msg);
         say(mc, Component.literal("Please post it in the Discord bug channel, then run ").append(sent).append(Component.literal(".")));
         if (warn != null) say(mc, Component.literal(warn).withStyle(ChatFormatting.YELLOW));
@@ -484,7 +504,7 @@ public final class BugReport {
         if (cur == r) cur = null;
         cooldownUntil = Util.getMillis() + COOLDOWN_MS;
         Packager.deleteTree(r.tmp);
-        say(mc, Component.literal("Bug report failed: " + t).withStyle(ChatFormatting.RED));
+        say(mc, Component.literal("Bug report failed: " + why(t)).withStyle(ChatFormatting.RED));
     }
 
     /** A client-side chat line (the log when there's no HUD). The bug report's and the GPU profiler's. */
@@ -540,7 +560,8 @@ public final class BugReport {
             src.sendSuccess(() -> Component.literal("Marked as sent: " + String.join(", ", moved) + ". Thanks!"), false);
             return moved.size();
         } catch (IOException | RuntimeException ex) {
-            src.sendFailure(Component.literal("Could not move the report: " + ex));
+            StasisDelvers.LOG.warn("Could not mark bug report {} as sent", which, ex);
+            src.sendFailure(Component.literal("Could not move the report: " + why(ex)));
             return 0;
         }
     }

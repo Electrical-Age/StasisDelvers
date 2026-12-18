@@ -55,7 +55,7 @@ public final class AcceleratorLevers {
         sl.playSound(null, pos, net.minecraft.sounds.SoundEvents.LEVER_CLICK, net.minecraft.sounds.SoundSource.BLOCKS, 0.5f, 0.6f + 0.05f * step);
         String msg;
         if (temporal) {
-            msg = String.format("Temporal accelerator: %.1fx", TemporalAcceleratorBlock.rate(step))
+            msg = String.format("Temporal accelerator: %.1f×", TemporalAcceleratorBlock.rate(step))
                 + (TemporalAcceleratorBlock.coreBeside(sl, pos) != null ? "" : " (not against a tower core)");
         } else {
             var be = sl.getBlockEntity(pos) instanceof RoomMachineBlockEntity a ? a : null;

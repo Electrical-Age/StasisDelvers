@@ -41,7 +41,7 @@ public class LanceBlock extends Block implements EntityBlock {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (!(level.getBlockEntity(pos) instanceof LanceBlockEntity l)) return InteractionResult.PASS;
         if (!l.focus().isEmpty()) {
-            player.sendOverlayMessage(Component.literal("The lance already holds a focus (sneak-use with an empty hand to take it out)."));
+            player.sendOverlayMessage(Component.literal("The Rift Lance already holds a focus (sneak-use with an empty hand to take it out)."));
             return InteractionResult.SUCCESS_SERVER;
         }
         l.setFocus(stack.copyWithCount(1));

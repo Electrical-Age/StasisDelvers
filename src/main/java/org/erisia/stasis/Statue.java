@@ -292,7 +292,7 @@ public class Statue extends Entity {
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (!(level() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
         if (!player.getUUID().equals(owner) && !player.isCreative()) {
-            player.sendOverlayMessage(Component.literal("This statue won't move for you."));
+            player.sendOverlayMessage(Component.literal("This statue belongs to someone else."));
             return InteractionResult.FAIL;
         }
         // sneaking: a chest of its things, to take some (Baughn: like the Corpse mod); else all of it, back in place

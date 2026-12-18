@@ -117,6 +117,14 @@ public final class Remains {
     /** GameTests: a stand-in for where a rift's core is (building a real rift there is a test of its own). */
     public static volatile java.util.function.Predicate<net.minecraft.core.BlockPos> testRift;
 
+    /** A dimension as players call it ("Overworld", "the Nether", "the End"); another mod's by its id's path. */
+    static String dimensionName(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim) {
+        if (dim == net.minecraft.world.level.Level.OVERWORLD) return "Overworld";
+        if (dim == net.minecraft.world.level.Level.NETHER) return "the Nether";
+        if (dim == net.minecraft.world.level.Level.END) return "the End";
+        return dim.identifier().getPath();
+    }
+
     /** Owners whose body rose possessed in a rift: told so at respawn. */
     static final java.util.Set<java.util.UUID> RIFT_TAKEN = new java.util.HashSet<>();
 
@@ -128,7 +136,7 @@ public final class Remains {
         if (s != null && (s.getRemovalReason() == null || !s.getRemovalReason().shouldDestroy())) {   // (unloaded: its last place)
             var at = s.restingPlace();   // (still sinking through the sea: where it will lie)
             p.sendSystemMessage(Component.literal(String.format("Your remains lie at %d %d %d (%s).", at.getX(), at.getY(), at.getZ(),
-                s.level().dimension().identifier())));
+                dimensionName(s.level().dimension()))));
             reachable(p, s);
         }
     }

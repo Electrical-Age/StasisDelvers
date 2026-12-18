@@ -55,7 +55,7 @@ public final class Lookup {
             throw new RefusedException(new Refusal(Refusal.Reason.NO_BOOM_DESIGN, String.format(
                     "boom %c y%d L%d: no valid boom design with its stays anchored at y%d (library key %s failed to solve); "
                     + "change the boom length or its height, or the booms above it", "ESWN".charAt(info.dir), info.yb,
-                    info.L, info.ya, Arrays.toString(key))));
+                    info.L, info.ya, Arrays.toString(key)), new Layout.Boom(info.yb, info.dir, info.L), null, 0));
         Library.Entry best = null;
         int bestD = 0;
         for (Library.Entry c : lib.booms.values()) {

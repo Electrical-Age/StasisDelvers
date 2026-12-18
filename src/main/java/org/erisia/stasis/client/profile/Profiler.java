@@ -184,14 +184,15 @@ public final class Profiler implements ProfileRun.Host {
         String took = mode == Mode.FULL ? "about 60 s" : "about 20 s";
         MutableComponent start = Component.literal("[Start]").withStyle(ChatFormatting.GREEN, ChatFormatting.UNDERLINE)
             .withStyle(s -> s.withClickEvent(new ClickEvent.RunCommand(cmd)));
-        src.sendSuccess(() -> Component.literal("GPU profile (" + took + "): measures how long Stasis' screen effect takes on your GPU, "
-            + "on this view, with parts of it switched off in turn and with both data paths"
-            + (mode == Mode.FULL ? ", then a few tiny test shaders" : "") + ". Close the chat after clicking and stand still; "
-            + "the screen will flicker between looks. Collected: your GPU and driver, OS, CPU, memory, video settings, window size, "
-            + "language, resource and shader pack names, mods and versions, Stasis' client settings, the dimension you're in, "
-            + "whether time stops there and how many fields, rifts and the like the effect draws, and the timings "
-            + "(no position or world contents). It's saved in stasisprofiles/ and uploaded to the server. ")
-            .append(start), false);
+        // (three lines, not one paragraph of a hundred words; what is collected stays in full)
+        src.sendSuccess(() -> Component.literal("GPU profile (" + took + "): times Stasis' screen effect on your GPU on this view, "
+            + "with parts of it switched off in turn and with both data paths" + (mode == Mode.FULL ? ", then a few tiny test shaders" : "")
+            + "."), false);
+        src.sendSuccess(() -> Component.literal("Collected: GPU and driver, OS, CPU, memory, video settings, window size, language, "
+            + "resource and shader pack names, mods and versions, Stasis' client settings, your dimension, whether time stops there, "
+            + "how many fields, rifts and the like the effect draws, and the timings. No position or world contents. Saved in "
+            + "stasisprofiles/ and uploaded to the server."), false);
+        src.sendSuccess(() -> Component.literal("Close the chat after clicking and stand still; the screen will flicker. ").append(start), false);
         return 1;
     }
 
@@ -293,7 +294,8 @@ public final class Profiler implements ProfileRun.Host {
         run.frame();
         ProfileRun.Phase now2 = run.current();
         if (now2 != null && now2 != before && run.stage() != ProfileRun.Stage.DONE)
-            BugReport.actionBar(mc, "GPU profile: " + now2.spec.name() + " (" + (run.phases().indexOf(now2) + 1) + "/" + run.phases().size() + "), stand still");
+            // (the step, not the phase's name: mask_lightning, live_ubo_again meant nothing to players; the file has them)
+            BugReport.actionBar(mc, "GPU profile: step " + (run.phases().indexOf(now2) + 1) + "/" + run.phases().size() + ", stand still");
         if (run.finished()) {
             finish();
             return;

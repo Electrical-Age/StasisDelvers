@@ -316,7 +316,7 @@ public final class Freezing {
     public static String creepWarning(boolean delverOnly, java.util.List<String> weak, boolean statue, double secs) {
         String why = weak.isEmpty() && delverOnly ? "A Delver suit can't keep this out" : "Suit: " + String.join(", ", weak);
         int t = (int) Math.ceil(secs);
-        return String.format("%s. Freezing: %s in %d:%02d", why, statue ? "statue" : "frozen stiff", t / 60, t % 60);
+        return String.format("%s. %s in %d:%02d", why, statue ? "Turning to a statue" : "Freezing stiff", t / 60, t % 60);
     }
 
     /** How long a full working suit holds out in a rift, in freezeTicks (8 s at 100); each missing piece takes a quarter,
@@ -444,7 +444,7 @@ public final class Freezing {
 
     /** A field wagon let go of its train in stopped land (spent, or the train no longer readable): its riders get the grace period (compat/trainmod). */
     public static void trainLetGo(ServerLevel level, java.util.List<ServerPlayer> riders) {
-        graceIfStopped(level, riders, "Your train's field wagon has let go: time stops here. Get to safety!");
+        graceIfStopped(level, riders, "Your train's Field Wagon has given out: time stops here. Get to safety!");
     }
 
     /** chat: send the message to chat, not the action bar (where the grace countdown would overwrite it at once). */
@@ -474,7 +474,7 @@ public final class Freezing {
                 if (last != null && now - last < LOGIN_GRACE_EVERY && now >= last) {
                     long left = (LOGIN_GRACE_EVERY - (now - last) + 1199) / 1200;
                     p.sendSystemMessage(net.minecraft.network.chat.Component.literal("Time stops here, and your login grace is used up: the next in "
-                        + left + " min (once every 30 minutes).").withStyle(net.minecraft.ChatFormatting.RED));
+                        + left + " min (once every 30 min).").withStyle(net.minecraft.ChatFormatting.RED));
                     StasisNet.sendFields(p);
                     return;
                 }

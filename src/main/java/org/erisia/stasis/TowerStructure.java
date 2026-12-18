@@ -10,6 +10,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.erisia.stasis.towergen.Layout;
 import org.erisia.stasis.towergen.Library;
+import org.erisia.stasis.towergen.Refusal;
 import org.erisia.stasis.towergen.RefusedException;
 import org.erisia.stasis.towergen.TowerGen;
 
@@ -49,7 +50,10 @@ public final class TowerStructure {
 
     public Layout layout;          // as scanned (null: no mast)
     public Status status = Status.NONE;
+    /** For players: why it isn't built (INVALID, REFUSED), short enough for the console's three lines. */
     public String message = "";
+    /** The rules' or the solver's own words behind message (bug reports; logged too). Not saved. */
+    public String detail = "";
     public int ladderTop = -1;     // tower y of the ladder top (bottom ring of the transition bay), -1 none
     public int seed;
     private int quietTicks;
@@ -62,7 +66,10 @@ public final class TowerStructure {
     static final int PARTS_VERSION = 2;
     private int partsVersion = PARTS_VERSION;
 
-    record Outcome(Status status, String message, int ladderTop) {
+    record Outcome(Status status, String message, int ladderTop, String detail) {
+        Outcome(Status status, String message, int ladderTop) {
+            this(status, message, ladderTop, message);
+        }
     }
 
     /** Server tick. Returns true if the synced state changed (the block entity then sends an update). */
@@ -76,6 +83,7 @@ public final class TowerStructure {
                 quietTicks = 0;
                 status = l == null ? Status.NONE : Status.WAITING;
                 message = "";
+                detail = "";
                 if (l == null) changed |= resetParts(level, List.of());
                 changed = true;
             }
@@ -90,7 +98,8 @@ public final class TowerStructure {
         if (status == Status.WAITING && ++quietTicks >= DEBOUNCE && pending == null) {
             List<String> v = layout.violations();
             if (!v.isEmpty()) {
-                apply(level, core, new Outcome(Status.INVALID, String.join("; ", v), -1));
+                StasisDelvers.LOG.info("Tower layout at {} not allowed: {} ({})", core.toShortString(), String.join("; ", v), layout);
+                apply(level, core, new Outcome(Status.INVALID, invalidText(layout, String.join("; ", v)), -1, String.join("; ", v)));
                 return true;
             }
             status = Status.BUILDING;
@@ -123,14 +132,57 @@ public final class TowerStructure {
             if (gen == null) gen = new TowerGen(Library.shared());
             gen.seed = seed;
             TowerGen.Result r = gen.build(layout, Q);
-            if (r.refusal != null) return new Outcome(Status.REFUSED, r.refusal.message(), -1);
+            if (r.refusal != null) return refused(layout, r.refusal);
             return new Outcome(Status.OK, "", ladderTop(r));
         } catch (RefusedException e) {
-            return new Outcome(Status.REFUSED, e.refusal.message(), -1);
+            return refused(layout, e.refusal);
         } catch (RuntimeException e) {
             StasisDelvers.LOG.warn("Tower build failed for {}", layout, e);
             return new Outcome(Status.FAILED, String.valueOf(e), -1);
         }
+    }
+
+    private static Outcome refused(Layout layout, Refusal f) {
+        StasisDelvers.LOG.info("Tower refused for {}: {}", layout, f);
+        return new Outcome(Status.REFUSED, refusalText(f), -1, f.message());
+    }
+
+    private static final String[] SIDES = {"east", "south", "west", "north"};
+
+    /** A boom as players can find it: its side and how many blocks above the ground under the core it leaves the mast. */
+    static String boomName(Layout.Boom b) {
+        return "the " + SIDES[b.dir()] + " boom " + b.y() + " blocks up";
+    }
+
+    /**
+     * The solver's refusal in a line for players (the console shows three; the solver's message, with levels and
+     * library keys, ran past them and meant little to players). Which boom and what to change; the full text is logged
+     * and kept in detail.
+     */
+    static String refusalText(Refusal f) {
+        String which = f.boom() == null ? "a boom" : boomName(f.boom());
+        return switch (f.reason()) {
+            case STAY_RISE -> which + " is too close under " + (f.above() == null ? "the mast's top" : boomName(f.above()))
+                + " for its stays: " + (f.maxLength() >= 2 ? "shorten it to " + f.maxLength() + " or " : "") + "move them apart.";
+            case NO_BOOM_DESIGN -> "no design fits " + which + ": change its length or height, or the booms above it.";
+            case OVER_CATALOGUE -> "too tall for its booms to stand: lower the mast or shorten the long booms.";
+        };
+    }
+
+    /**
+     * Layout.violations for players, in poles (the rules count tower blocks, the core's two included): the first problem
+     * (the scan only makes masts, booms from y 2 up and one boom per side and level, so the others can't come up).
+     * raw when none of these fits.
+     */
+    static String invalidText(Layout l, String raw) {
+        if (l.H() < 4) return "the mast needs at least 2 poles.";
+        if (l.H() > 100) return "the mast can have at most " + (100 - TowerBlock.HEIGHT) + " poles.";
+        for (Layout.Boom b : l.booms()) {
+            if (b.y() > l.H() - 2) return boomName(b) + " needs at least 2 mast poles above it.";
+            if (b.length() < 2) return boomName(b) + " needs at least 2 poles.";
+            if (b.length() > l.H() - b.y()) return boomName(b) + " is too long: at most " + (l.H() - b.y()) + " poles there.";
+        }
+        return raw;
     }
 
     /**
@@ -160,6 +212,7 @@ public final class TowerStructure {
     private void apply(Level level, BlockPos core, Outcome o) {
         status = o.status();
         message = o.message();
+        detail = o.detail();
         ladderTop = o.ladderTop();
         partsVersion = PARTS_VERSION;
         List<long[]> parts = new ArrayList<>();      // pos, part
@@ -198,6 +251,7 @@ public final class TowerStructure {
         layout = null;
         status = Status.NONE;
         message = "";
+        detail = "";
         ladderTop = -1;
         dirty = true;
     }
@@ -267,7 +321,7 @@ public final class TowerStructure {
         while (above < 200 && TowerPoleBlock.isMast(level.getBlockState(q))) { above++; q = q.above(); }
         int k = below + 1, H = TowerBlock.HEIGHT + below + 1 + above, y = k + TowerBlock.HEIGHT;
         if (y > H - 2) return "A boom here needs at least 2 mast poles above it: raise the mast first.";
-        if (len > H - y) return "Too long: a boom can be at most as long as the mast above it (" + (H - y) + " here).";
+        if (len > H - y) return "Boom too long: at most " + (H - y) + " poles here (as long as the mast above it).";
         return null;
     }
 

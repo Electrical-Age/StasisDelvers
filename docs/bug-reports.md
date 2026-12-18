@@ -4,7 +4,7 @@ The client side is in `src/main/java/org/erisia/stasis/client/report/` unless a 
 The spec is `/var/lib/mclab/agent/notes/bugreport/SPEC.md`.
 
 ## What it does
-- F7 ("Send bug report", key category `stasisdelvers:keys`) takes a screenshot, collects the client's state,
+- F7 ("Save bug report", key category `stasisdelvers:keys`) takes a screenshot, collects the client's state,
   asks the server for its view, and writes a redacted zip to `<game>/bugreports/pending/`. Shift+F7 asks for
   a one-line note first (`NoteScreen.java`).
 - Uploading is manual: the player posts the zip in Discord, then runs `/bugreport sent [name]` (a client

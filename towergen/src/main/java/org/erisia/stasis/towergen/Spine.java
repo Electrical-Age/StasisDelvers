@@ -143,9 +143,9 @@ public final class Spine {
                         + "they must anchor at or below the boom at y%d (%c), so the highest mast ring level they can use "
                         + "is y%d (rise %d)", b.dirChar(), yb, L, need, capBy != null ? capBy.y() : H,
                         capBy != null ? capBy.dirChar() : '-', ya, ya - yb);
-                m += ya - yb >= c.STAY_MIN_RISE && maxL >= 2 ? String.format("; shorten it to at most %d or move the booms apart", maxL)
-                        : "; move the booms apart";
-                refusals.add(new Refusal(Refusal.Reason.STAY_RISE, m));
+                boolean shorten = ya - yb >= c.STAY_MIN_RISE && maxL >= 2;
+                m += shorten ? String.format("; shorten it to at most %d or move the booms apart", maxL) : "; move the booms apart";
+                refusals.add(new Refusal(Refusal.Reason.STAY_RISE, m, b, capBy, shorten ? maxL : 0));
             }
         }
         return out;
@@ -627,7 +627,8 @@ public final class Spine {
         if (!refusals.isEmpty()) {
             StringBuilder sb = new StringBuilder();
             for (Refusal f : refusals) sb.append(sb.length() > 0 ? "; " : "").append(f.message());
-            throw new RefusedException(new Refusal(Refusal.Reason.STAY_RISE, sb.toString()));
+            Refusal first = refusals.get(0);   // (players are told of the first; the message has them all)
+            throw new RefusedException(new Refusal(Refusal.Reason.STAY_RISE, sb.toString(), first.boom(), first.above(), first.maxLength()));
         }
         double[] tmp = new double[ys0.length];
         Arrays.fill(tmp, 1.5);

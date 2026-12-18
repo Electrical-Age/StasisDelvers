@@ -28,7 +28,7 @@ public final class ReportConfig {
             .define("includePostData", true);
         b.pop();
         b.push("view");
-        DISTANT_RIFTS = b.comment("The farthest (blocks) rifts are drawn: they show as far as terrain does (the render distance, or",
+        DISTANT_RIFTS = b.comment("The furthest (blocks) rifts are drawn: they show as far as terrain does (the render distance, or",
                 "Distant Horizons' if installed), at least 200 and at most this. Lower it on a weak machine.")
             .defineInRange("distantRifts", 500, 0, 500);
         // (StasisPost.DataPath: the GPU profile for Isaarlk's old GPU, 2026-12-14)

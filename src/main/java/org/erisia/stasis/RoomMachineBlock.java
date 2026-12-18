@@ -39,10 +39,10 @@ public abstract class RoomMachineBlock extends Block implements EntityBlock {
     /** The machine's name in its click message. */
     public abstract String title();
 
-    /** A rate as the click shows it: "2.5x", "0.25x", "stopped". */
+    /** A rate as the click shows it: "2.5×", "0.25×", "stopped". */
     public static String rateText(double rate) {
         if (rate <= 0) return "stopped";
-        return (rate < 1 ? String.format("%.2f", rate).replaceAll("0$", "") : String.format("%.1f", rate)) + "x";
+        return (rate < 1 ? String.format("%.2f", rate).replaceAll("0$", "") : String.format("%.1f", rate)) + "×";
     }
 
     @Override

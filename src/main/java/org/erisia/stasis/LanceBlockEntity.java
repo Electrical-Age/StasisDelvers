@@ -184,7 +184,7 @@ public class LanceBlockEntity extends BlockEntity {
     public static Scan scan(Level level, BlockPos core) {
         int mast = 0;
         while (mast < MAX_MAST && TowerPoleBlock.isMast(level.getBlockState(core.above(mast + 1)))) mast++;
-        if (mast < MIN_MAST) return new Scan(null, mast, 0, null, "Raise a mast of at least " + MIN_MAST + " survey poles on the lance core.");
+        if (mast < MIN_MAST) return new Scan(null, mast, 0, null, "Raise a mast of at least " + MIN_MAST + " Stasis Tower Poles on the Rift Lance Core.");
         BlockPos top = core.above(mast);
         Direction dir = null;
         int boom = 0;
@@ -196,7 +196,7 @@ public class LanceBlockEntity extends BlockEntity {
             dir = d;
             boom = n;
         }
-        if (dir == null) return new Scan(null, mast, 0, null, "Run a boom of survey poles off the mast's top pole, out over the rift's eye.");
+        if (dir == null) return new Scan(null, mast, 0, null, "Run a boom of Stasis Tower Poles from the mast's top pole out over the rift's eye.");
         return new Scan(top.relative(dir, boom), mast, boom, dir, null);
     }
 
@@ -213,7 +213,7 @@ public class LanceBlockEntity extends BlockEntity {
         StaticDeeps.Deep d = null;
         if (tip != null) {
             d = Lance.riftUnder(sl, tip);
-            if (d == null) why = "The boom's tip is over no rift's eye: it must reach within 1.5 radii of it (horizontally), above it.";
+            if (d == null) why = "The boom's tip isn't over a rift's eye: it must be above it, within 1.5× the rift's radius.";
             else {
                 String refused = Lance.bind(sl, d, worldPosition);
                 if (refused != null) {
@@ -301,7 +301,7 @@ public class LanceBlockEntity extends BlockEntity {
     void klaxon(ServerLevel sl, Lance.Gate g) {
         sl.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.BLOCKS, 4f, 0.5f);
         int left = Math.max(1, (int) Math.ceil((Lance.drive(g.r(), false, false, false, testSpeed).graceTicks() - g.grace()) / 20.0));   // (never "in 0 s")
-        Component m = Component.literal("The lance has lost power: the gate slips in " + left + " s").withStyle(ChatFormatting.RED);
+        Component m = Component.literal("The Rift Lance has lost power: the gate starts closing in " + left + " s").withStyle(ChatFormatting.RED);
         for (ServerPlayer p : sl.players())
             if (p.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(worldPosition)) < 48 * 48) p.sendOverlayMessage(m);
     }
@@ -355,7 +355,7 @@ public class LanceBlockEntity extends BlockEntity {
         else {
             Lance.Kind k = Lance.kind(sl.getServer(), g.deep());
             int need = RiftFocusItem.needs(k);
-            b.append(String.format(java.util.Locale.ROOT, "rift %d (r %.0f), to %s; ", g.id(), g.r(), k == Lance.Kind.NETHER ? "the Nether" : "the End"));
+            b.append(String.format(java.util.Locale.ROOT, "rift of radius %.0f, to %s; ", g.r(), k == Lance.Kind.NETHER ? "the Nether" : "the End"));
             b.append(focus.isEmpty() ? "no focus (needs " + (need == 1 ? "a rift focus" : "a charged rift focus") + ")"
                 : fits(sl, g) ? "focus fits" : "the focus is too weak (needs a charged rift focus)");
             b.append(String.format(java.util.Locale.ROOT, ". Gate: step %d/%d (%d %% of the rift)%s%s.", g.step(), Lance.STEPS,

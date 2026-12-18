@@ -111,17 +111,18 @@ public final class Suits {
         return bits;
     }
 
-    /** The slots' words for a piece not worn (weakPieces). */
+    /** The slots' words for a piece not worn or flat (weakPieces). */
     static final String[] SLOT_WORDS = {"helmet", "chest piece", "leggings", "boots"};
 
-    /** The suit's weak pieces, head to feet: "no boots" for one not worn, "Stasis Boots empty" for one flat (flat()). */
+    /** The suit's weak pieces, head to feet: "no boots" for one not worn, "boots empty" for one flat (flat()); slot words,
+     *  not item names: the action bar has room for four of them. */
     static java.util.List<String> weakPieces(ServerPlayer p) {
         java.util.List<String> out = new java.util.ArrayList<>();
         int flat = flat(p);
         for (int i = 0; i < ARMOR.length; i++) {
             ItemStack s = piece(p, ARMOR[i]);
             if (!isSuitPiece(s)) out.add("no " + SLOT_WORDS[i]);
-            else if ((flat & 1 << i) != 0) out.add(s.getHoverName().getString() + " empty");
+            else if ((flat & 1 << i) != 0) out.add(SLOT_WORDS[i] + " empty");
         }
         return out;
     }

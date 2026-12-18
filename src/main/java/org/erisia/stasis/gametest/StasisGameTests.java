@@ -1015,8 +1015,8 @@ public final class StasisGameTests {
                 c.check("the warning names the flat helmet and the empty boots", weak.size() == 2 && weak.get(0).endsWith(" empty")
                     && weak.get(1).endsWith(" empty") && !weak.get(0).startsWith("no "), String.valueOf(weak));
                 c.check("both count as flat (the chat line's bits)", Freezing.flatPieces(p) == 9, "bits " + Freezing.flatPieces(p));
-                String w = Freezing.creepWarning(false, java.util.List.of("no helmet", "Stasis Boots empty"), true, 75.2);
-                c.check("warning: why, what it ends in, when", w.equals("Suit: no helmet, Stasis Boots empty. Freezing: statue in 1:16"), w);
+                String w = Freezing.creepWarning(false, java.util.List.of("no helmet", "boots empty"), true, 75.2);
+                c.check("warning: why, what it ends in, when", w.equals("Suit: no helmet, boots empty. Turning to a statue in 1:16"), w);
             };
         }));
         // a full charged suit in a rift holds out ~8 s, then freezes: Overwhelmed and Saw the end of the universe, not It's
@@ -7890,7 +7890,7 @@ public final class StasisGameTests {
             away.testTick();
             // (not bound to this rift; the test world's own deeps may put a natural rift under that tip now and then)
             c.check("a boom away from the rift: not bound to it", away.boundId() != d.id()
-                && (away.boundId() != 0 || away.problem().contains("no rift")), away.boundId() + " " + away.problem());
+                && (away.boundId() != 0 || away.problem().contains("isn't over a rift's eye")), away.boundId() + " " + away.problem());
             for (int i = 1; i <= 6; i++) h.setBlock(new BlockPos(1 - i, 4, 4), Blocks.AIR);
             // the boom out over the eye: bound
             var pole = org.erisia.stasis.StasisRegistry.TOWER_SEGMENT.get().defaultBlockState().setValue(org.erisia.stasis.TowerPoleBlock.AXIS, Direction.Axis.X);

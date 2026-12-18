@@ -262,7 +262,7 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
     /** Flood-fill from each side; the first that stays sealed is the room. */
     void fill(ServerLevel sl) {
         shape = null;
-        why = "No sealed riftstone room against it";
+        why = "No sealed riftstone room next to it";
         for (Direction d : Direction.values()) {
             BlockPos start = worldPosition.relative(d);
             if (casing(sl, start)) continue;
@@ -295,7 +295,7 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
         java.util.List<BlockPos> cells = new java.util.ArrayList<>();
         while (!q.isEmpty()) {
             BlockPos p = q.poll();
-            if (!sl.isLoaded(p)) return "Not sealed: it reaches unloaded land";
+            if (!sl.isLoaded(p)) return "Not sealed: it reaches unloaded chunks";
             if (++count > MAX_REFINED) return "Not sealed (or over " + MAX_REFINED + " blocks)";
             cells.add(p);
             minX = Math.min(minX, p.getX()); maxX = Math.max(maxX, p.getX());
@@ -323,7 +323,7 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
         }
         double share = walls == 0 ? 0 : refinedWalls / (double) walls;
         int max = maxVolume(share);
-        if (count > max) return String.format("Room of %d blocks: too big for its walls (max %d; refined riftstone allows more)", count, max);
+        if (count > max) return String.format("Room too big: %d blocks, max %d (walls of Refined Riftstone allow more)", count, max);
         int sx = maxX - minX + 1, sy = maxY - minY + 1, sz = maxZ - minZ + 1;
         long[] bits = new long[(sx * sy * sz + 63) >> 6];
         for (BlockPos c : cells) {

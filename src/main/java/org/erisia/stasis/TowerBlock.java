@@ -210,7 +210,7 @@ public class TowerBlock extends Block implements EntityBlock {
         if (formed(state) && !player.isShiftKeyDown()) return net.minecraft.world.InteractionResult.SUCCESS_SERVER;
         if (!formed(state)) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                "Stasis tower core block: place two, one on the other, to form a tower core."));
+                "Stack two Stasis Tower Core Blocks, one on the other, to form a tower core."));
         } else if (level.getBlockEntity(master(pos, state)) instanceof TowerBlockEntity t) player.sendSystemMessage(t.statusText());
         return net.minecraft.world.InteractionResult.SUCCESS_SERVER;
     }

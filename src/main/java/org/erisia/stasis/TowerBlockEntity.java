@@ -302,7 +302,7 @@ public class TowerBlockEntity extends BlockEntity {
         }
         if (got < 1 || room - got < 1) {
             p.sendSystemMessage(net.minecraft.network.chat.Component.literal(String.format("Fed the tower %s%s.", mods.eln.api.Meters.joules(fed),
-                room - got < 1 ? (feedingDead ? "; it starts now" : "; its store is full")
+                room - got < 1 ? (feedingDead ? "; it starts now" : "; it's fully charged")
                     : feedingDead ? "; you have nothing left to give" : "; your suit keeps a quarter to walk home on")));
             feeder = null;
         }
@@ -1095,7 +1095,7 @@ public class TowerBlockEntity extends BlockEntity {
             case WAITING, BUILDING -> "Building the tower...";
             // (the draw and the ladder first, the booms' longer text last: the console shows three lines of this, and the
             // draw at the end was cut off behind the booms' text; AdventurAgent's client look 2026-11-22)
-            case OK -> "Tower: " + (s.layout == null ? "" : "mast " + s.layout.H() + " poles, ") + "draw " + drawText()
+            case OK -> "Tower: " + (s.layout == null ? "" : "mast " + (s.layout.H() - TowerBlock.HEIGHT) + " poles, ") + "draw " + drawText()
                 + (s.ladderTop > 0 ? ", ladder to y+" + s.ladderTop : "") + "."
                 + (s.layout == null ? "" : " " + TowerBooms.text(s.layout, StasisConfig.towerBoomStretch));
             case INVALID -> "Tower layout not allowed: " + s.message;
@@ -1109,11 +1109,11 @@ public class TowerBlockEntity extends BlockEntity {
         double r = radius(), stored = storedJ(), max = storeMaxJ();
         StringBuilder sb = new StringBuilder("Stasis tower: ");
         sb.append(switch (state) {
-            case OFF -> stored >= 0.5 * max ? "starting" : "off, needs half a store to start";
+            case OFF -> stored >= 0.5 * max ? "starting" : "off, starts when half charged";
             case RUNNING -> "field up, radius " + (int) r;
             case COLLAPSING -> "COLLAPSING";
         });
-        sb.append(String.format(". Store %.0f%% (%s of %s), draw %s", 100 * stored / Math.max(1, max), mods.eln.api.Meters.joules(stored),
+        sb.append(String.format(". Charge %.0f%% (%s of %s), draw %s", 100 * stored / Math.max(1, max), mods.eln.api.Meters.joules(stored),
             mods.eln.api.Meters.joules(max), mods.eln.api.Meters.watts(drawW(r))));
         // (the draw shows what a deep adds, unexplained: Baughn wants no messages about deeps)
         sb.append(". ").append(structureLine());

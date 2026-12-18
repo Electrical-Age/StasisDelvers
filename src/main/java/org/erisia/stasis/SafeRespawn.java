@@ -44,7 +44,7 @@ public final class SafeRespawn {
         if (into != null) return into;
         BlockPos at = intoLull(t.newLevel(), BlockPos.containing(t.position()));
         if (at != null) return note(p, t, to(t.newLevel(), at, t),
-            "Your respawn point and world spawn are in stopped land, and there is no field. You woke in a lull, where time still runs. It drifts slowly: don't wander off.");
+            "Your respawn point and world spawn are in stopped land, with no field. You woke in a lull where time still runs; it drifts slowly, so stay close.");
         return t;
     }
 
@@ -83,7 +83,7 @@ public final class SafeRespawn {
         for (Field f : fields) {
             BlockPos at = anywhereIn(level, f);
             if (at != null) return note(p, t, to(level, at, t),
-                "Your respawn point and world spawn are in stopped land. You woke in the only field there was.");
+                "Your respawn point and world spawn are in stopped land. You woke in the only field available.");
         }
         return null;
     }

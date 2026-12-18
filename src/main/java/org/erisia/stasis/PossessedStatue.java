@@ -285,7 +285,7 @@ public class PossessedStatue extends PathfinderMob {
         StasisDelvers.LOG.info("{}'s possessed statue stands again at {} ({}; {} stacks)", ownerName, st.blockPosition().toShortString(), why, all.size());
         pointCompass(level, owner, st.restingPlace());
         notice(level, owner, String.format(fallen ? "Your remains lie at %d %d %d (%s)." : "Your statue stands again at %d %d %d (%s).",
-            st.getBlockX(), st.getBlockY(), st.getBlockZ(), level.dimension().identifier()));
+            st.getBlockX(), st.getBlockY(), st.getBlockZ(), Remains.dimensionName(level.dimension())));
         discard();
         return true;
     }

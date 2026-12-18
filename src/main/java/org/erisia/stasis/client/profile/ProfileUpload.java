@@ -93,7 +93,7 @@ public final class ProfileUpload {
             if (t instanceof VirtualMachineError v) throw v;
             StasisDelvers.LOG.warn("GPU profile upload failed to start", t);
             cur = null;
-            safe(result, "upload failed: " + t + "; " + SAVED);
+            safe(result, "upload failed: " + org.erisia.stasis.client.report.BugReport.why(t) + "; " + SAVED);
         }
     }
 
@@ -101,8 +101,8 @@ public final class ProfileUpload {
     static String text(String status, String id) {
         return switch (status) {
             case ProfileStore.OK -> "uploaded as " + id;
-            case ProfileStore.RATE_LIMITED -> "rate limited (the server takes one profile per player per " + ProfileStore.RATE_INTERVAL_MS / 60_000 + " minutes, " + ProfileStore.PER_DAY
-                + " a day, and a new upload at most every " + ProfileStore.START_INTERVAL_MS / 1000 + " s and " + ProfileStore.STARTS_PER_HOUR + " an hour); " + SAVED;
+            case ProfileStore.RATE_LIMITED -> "too many uploads, try again later (one per player every " + ProfileStore.RATE_INTERVAL_MS / 60_000
+                + " min, " + ProfileStore.PER_DAY + " a day); " + SAVED;
             case ProfileStore.BUSY -> "the server is busy with other uploads, try again in a minute; " + SAVED;
             case ProfileStore.TIMED_OUT -> "the server dropped the upload (too slow); " + SAVED;
             case ProfileStore.WRITE_FAILED -> "the server could not store it; " + SAVED;
@@ -131,7 +131,7 @@ public final class ProfileUpload {
         } catch (Throwable t) {
             if (t instanceof VirtualMachineError v) throw v;
             StasisDelvers.LOG.warn("GPU profile upload failed", t);
-            finish(u, "upload failed: " + t + "; " + SAVED);
+            finish(u, "upload failed: " + org.erisia.stasis.client.report.BugReport.why(t) + "; " + SAVED);
         }
     }
 

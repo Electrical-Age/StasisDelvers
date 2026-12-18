@@ -145,7 +145,7 @@ public final class StasisClient {
                 : it == org.erisia.stasis.StasisRegistry.TOWER_SEGMENT_ITEM.get() ? "tooltip.stasisdelvers.stasis_tower_segment"
                 : it == org.erisia.stasis.StasisRegistry.LANCE_ITEM.get() ? "tooltip.stasisdelvers.lance_core" : null;
             if (key == null) return;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 4; i++)
                 e.getToolTip().add(net.minecraft.network.chat.Component.translatable(key + "." + i).withStyle(net.minecraft.ChatFormatting.GRAY));
         });
         // torches, lanterns, candles, campfires: say that Stasis Flames gutter and go dark in stopped land, by design

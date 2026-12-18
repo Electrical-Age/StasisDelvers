@@ -114,12 +114,12 @@ public final class ConsoleScreen extends Screen {
         protected void updateMessage() {
             int s = step();
             if (s < 0) {
-                setMessage(Component.literal(String.format("Field rate %.1fx: needs a Temporal Accelerator", v(21))));
+                setMessage(Component.literal(String.format("Field rate %.1f×: needs a Temporal Accelerator", v(21))));
                 return;
             }
             double want = org.erisia.stasis.TemporalAcceleratorBlock.rate(dragging ? sliderStep() : s), now = st.v().size() > 22 ? v(22) : 0;
-            String held = v(0) == 1 && now > 0 && now < want - 1e-6 ? String.format(", held at %.1fx: not enough power", now) : "";
-            setMessage(Component.literal(String.format("Field rate %.1fx%s", want, held)));
+            String held = v(0) == 1 && now > 0 && now < want - 1e-6 ? String.format(", held at %.1f×: not enough power", now) : "";
+            setMessage(Component.literal(String.format("Field rate %.1f×%s", want, held)));
         }
 
         @Override
@@ -151,8 +151,8 @@ public final class ConsoleScreen extends Screen {
         if (mc.player == null || mc.player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) > 8 * 8) onClose();
         if (overrideButton != null) {
             boolean on = v(12) > 0, armed = System.currentTimeMillis() < armedUntil;
-            overrideButton.setMessage(Component.literal(on ? "OVERRIDE ON - press to restore the safety"
-                : armed ? "CONFIRM OVERRIDE: press again" : "OVERRIDE: disable the safety"));
+            overrideButton.setMessage(Component.literal(on ? "OVERRIDE ON: press to restore the safety"
+                : armed ? "CONFIRM OVERRIDE: press again" : "OVERRIDE: disable the safety (auto-retreat)"));
         }
         // a signal sets the target: the buttons step aside (they were silently ignored); a locked tower keeps its settings
         boolean locked = st != null && st.v().size() > 17 && v(17) > 0;
@@ -200,12 +200,16 @@ public final class ConsoleScreen extends Screen {
         g.text(font, "80%", x + 232, by - 10, 0xFFB0B0B0);
         g.text(font, String.format("Charge %.0f%%: %s of %s", 100 * share, mods.eln.api.Meters.joules(v(1)), mods.eln.api.Meters.joules(v(2))), x, by + 14, 0xFFE0E0E0);
         double in = v(3), draw = s == 1 ? v(4) : 0, net = in - draw;
-        String power = "Power in " + mods.eln.api.Meters.watts(in) + ", draw " + mods.eln.api.Meters.watts(draw) + (v(5) > 1.001 ? String.format(" x%.2f", v(5)) : "")
+        String power = "Power: in " + mods.eln.api.Meters.watts(in) + ", draw " + mods.eln.api.Meters.watts(draw) + (v(5) > 1.001 ? String.format(" (%.2f×)", v(5)) : "")
             + ", net " + (net >= 0 ? "+" : "") + mods.eln.api.Meters.watts(net);
         g.text(font, power, x, by + 26, net < 0 ? 0xFFE0A060 : 0xFFE0E0E0);
         // (after the power line, however long it is: the x1.04 pushed it into "Empty in", AdventurAgent)
         if (net < 0 && s == 1) g.text(font, String.format("Empty in %s", time(v(1) / -net)), x + Math.max(220, font.width(power) + 12), by + 26, 0xFFE0A060);
-        g.text(font, String.format("Radius %.0f now, goal %.0f, target %.0f%s", v(10), v(11), v(9), v(13) > 0 ? " by signal" : ""), x, by + 42,
+        // (the goal only when it differs from the target: retreating, or growing or shrinking towards a new target)
+        String radius = Math.round(v(11)) == Math.round(v(9))
+            ? String.format("Radius %.0f now, target %.0f%s", v(10), v(9), v(13) > 0 ? " by signal" : "")
+            : String.format("Radius %.0f now, heading for %.0f, target %.0f%s", v(10), v(11), v(9), v(13) > 0 ? " by signal" : "");
+        g.text(font, radius, x, by + 42,
             v(13) > 0 ? 0xFF80C0FF : 0xFFE0E0E0);
         g.text(font, String.format("Preferred %.0f, range %.0f to %.0f", v(6), v(7), v(8)), x, by + 54, 0xFFA0A0B0);
         boolean on = v(12) > 0;
@@ -213,10 +217,10 @@ public final class ConsoleScreen extends Screen {
         // (wrapped to the panel: long lines ran off its edge, AdventurAgent)
         boolean retreat = st.v().size() > 14 && v(14) > 0;
         double carry = st.v().size() > 15 ? v(15) : -1, strainNow = st.v().size() > 16 ? v(16) : 0;
-        String sustain = carry > 0 ? String.format("its power carries r %.0f", carry) : "its power carries none of it";
-        String safety = on ? "SAFETY OFF: no retreat; it collapses when the store runs dry"
-            : armed ? "Confirm: the field will not save itself and collapses when the store runs dry"
-            : retreat ? String.format("SAFETY RETREAT to r %.0f to recharge; back to r %.0f at 80%%", v(11), v(9))
+        String sustain = carry > 0 ? String.format("its power holds radius %.0f", carry) : "its power can't hold any radius";
+        String safety = on ? "SAFETY OFF: no retreat; it collapses when the charge runs out"
+            : armed ? "Confirm: the field will not save itself and collapses when the charge runs out"
+            : retreat ? String.format("SAFETY RETREAT to radius %.0f to recharge; back to %.0f at 80%%", v(11), v(9))
             : strainNow > 0.05 ? String.format("FAILING, strain %.0f%%: %s", 100 * strainNow, sustain)
             : "Safety: on";
         int ly = by + 68;

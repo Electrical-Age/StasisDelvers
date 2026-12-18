@@ -10,7 +10,8 @@ import java.util.function.Consumer;
 
 /**
  * Shift + bug-report key: one line, "What went wrong?" (SPEC 5.2 player_note). Opened after the screenshot was taken;
- * the report is packaged when it closes (Done: the text; Cancel or Esc: no note). done gets called exactly once.
+ * the report is packaged when it closes (Save report: the text; Save without note or Esc: no note, but still saved). done
+ * gets called exactly once.
  */
 final class NoteScreen extends Screen {
     static final int MAX = 500;
@@ -34,7 +35,7 @@ final class NoteScreen extends Screen {
         box.setHint(Component.literal("What went wrong? (optional)"));
         addRenderableWidget(box);
         addRenderableWidget(Button.builder(Component.literal("Save report"), b -> submit()).bounds(x, y + 28, w / 2 - 2, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("No note"), b -> onClose()).bounds(x + w / 2 + 2, y + 28, w / 2 - 2, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Save without note"), b -> onClose()).bounds(x + w / 2 + 2, y + 28, w / 2 - 2, 20).build());
         setInitialFocus(box);
     }
 

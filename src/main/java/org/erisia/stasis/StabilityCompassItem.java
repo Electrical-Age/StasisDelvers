@@ -101,11 +101,9 @@ public class StabilityCompassItem extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp) {
             double st = stabilityAt(sl, sp.getBlockX(), sp.getBlockZ());
-            Spread.State s = Spread.server;
             Component msg;
             if (!Double.isNaN(st))
-                msg = Component.translatable("item.stasisdelvers.stability_compass.here", (int) Math.floor(st * 100),
-                    (int) Math.floor(100.0 * s.p() / Math.max(1, s.count())));
+                msg = Component.translatable("item.stasisdelvers.stability_compass.here", (int) Math.floor(st * 100));
             else msg = Component.translatable("item.stasisdelvers.stability_compass.none");
             sp.sendOverlayMessage(msg);
         }

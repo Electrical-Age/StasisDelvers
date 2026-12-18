@@ -18,14 +18,15 @@ public final class TowerBooms {
     /**
      * The booms for players (Baughn 2026-10-30: the wording on boom sizes was unclear): each as its side, its length of
      * the most it may have (the mast above where it starts), and how far the field reaches that way (on a side's first
-     * boom), e.g. "Booms (length/most, reach): east 6/8 1.38 r, north 4/4 1.50 r." With none, what a boom would do. Tight:
+     * boom, times its radius), e.g. "Booms (length/max, reach): east 6/8 1.38×, north 4/4 1.50×." With none, what a boom
+     * would do. Tight:
      * the console shows three lines of the structure text, this last (AdventurAgent 2026-11-22: four booms' wording ran
      * past them).
      */
     public static String text(org.erisia.stasis.towergen.Layout layout, double k) {
         String[] side = {"east", "south", "west", "north"};
         if (layout.booms().isEmpty())
-            return String.format("No booms: a boom stretches the field its way, up to %.2f r at full length.", 1 + k);
+            return String.format("No booms: a full-length boom stretches the field its way up to %.2f×.", 1 + k);
         var t = stretch(layout, k);
         double[] reach = {t.e(), t.s(), t.w(), t.n()};
         boolean[] told = new boolean[4];
@@ -33,10 +34,10 @@ public final class TowerBooms {
         for (var b : layout.booms()) {
             int room = Math.max(0, layout.H() - b.y());
             String part = String.format("%s %d/%d", side[b.dir()], b.length(), room);
-            if (!told[b.dir()] && reach[b.dir()] > 1 + 1e-9) part += String.format(" %.2f r", reach[b.dir()]);
+            if (!told[b.dir()] && reach[b.dir()] > 1 + 1e-9) part += String.format(" %.2f×", reach[b.dir()]);
             told[b.dir()] = true;
             parts.add(part);
         }
-        return "Booms (length/most, reach): " + String.join(", ", parts) + ".";
+        return "Booms (length/max, reach): " + String.join(", ", parts) + ".";
     }
 }
