@@ -16,9 +16,9 @@ So I built the **[Electrical Anvil](../reference/peak-loads.md#the-electrical-an
 
 The catch is the welder. It connects on its **back plate** and wants **400 V**, stepped up from the steam plant's 48 V bus. Push it past **520 V** and it burns. Electrically it is a **32 Ω** load, which means **five kilowatts** at 400 V and less as the line sags, falling with the square of the voltage. Five kilowatts is more than my whole steam plant makes.
 
-The first time I struck an arc straight off the plant, the house lights went brown, the turbine moaned, and the desk quit after a second with *Supply too weak*. It held off a second, tried again, browned the shed out again, and quit again. All afternoon.
+The first time I struck an arc straight off the plant, the house lights went brown, the turbine moaned, and the desk quit after a second with *Supply sagging*. It held off a second, tried again, browned the shed out again, and quit again. All afternoon.
 
-The welder is not greedy all the time, though. It works in bursts of **20 kJ**, roughly four seconds of arc, two bursts for each unit of repair material to restore a quarter of the tool. Between bursts it rests at least three seconds, and between tools it pulls nothing at all. Before each burst it waits for **380 V** on the line, or **372 V** once the voltage has sat steady for two seconds. If the line drops under **360 V**, it pauses with *Supply too weak*, keeps every bit of its progress, waits a second, and watches the voltage climb again.
+The welder is not greedy all the time, though. It works in bursts of **20 kJ**, roughly four seconds of arc, two bursts for each unit of repair material to restore a quarter of the tool. Between bursts it rests at least three seconds, and between tools it pulls nothing at all. Before each burst it waits for **380 V** on the line, or **372 V** once the voltage has sat steady for two seconds. If the line drops under **360 V**, it pauses with *Supply sagging*, keeps every bit of its progress, waits a second, and watches the voltage climb again.
 
 My plant makes plenty of energy over a minute. It just cannot deliver it fast enough in those four seconds. That is a **peak load**, and there are two ways to meet one: a generator sized for the peak, or a store that fills slowly and empties fast.
 
@@ -32,7 +32,7 @@ Do not mistake it for a battery, mind. It leaks through roughly 1.25 kΩ inside,
 
 Watch the inrush, too. The first time I hooked an empty capacitor straight to a stiff 400 V line, the cable went cherry red and burnt through before I could reach the lever. An empty capacitor is a dead short until it fills. A **Large Rheostat** in series is the obvious tamer, but know this about it: it scales with its control signal, and with **no signal** it sits near **1 %** of its top value, barely more than bare wire.
 
-At the bench itself, lay the worn tool in the **left** slot and its repair material in the **right**. A plain unenchanted copy of the tool works in the right slot as well. Enchanted books and enchanted gear are turned away there. If something is missing or wrong, the bench tells you plainly: *Put a tool on the bench*, *Needs its repair material*, or *This can't be mended here*. Once it has power and stock, it steps through *Waiting for 380 V*, *Welding*, *Between bursts: waiting for 380 V*, and finally *Repaired*.
+At the bench itself, lay the worn tool in the **left** slot and its repair material in the **right**. A plain unenchanted copy of the tool works in the right slot as well. Enchanted books and enchanted gear are turned away there. If something is missing or wrong, the bench tells you plainly: *Idle*, *Needs repair material*, or *Cannot repair*. Once it has power and stock, it steps through *Waiting for 380 V*, *Welding*, *Between bursts: waiting for 380 V*, and finally *Repaired*.
 
 Every repair step knocks the old anvil penalty down a notch, from 31 to 15, 7, 3, 1, and 0, stopping only at the floor set by the enchantments on the tool. It never raises the cost. If you want a name cut into the head, type it and press Enter. Engraving costs **2 kJ**.
 

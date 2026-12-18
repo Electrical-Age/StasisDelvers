@@ -31,14 +31,14 @@ Clicking the lever shows the setting and the room's state on the action bar. The
 
 | Message | Meaning |
 |---|---|
-| `Set to 0.5x — no sealed riftstone room against it.` | A hole, an open door, wider than 16, or more than 1728 blocks. Starts with `Off —` when off. |
-| `Set to 0.5x — room of N blocks: too big for its walls (max M; ...).` | Refine more of the walls, or make it smaller. `Off —` when off. |
-| `Running at 2.0x in N blocks — W, S s stored.` | Working at its setting, then its draw and how long its store holds at that draw. |
-| `Set to 3.0x, now at 2.0x in N blocks — needs W, S s stored.` | Short of power for its setting: it runs at the nearest setting its store carries. |
+| `Set to 0.5× — no sealed riftstone room against it.` | A hole, an open door, wider than 16, or more than 1728 blocks. Starts with `Off —` when off. |
+| `Set to 0.5× — room of N blocks: too big for its walls (max M; ...).` | Refine more of the walls, or make it smaller. `Off —` when off. |
+| `Running at 2.0× in N blocks — W, S s stored.` | Working at its setting, then its draw and how long its store holds at that draw. |
+| `Set to 3.0×, now at 2.0× in N blocks — needs W, S s stored.` | Short of power for its setting: it runs at the nearest setting its store carries. |
 | `Time stopped in N blocks — W, S s stored.` | A damper holding the room stopped. |
-| `Set to 0.5x, no power — needs W.` | Its store holds less than 2 s of its lowest setting. |
-| `Set to 0.5x, power ran short — retrying in N s, needs W.` | Waiting after a shortage. |
-| `Set to 0.5x, starting in N blocks — W, S s stored.` | It has power and is about to start. |
+| `Set to 0.5×, no power — needs W.` | Its store holds less than 2 s of its lowest setting. |
+| `Set to 0.5×, power ran short — retrying in N s, needs W.` | Waiting after a shortage. |
+| `Set to 0.5×, starting in N blocks — W, S s stored.` | It has power and is about to start. |
 | `Off — N-block room.` | A damper at off. |
 
 The machine glows while it holds its room.
@@ -50,15 +50,15 @@ The machine glows while it holds its room.
 
 | Machine | Steps | Starts at |
 |---|---|---|
-| **Chronal Accelerator** | 1x to **10x**, in half steps | 2x |
-| **Chronal Damper** | off, 0.5x, 0.25x, 0.1x, **stopped** | stopped |
+| **Chronal Accelerator** | 1× to **10×**, in half steps | 2× |
+| **Chronal Damper** | off, 0.5×, 0.25×, 0.1×, **stopped** | stopped |
 
 ## The Chronal Accelerator
 
 * Everything in the room runs at its rate: crops, furnaces, mobs, and EA machines too, which draw that much more power.
-* **In stopped land** the room runs, even at 1x. Outside its walls the land stays stopped.
+* **In stopped land** the room runs, even at 1×. Outside its walls the land stays stopped.
 * **In a tower's field** the room takes whichever is faster, the field or the room.
-* **Players** inside run at most 3x. A full time suit or a chronal anchor keeps you at 1x.
+* **Players** inside run at most 3×. A full time suit or a chronal anchor keeps you at 1×.
 * It does nothing in a rift.
 
 ## The Chronal Damper
@@ -66,7 +66,7 @@ The machine glows while it holds its room.
 * Its rate is a **ceiling** on the room, wherever the room is: running land, inside a tower's field, the Nether.
 * **In stopped land** it does nothing by itself: the room is stopped already. With an accelerator on the same room, the room runs, at the damper's rate.
 * **EA machines** in a slowed room run at their normal speed. In a stopped room they stop.
-* **Players** in a slowed room move slowly. A full time suit keeps you at 1x, and so does any suit that would keep you going in stopped land: a charged chest piece, or a charged Rift Pendant in its place. Pieces out of charge just drop out.
+* **Players** in a slowed room move slowly. A full time suit keeps you at 1×, and so does any suit that would keep you going in stopped land: a charged chest piece, or a charged Rift Pendant in its place. Pieces out of charge just drop out.
 * A **stopped** room is stopped land. That same suit keeps you going and draws its charge, as outside; a chronal anchor doesn't help. Walk in unsuited and you freeze at once: *Freezing!* on the action bar, a statue in about **5 s**.
 * If the room stops while you are inside, you get **10 s**: *Time stops in this room. Get out, or wear a suit!*, then, unsuited, a countdown, *Time stops here: N s to safety*.
 
@@ -81,18 +81,18 @@ Forge Energy, from any side: put an EA **Energy Exporter** with its **back** aga
 
 | Accelerator | factor | | Damper | factor |
 |---|---:|---|---|---:|
-| 1x | 1 | | 0.5x | 0.3 |
-| 2x | 4 | | 0.25x | 0.6 |
-| 5x | 25 | | 0.1x | 1 |
-| 10x | 100 | | stopped | 2 |
+| 1× | 1 | | 0.5× | 0.3 |
+| 2× | 4 | | 0.25× | 0.6 |
+| 5× | 25 | | 0.1× | 1 |
+| 10× | 100 | | stopped | 2 |
 
-An accelerator's factor is its rate squared (1.5x: 2.25; 3x: 9). A damper's is log10(1 ÷ rate) between 0.1x and 1x, and 2 when stopped.
+An accelerator's factor is its rate squared (1.5×: 2.25; 3×: 9). A damper's is log10(1 ÷ rate) between 0.1× and 1×, and 2 when stopped.
 
-* Example, an 18-block room with plain walls: accelerator 36 W at 1x, 144 W at 2x, 3.6 kW at 10x; damper 72 W stopped, 36 W at 0.1x.
+* Example, an 18-block room with plain walls: accelerator 36 W at 1×, 144 W at 2×, 3.6 kW at 10×; damper 72 W stopped, 36 W at 0.1×.
 * Refined walls halve the draw when every wall block is refined.
 * **Store:** holds 10 s at its top setting, minimum 1000 FE. Charge persists across saves.
 * **Starting**, or moving to a dearer setting, needs **2 s** of that setting's draw in store.
-* **Short of power:** steps towards plain time—an accelerator down towards 1x, a damper towards 0.5x—then drops the room. It waits **60 s** before retrying, doubling on each shortage up to **10 min**. Moving the lever clears the wait.
+* **Short of power:** steps towards plain time—an accelerator down towards 1×, a damper towards 0.5×—then drops the room. It waits **60 s** before retrying, doubling on each shortage up to **10 min**. Moving the lever clears the wait.
 
 ## Pairing rooms
 

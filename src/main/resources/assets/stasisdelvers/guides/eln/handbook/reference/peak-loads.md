@@ -27,7 +27,7 @@ A workshop desk that repairs tools for **no XP**.
 * **Engraving:** Type a name and press Enter for a **2 kJ** pulse; a blank name clears it.
 * **Power:** One **400 V** connection on the lower back plate. The desk is a **32 Ω** load: **5 kW** at 400 V, less as the line sags (`P = U² ÷ 32`).
 * **Burst cycle:** One unit of material takes **40 kJ** in **two 20 kJ bursts** (about 4 s each on a stiff line), resting at least **3 s** between bursts.
-* **Start and stop:** Starts a burst at **380 V**, or at **372 V** once line voltage has held level for **2 s**. Below **360 V** it pauses with *Supply too weak*, keeping its progress, and waits at least **1 s** before retrying.
+* **Start and stop:** Starts a burst at **380 V**, or at **372 V** once line voltage has held level for **2 s**. Below **360 V** it pauses with *Supply sagging*, keeping its progress, and waits at least **1 s** before retrying.
 * **Overvoltage:** Burns out above **520 V** (1.3× rated voltage) like any 400 V machine.
 
 ### Status messages
@@ -37,13 +37,13 @@ Shown on the desk's screen and in the block overlay, except where marked *screen
 | Message | Meaning |
 | :--- | :--- |
 | `Waiting for 380 V (now x V)` | Ready to weld; waiting for 380 V, or 372 V level for 2 s. |
-| `Supply too weak (x V): paused` | Voltage dropped below 360 V mid-burst. Progress is kept; holds off 1 s. |
+| `Supply sagging (x V): paused` | Voltage dropped below 360 V mid-burst. Progress is kept; holds off 1 s. |
 | `Between bursts: waiting for 380 V (now x V)` | Resting at least 3 s and waiting for line voltage to climb back. |
 | `Welding` | Arc active, drawing up to 5 kW. |
-| `Put a tool on the bench` | Left slot is empty. |
-| `Needs its repair material` | Right slot needs the matching repair material or an unenchanted copy. |
+| `Idle` | Left slot is empty. |
+| `Needs repair material` | Right slot needs the matching repair material or an unenchanted copy. |
 | `Repaired` | Tool is at full durability. |
-| `This can't be mended here` | Item cannot be repaired here, or the material slot holds an enchanted item. |
+| `Cannot repair` | Item cannot be repaired here, or the material slot holds an enchanted item. |
 | `No material credit` / `Credit: ...` | *Screen only.* Stored fraction of repair material left inside the desk. |
 | `Anvil cost N (lowest M), no XP needed` | *Screen only.* Current vanilla penalty `N` and the lowest notch `M` its enchantments allow. |
 
