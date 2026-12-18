@@ -130,14 +130,14 @@ Maximum 2x3 panels in one series string:
 | 20 °C | 110.4 V | 2 | 3 | 4 | 6 | 11 |
 
 * **Two 2x3 panels** a string for the MPPT Charge Controller and **five** for the Advanced one stand any cold. The −20 °C row holds for the highest peaks too, which reach about −25 °C.
-* Five in a string is over 520 V when cold: it needs the **1 kV Cable**.
+* Five in a string is over 520 V when cold: it needs the **1kV Cable**.
 * More power: wire strings in parallel to add current without adding volts, up to the controller's rating, then add controllers.
 * **Parallel strings must match.** They all sit at one voltage. A shorter string beside a longer one gives little, or nothing once the voltage passes its open circuit. That does it no harm: above open circuit a panel takes no current.
 * Small panels reach about 15.6 V open circuit at −20 °C: up to 22 in a string on a 350 V controller.
 
 ### The 1 kV cable
 
-Its own tier, between 400 V and 11 kV, made for panel strings. The hand-made **1kV Cable Kit** lays **1.5 mm²** copper rated for 13 A; draw thicker gauges on the 230 V wire drawing machine. It **trips at 1.3 kV** and wears a red-and-black twisted jacket.
+Its own tier, between 400 V and 11 kV, made for panel strings. The hand-made **1kV Cable Kit** lays **1.5 mm²** copper rated for 13 A; draw thicker gauges on the **230V Wire Drawing Machine**. It **trips at 1.3 kV** and wears a red-and-black twisted jacket.
 
 ## The field sun
 

@@ -11,7 +11,7 @@ item_ids:
 # The Counterflow Heat Exchanger
 
 *Reference notes for moving heat from one pipe stream to another without mixing them: feed-water heaters, coolers,
-economizers, reheaters.*
+economisers, reheaters.*
 
 ## What it does
 
@@ -55,7 +55,7 @@ nothing.
 
 ## What to expect
 
-From GameTests (EA 26.x, 1 B a side):
+With 1 B a side:
 
 | Build | Hot side | Cold side | Duty | Notes |
 |---|---|---|---|---|
@@ -88,11 +88,11 @@ This is what the exchanger is for. A gas turbine throws away about 70 % of its f
 exchangers turn part of that into steam for a steam turbine.
 
 1. **Exhaust path (side A):** gas turbine exhaust into the **raiser**'s A at the back, out at its front, through a pipe
-   into the **economizer**'s A at the back, and out of its front to the air.
-2. **Water path (side B), the other way:** the feed pump (about 16 bar) into the economizer's B at the **front**
-   (where the exhaust leaves, coolest), out at its back, through a **throttle valve**, into the raiser's B at its front.
+   into the **economiser**'s A at the back, and out of its front to the air.
+2. **Water path (side B), the other way:** the feed pump (about 16 bar) into the economiser's B at the **front**
+   (where the exhaust leaves, coolest), out at its back, through a **Pipe Throttle Valve**, into the raiser's B at its front.
 3. **Steam:** off the raiser's B at the back, **top row**, into a separator tank, and from its top to a steam turbine
-   (the test used an HP shaft turbine and generator).
+   (for example a 400V HP Steam Turbine driving a 400V Generator).
 4. **Two controls:**
    * **Level:** the raiser's water side holds only 8 B, about a minute of steaming. The feed valve must follow its level:
      open more as it drops, less as it rises.
@@ -101,8 +101,8 @@ exchangers turn part of that into steam for a steam turbine.
 
 Measured, the turbine burning 26.1 kW of fuel for 7.5 kW of shaft power (28.8 %):
 
-* The raiser took **10.9 kW** and the economizer **3.8 kW** from 18.6 kW of exhaust. The exhaust leaves at about 115 °C.
-* The water went 20 → about 180 °C in the economizer, and boiled in the raiser at 14 bar: **4.7 g/s** of steam.
+* The raiser took **10.9 kW** and the economiser **3.8 kW** from 18.6 kW of exhaust. The exhaust leaves at about 115 °C.
+* The water went 20 → about 180 °C in the economiser, and boiled in the raiser at 14 bar: **4.7 g/s** of steam.
 * The steam turbine made **1.7 kW**. Together: **9.2 kW from the same fuel, 35 %, +22 %** over the gas turbine alone.
 
 ### Condensate reheat in a small plant
@@ -114,7 +114,7 @@ For a boiler and a **230V Steam Turbine** with a **Steam Condenser**: the conden
    boiler's feed flange. A 2 × 2 × 1 (50 W/K) is plenty.
 2. **Flue (side B):** a pipe from the furnace's flue flange into B at the **front**, out at the back to a chimney or the
    air.
-3. The turbine's throttle holds the boiler pressure (8 bar in the test).
+3. The turbine's throttle holds the boiler pressure (8 bar in the figures below).
 
 Measured, two such plants side by side, each boiler fired at the same 12 kW (a furnace's share; its flue carries about
 5.3 kW over the ambient at 300 °C):
@@ -130,7 +130,6 @@ Measured, two such plants side by side, each boiler fired at the same 12 kW (a f
 * **A side with no outlet.** Its water warms to the other side's temperature and the duty falls towards zero.
 * **A lone block on a big stream, or the wrong shape.** Only exact 2 × 2 × 1 to 2 × 2 × 8 boxes join up; Jade says "one
   block, a quarter slice" when they haven't.
-* **Exchangers built before the resize** held 113 B a side. They keep 1 B and vent the rest on loading (Jade: "Resized").
 
 ---
 

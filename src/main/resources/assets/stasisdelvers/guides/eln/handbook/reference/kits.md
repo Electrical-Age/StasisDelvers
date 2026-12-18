@@ -54,3 +54,7 @@ item_ids:
 * **Laying:** Right-click an existing cable or pipe to match its kind and start there. With no route under way, right-clicking any other block always opens the radial, and the route starts there once you pick. All kits of that kind in the bag lay as one.
 * **Mid-route:** Sneak-right-click opens the radial with **Undo** and **Cancel**, instead of undoing directly. Switching cable to cable or pipe to pipe keeps your waypoints; switching between cable and pipe starts over.
 * **Shears:** Left-click a cable or pipe to start a cut. The red outline follows your aim along the run and stops at a junction, fitting or device. Left-click again to cut: stock returns to the bag as kits, and overflow drops at your feet. Each cut costs 1 durability. Right-click cancels. Left-clicking with the bag never breaks a block.
+
+---
+
+[Reference index](../reference.md) · [Back to the contents](../index.md)

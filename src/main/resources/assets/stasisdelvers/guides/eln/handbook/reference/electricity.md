@@ -15,11 +15,8 @@ item_ids:
   - eln:cable_kit_mv
   - eln:cable_kit_hv
   - eln:cable_kit_vhv
-  - eln:winding
   - eln:wire_drawing_machine_48v
   - eln:wire_drawing_machine_230v
-  - eln:dc_dc_converter
-  - eln:variable_dc_dc_converter
   - eln:chisel
   - eln:ground_cable
   - eln:electrical_fuse_holder
@@ -38,8 +35,6 @@ item_ids:
 
 *Reference notes for [First Light](../diary/01-first-light.md).*
 
-Tidied-up bench notes. When a line is already whistling, leave the diary shut and check the numbers here.
-
 ## The four equations
 
 * **Power:** `P = U × I` *(Watts = Volts × Amps)*
@@ -49,7 +44,7 @@ Tidied-up bench notes. When a line is already whistling, leave the diary shut an
 
 ## First power, batteries and early wiring
 
-* **Single-use Battery:** First power source. Delivers **48 V**, rated **500 W**, holds **120 kJ** (240 s at 500 W). Placed full and cannot be recharged; pushing current back into it heats it until it burns. Its `+` and `−` terminals sit at the bottom edge of opposite side faces. Tie its `−` terminal to a **Ground Cable**.
+* **Single-Use Battery:** First power source. Delivers **48 V**, rated **500 W**, holds **120 kJ** (240 s at 500 W). Placed full and cannot be recharged; pushing current back into it heats it until it burns. Its `+` and `−` terminals sit at the bottom edge of opposite side faces. Tie its `−` terminal to a **Ground Cable**.
 * **Rechargeable batteries:** All are made from a Cost Oriented battery, and runtime at rated load differs by type. Charging, wear and banks: [Batteries](batteries.md).
   * **Cost Oriented:** 48 V, 60 kJ, 250 W (240 s at rated load). Takes lead, so it comes later.
   * **Capacity Oriented:** 12 V, 240 kJ, 125 W (32 min at rated load).
@@ -67,7 +62,7 @@ There is no standalone **Low Voltage Cable** item: all power cable is laid from 
 * **Toolbag:** Optional storage for kits; swaps between them from a radial menu. See [Kits and the Toolbag](kits.md).
 * **Repairing burnt cable:** Right-click a burnt cable run with a matching kit to mend it. This spends that run's length from the kit.
 
-Each power cable has an **insulation tier** (48 V, 230 V, 400 V, 1 kV or 11 kV), a **copper cross-section** and a **colour**. At nominal current, a cable warms ~90 °C over ambient; at **1.2× nominal current**, it reaches **150 °C** (30 s thermal time constant) and burns, sooner in hot biomes, igniting nearby flammables. Cables and devices burn past **1.3× nominal voltage**, sooner the further past: 5% of nominal past that mark takes about 5 s, 25% about 1 s, and reverse polarity below **−0.2× nominal** burns connected gear. Crafted kits use the presets below; a **Wire Drawing Machine** draws any other specification, and a brush recolours a placed cable.
+Each power cable has an **insulation tier** (48 V, 230 V, 400 V, 1 kV or 11 kV), a **copper cross-section** and a **colour**. At nominal current, a cable warms ~90 K over ambient; at **1.2× nominal current**, it reaches **150 °C** (30 s thermal time constant) and burns, sooner in hot biomes, igniting nearby flammables. Cables and devices burn past **1.3× nominal voltage**, sooner the further past: 5% of nominal past that mark takes about 5 s, 25% about 1 s, and reverse polarity below **−0.2× nominal** burns connected gear. Crafted kits use the presets below; a **Wire Drawing Machine** draws any other specification, and a brush recolours a placed cable.
 
 | Kit | Insulation / burns at 1.3× | Copper | Rated current / burns at 1.2× | Power | R per block | Colour |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -86,23 +81,21 @@ Each power cable has an **insulation tier** (48 V, 230 V, 400 V, 1 kV or 11 kV),
   * The **230 V** machine (1.6 kW) draws all cross-sections and insulation tiers.
 * **Chisel:** Hold the wrench key (**C** by default) to open the radial menu (`1/2/4/8` voxel cube, flat, or **tunnel**). Carves cable and pipe pass-throughs in solid blocks while keeping their appearance.
 
-## DC-DC converters
+## Transformers
 
-A **Transformer (DC-DC)** couples two voltage tiers. Each winding slot takes a **Winding** only, from a Wire Drawing Machine (up to 1000 turns) or [wound by hand](transformer.md#windings); cable kits are refused. Its wire determines its current rating and insulation. The voltage ratio equals the turns ratio (`U_out / U_in = N_out / N_in`).
+A **Transformer (DC-DC)** couples two voltage tiers; the full reference is [The Transformer (DC-DC)](transformer.md). Each winding slot takes a **Winding** only, from a Wire Drawing Machine (up to 1000 turns) or [wound by hand](transformer.md#windings); cable kits are refused. Its wire determines its current rating and insulation. The voltage ratio equals the turns ratio (`U_out / U_in = N_out / N_in`).
 
 * **Core window:** Total `turns × mm²` across both windings must stay within the core's window, or the converter disconnects until corrected:
   * **Cheap** (solid iron): window **150**, max **4 V/turn**.
   * **Average** (laminated silicon steel): window **300**, max **8 V/turn**. Anneal **Silicon Steel Laminations** in an **Electrical Furnace** between **550 °C and 700 °C** (no progress below 550 °C; spoils to Iron Dust above 750 °C).
   * **Optimal** (nanocrystalline): window **800**, max **16 V/turn**. Anneal a **Nanocrystalline Core Blank** in a **Magnetiser** (200 kJ).
-* **Core saturation:** Exceeding the core's volts-per-turn limit saturates the core (`SATURATED`), drawing heavy primary current and burning the converter within seconds. Add turns or fit a higher-grade core.
+* **Core saturation:** More than **1.1×** the core's volts-per-turn limit saturates the core (`SATURATED`), drawing heavy primary current and burning the converter in about 10 seconds. Add turns or fit a higher-grade core.
 * **Winding heat:** Exceeding ~1.3× a winding's rated current overheats and burns the converter.
 * **Variable Transformer (DC-DC):** A 0–5 V signal on its **front** selects how many secondary turns are active (0 V = 1 turn, 5 V = all turns). Always runs isolated.
 
 ## Circuit protection
 
 On an overloaded net, **only one failure occurs per tick: the single weakest component on the net**, relieving stress on everything else. Put a **Fuse** or **Breaker** at the head of each branch so it opens before cables or machines burn.
-
-> **Picture to come:** A wall distribution panel. A low-voltage cable run enters from the left into an Electrical Fuse Holder holding a Lead Fuse, passes through an Electrical Breaker and an inline Electrical Probe, and branches out via a Hub to workshop machines, with a Ground Cable fixed at the bottom.
 
 * **Electrical Fuse Holder + Lead Fuse:** One fuse type fits any cable. Right-click the holder with a Lead Fuse to load it; an empty-hand click opens its screen to set its **rating** in amps or remove a fuse (including a blown one). Blows at **~1.08×** its set rating (21 A if unset). The holder never burns.
 * **Electrical Breaker:** Its screen sets its **trip current** in amps and its `U_min` / `U_max` voltage window. Default `U_max` is **48 V**: raise `U_max` before connecting a 230 V or 400 V line, or it trips at once.

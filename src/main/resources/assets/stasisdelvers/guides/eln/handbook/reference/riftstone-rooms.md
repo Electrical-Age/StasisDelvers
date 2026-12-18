@@ -98,7 +98,7 @@ An accelerator's factor is its rate squared (1.5x: 2.25; 3x: 9). A damper's is l
 
 * **Each room keeps its own time.** Riftstone walls are walls to both machines, so a damper's room built **inside** or **beside** an accelerated room has its own blocks and its own rate. Time doesn't leak through a shut wall.
 * A slow store room inside a fast workshop: the workshop's accelerator in its outer wall, the store's damper in the store's own wall.
-* **Two machines on the same room:** the damper wins. Two dampers: the slower wins. Don't put two accelerators on one room: both draw power, and the room runs at whichever last changed, not the faster. A change is forming, a lever move, a step down for want of power or a change of shape, and after a restart the order starts afresh.
+* **Two machines on the same room:** the damper wins. Two dampers: the slower wins. Don't put two accelerators on one room: both draw power, and the room runs at whichever last changed, not the faster. Forming the room, moving a lever, stepping down for want of power, or changing shape all count as a change; after a restart the order starts afresh.
 
 ## Doors and airlocks
 

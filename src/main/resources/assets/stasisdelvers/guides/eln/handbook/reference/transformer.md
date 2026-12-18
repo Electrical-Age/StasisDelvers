@@ -12,8 +12,6 @@ item_ids:
   - eln:average_ferromagnetic_core
   - eln:optimal_ferromagnetic_core
   - eln:nanocrystalline_core_blank
-  - eln:wire_drawing_machine_48v
-  - eln:wire_drawing_machine_230v
 ---
 
 # The Transformer (DC-DC)
@@ -44,8 +42,8 @@ Every transformer has to pass two checks. Its screen and Jade show both.
 | Core | Volts per turn (rating) | Saturates over | Window (turns × mm²) | How you get it |
 |---|---|---|---|---|
 | Cheap Ferromagnetic Core | 4 V | 4.4 V | 150 | crafted |
-| Average Ferromagnetic Core | 8 V | 8.8 V | 300 | craft **Silicon Steel Laminations** (iron plates, Silicon Plates, a Dielectric), then anneal them in an Electrical Furnace at 550–700 °C (over 750 °C spoils them) |
-| Optimal Ferromagnetic Core | 16 V | 17.6 V | 800 | a long pass of a Nanocrystalline Core Blank through a Magnetizer |
+| Average Ferromagnetic Core | 8 V | 8.8 V | 300 | anneal **Silicon Steel Laminations** in an Electrical Furnace at 550–700 °C (over 750 °C spoils them) |
+| Optimal Ferromagnetic Core | 16 V | 17.6 V | 800 | a long pass of a Nanocrystalline Core Blank through a Magnetiser |
 
 Windings also heat with current: at **1.3 ×** their wire's rated current they reach their burning temperature (about
 30 s to get there). Use wire rated for the current on that side.
@@ -97,9 +95,8 @@ A cheap core can't do 230 V → 400 V: at 4 V a turn it needs 58 turns on the pr
 
 ## Variable Transformer (DC-DC)
 
-Made from a Transformer (DC-DC), an **Advanced Chip** and Signal Cable. A **signal** (0 to 5 V) on its front taps the
-secondary: it uses `round(signal ÷ 5 × secondary turns)` of them, at least one. Use it to trim a supply or ramp a
-voltage under program control. The same two limits apply.
+A **signal** (0 to 5 V) on its front taps the secondary: it uses `round(signal ÷ 5 × secondary turns)` of them, at
+least one. Use it to trim a supply or ramp a voltage under program control. The same two limits apply.
 
 ## Ground and the Isolated button
 

@@ -14,9 +14,9 @@ navigation:
 
 Before I build anything that turns or boils, I am putting one honest lamp on the shed wall and writing down why it stays lit instead of turning the rafters to charcoal.
 
-Most folks treat electricity as a cross between plumbing and witchcraft. They figure a bigger fuse makes a thin wire braver.
+Most people treat electricity as a cross between plumbing and witchcraft. They reckon a bigger fuse makes a thin wire braver.
 
-Today I bled the trees along the ridge, cooked rubber, wired a battery to a carbon bulb, and put light back in Substation 4. Here is the build from scratch, followed by the five rules of Direct Current in plain English.
+Today I bled the trees along the ridge, cooked rubber, wired a battery to a carbon bulb, and put light back in Substation 4. Here is the build from scratch, and after it the five rules of Direct Current.
 
 ## Bleeding the Trees and Rolling Cable
 
@@ -32,7 +32,7 @@ You never make loose lengths of insulated wire; you lay cable from a **Low Volta
 
 Gather four parts before you touch the wall:
 
-* **Single-use Battery:** it comes off the bench full at **48 V**, rated **500 W**, holding **120 kJ**. Never try to recharge it when it runs dry; pushing current back into it only cooks it until it burns. Inspect its opposite side faces along the bottom edge to find the **+** and **−** plugs.
+* **Single-Use Battery:** it comes off the bench full at **48 V**, rated **500 W**, holding **120 kJ**. Never try to recharge it when it runs dry; pushing current back into it only cooks it until it burns. Inspect its opposite side faces along the bottom edge to find the **+** and **−** plugs.
 * **Ground Cable:** it mounts on a block face and offers one pin.
 * **Low Voltage Switch:** it connects at its front and back edges.
 * **Lamp Socket and bulb:** a **Simple Lamp Socket** or **Lamp Socket A**, and either a **Small 48V Carbon** bulb at 15 W or a **48V Carbon** bulb at 25 W.
@@ -41,7 +41,7 @@ Set the battery down with both plugged faces reachable, then place the switch, t
 
 Right-click the Lamp Socket before you wire anything. Fresh sockets default to wireless Lamp Supply mode. Click the button reading **Powered by Lamp Supply** so it changes to **Powered by cable**, then put your bulb inside. Try to attach wire beforehand and the kit refuses, telling you to *switch it to Cable in its screen first*.
 
-Blocks never connect merely by sitting next to each other; you always run cable. Hold your **Low Voltage Cable Kit** and right-click the starting face — or the floor right next to a terminal, which snaps to it — to start at the foot of that face. Click floor or wall faces along the path to turn corners; the action bar counts each **Waypoint** and, as you aim, says what the next click will do: add a waypoint, join a cable, connect to a device, or leave an open end. Clicking your last waypoint again ends the cable there. Click the destination device itself, not the floor beside it, to finish at its nearest edge or pin; a click on the floor only adds another waypoint. Sneak and right-click pulls back a waypoint or cancels the route. A route drops after a minute idle or if you switch items in your hand. If the kit runs short, it tells you how many blocks the route needs; if you try to finish where you started, it tells you so.
+Blocks never connect merely by sitting next to each other; you always run cable. Hold your **Low Voltage Cable Kit** and right-click the starting face — or the floor right next to a terminal, which snaps to it — to start at the foot of that face. Click floor or wall faces along the path to turn corners; the action bar counts each **Waypoint** and, as you aim, says what the next click will do: add a waypoint, join a cable, connect to a device, or leave an open end. Clicking your last waypoint again ends the cable there. Click the destination device itself, not the floor beside it, to finish at its nearest edge or pin; a click on the floor only adds another waypoint. Sneak and right-click pulls back a waypoint or cancels the route.
 
 Lay three runs:
 
@@ -49,7 +49,7 @@ Lay three runs:
 2. The switch's opposite edge to the Lamp Socket.
 3. Battery **−** face to the Ground Cable pin.
 
-> **Picture to come:** Single-lamp wall build. A Single-use Battery feeds a brown Low Voltage run from its + plug through a Low Voltage Switch to a Lamp Socket, while a second run ties its − plug down to a Ground Cable on the floor.
+> **Picture to come:** Single-lamp wall build. A Single-Use Battery feeds a brown Low Voltage run from its + plug through a Low Voltage Switch to a Lamp Socket, while a second run ties its − plug down to a Ground Cable on the floor.
 
 Flip the switch. A fresh battery sits a little over 48 V, so the bulb draws a touch over its rating. The bulb returns internally to 0 V, so the loop closes only when **−** is tied to ground. Forget the Ground Cable and the bulb stays dark. Starve a lamp of voltage and it stays dark too.
 
@@ -78,7 +78,7 @@ Every textbook hands you the garden hose and leaves out the three places it will
 
 That is why you staked the battery's minus side to a **[Ground Cable](../reference/electricity.md#circuit-protection)**. It pins that net to the earth at **0 V** through a tiny resistance, turning the ground beneath us into a shared return so you only need one live wire running out to each load.
 
-## 3. Series vs. Parallel
+## 3. Series vs Parallel
 
 Suppose you hang two 48 V lamps:
 
@@ -91,13 +91,13 @@ Adding currents on a trunk has a hard ceiling. Low Voltage cable is rated for **
 
 `Heat = I² × R`
 
-That squared `I` is the whole game: **double the current and you get four times the heat.**
+That squared `I` is what catches people out: **double the current and you get four times the heat.**
 
 At **21 A** in a 20 °C room, LV cable warms to about **110 °C**. Push it to **25 A** and it climbs past **150 °C**; leave it there and the rubber bursts into flame, ignites nearby wood, and kills the run — sooner still in a hot desert or cavern. To mend a burnt run, right-click the charred wire with a matching cable kit and it draws that run's full length; look at the wire and your readout reminds you: *Repair with: a matching cable kit*.
 
 Even below fire temperature, long runs lose pressure to **voltage drop**: `U_drop = I × R`. Push a full **21 A** trunk down 40 blocks of LV cable, about **0.92 Ω** of copper, and you drop **19 V** just fighting the wire. A 48V Macerator tapped at the far end sees only **29 V** and crawls.
 
-To move serious power — or feed a Safeguard Tower across the valley — we **step up the voltage** with a **[DC-DC Converter](../reference/electricity.md#dc-dc-converters)**. Take **2,000 W**:
+To move serious power — or feed a Safeguard Tower across the valley — we **step up the voltage** with a **[Transformer (DC-DC)](../reference/electricity.md#transformers)**. Take **2,000 W**:
 
 * At **48 V**, Low Voltage, 2,000 W takes **42 A** and melts LV wire in seconds.
 * At **230 V**, Medium Voltage, it takes **8.7 A**.
@@ -106,14 +106,14 @@ To move serious power — or feed a Safeguard Tower across the valley — we **s
 
 Higher pressure demands thicker insulation. Put 230 V onto a 48 V cable or machine and you break the **[1.3× Overvoltage Rule](../reference/electricity.md#voltage-tiers-and-cables)**: past **62.4 V**, 48 V gear punches through its jacket and burns within seconds.
 
-## 5. Power vs. Energy
+## 5. Power vs Energy
 
 One last split before I turn in: do not mix up **Power** with **Energy**.
 
 * **Power**, in **Watts**, is how fast you spend electricity right now. One Watt is one Joule per second: `1 W = 1 J/s`.
 * **Energy**, in **Joules** or **kilojoules**, is the total sitting in the tank.
 
-That **Single-use Battery** on the wall holds **120 kJ** and carries a **500 W** rating. Pull all 500 W and it empties in **240 seconds**, four minutes flat: `120,000 J ÷ 500 W = 240 s`. Feed a single **25 W** carbon bulb instead and that same tank lights the shed for **eighty minutes**; on the **15 W** bulb, better than **two hours**.
+That **Single-Use Battery** on the wall holds **120 kJ** and carries a **500 W** rating. Pull all 500 W and it empties in **240 seconds**, four minutes flat: `120,000 J ÷ 500 W = 240 s`. Feed a single **25 W** carbon bulb instead and that same tank lights the shed for **eighty minutes**; on the **15 W** bulb, better than **two hours**.
 
 Tomorrow I will build a **[Multimeter](../reference/electricity.md#circuit-protection)**. Right-click any cable or machine with it to read volts and amps straight off the line. Until then, look at a block to read its first three lines on screen, and sneak if you want the rest. One spool of bare Copper Cable runs through nearly every Ministry blueprint on this bench; insulation only goes on what I actually lay. For once, somebody at the Ministry earned their tea.
 

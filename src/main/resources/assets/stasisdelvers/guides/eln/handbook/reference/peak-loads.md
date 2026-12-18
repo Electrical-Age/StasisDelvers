@@ -15,9 +15,9 @@ item_ids:
 
 # Peak Loads, Capacitors and the Electrical Anvil
 
-*Reference notes for [Peak Loads: The Desk That Eats a Plant](../diary/12-peak-loads.md). Tidied up for when the line is already whistling and you need a number, not a speech.*
+*Reference notes for [Peak Loads: The Desk That Eats a Plant](../diary/12-peak-loads.md).*
 
-## The electrical anvil
+## The Electrical Anvil
 
 A workshop desk that repairs tools for **no XP**.
 
@@ -58,7 +58,7 @@ Energy stored in any capacitor is `E = 0.5 × C × U²`. Only the share between 
 * **Ratings:** **1.44 F**, rated **500 V**, ESR **0.1 Ω**.
 * **Limits and repair:** Explodes above **650 V** or above **75 K** over ambient temperature. Repair a burnt bank with a **Dielectric**.
 * **Polar:** **`+`** is low on the left flank of the front (HV-coloured band), **`−`** on the right (black band, to a **Ground Cable**).
-* **Inrush:** Has no internal current limit: an empty bank connected straight to a stiff line acts as a dead short and burns cables. Charging through a series resistance turns roughly as much energy into heat in the resistor as ends up stored in the bank. An uncontrolled rheostat with no control signal sits at **1%** of its maximum resistance.
+* **Inrush:** Has no internal current limit: an empty bank connected straight to a stiff line acts as a dead short and burns cables. Charging through a series resistance turns roughly as much energy into heat in the resistor as ends up stored in the bank. A **Rheostat** with nothing on its control pin sits at full resistance; at 0 V on the pin it drops to **1%** of it.
 * **Self-discharge:** RC time constant of **1800 s**, a leak of about **1.25 kΩ** (~128 W at 400 V); roughly 2% remains after an hour. Because of this leak, too much series charging resistance forms a voltage divider and caps the steady voltage the bank can reach.
 
 ### Power Capacitor
@@ -71,7 +71,7 @@ Energy stored in any capacitor is `E = 0.5 × C × U²`. Only the share between 
 
 * **Copper Cable (1–19)** sets inductance (**0.1–100 H**). Requires a **Ferromagnetic Core** (open circuit without one). Cannot burn.
 * Stores negligible energy; instead it resists **changes in current**, smoothing refill surges from a plant into a capacitor.
-* Switching an empty capacitor through an inductor without damping resistance makes current and voltage ring well past safe limits; without a capacitor on the load side, an inductor starves a pulse load rather than helping it.
+* Switching an empty capacitor through an inductor without damping resistance makes current and voltage ring well past safe limits; without a capacitor on the load side, an inductor starves a pulse load.
 
 ---
 

@@ -8,8 +8,11 @@ item_ids:
   - eln:boiler
   - eln:50v_steam_turbine
   - eln:200v_steam_turbine
+  - eln:steam_turbine
+  - eln:lp_steam_turbine
   - eln:small_steam_condenser
   - eln:steam_condenser
+  - eln:plant_steam_condenser
   - eln:50v_submersible_pump
   - eln:200v_submersible_pump
   - eln:iron_tank
@@ -23,6 +26,9 @@ item_ids:
   - eln:on_off_regulator_1
   - eln:on_off_regulator_10
   - eln:fuel_heat_furnace
+  - eln:small_fuel_burner
+  - eln:medium_fuel_burner
+  - eln:big_fuel_burner
   - eln:50v_electric_heater
   - eln:200v_electric_heater
   - eln:50v_fuel_generator
@@ -32,11 +38,11 @@ item_ids:
 
 # Boilers, Pressure, Condensers and the Regulator
 
-*Reference notes for [The Real Steam Plant](../diary/09-steam-plant.md). Kept short so you can read them while a pipe is already whistling.*
+*Reference notes for [The Real Steam Plant](../diary/09-steam-plant.md).*
 
 ## Pressure, boiling point and efficiency
 
-In a closed boiler holding both water and steam, **pressure and boiling temperature are locked together**: water cannot build a given pressure until it reaches that boiling point, and if nothing takes steam out, pressure climbs until it matches the fire. Because heat flows through the metal shell, boiler water runs **~5 °C cooler than the boiler shell per kW** transferred.
+In a closed boiler holding both water and steam, **pressure and boiling temperature are locked together**: water cannot build a given pressure until it reaches that boiling point, and if nothing takes steam out, pressure climbs until it matches the fire. Because heat flows through the metal shell, boiler water runs **~5 K cooler than the boiler shell per kW** transferred.
 
 **Pressure efficiency** is the turbine's work per gram of steam relative to a 10 bar turbine venting to open air. It is not fuel-to-watts efficiency.
 
@@ -49,16 +55,16 @@ In a closed boiler holding both water and steam, **pressure and boiling temperat
 | **4 bar** | ~144 °C | ~60% | |
 | **5 bar** | **152 °C** | — | Running loaded below 5 bar for 30 s earns the *Under Pressure* advancement. |
 | **6 bar** | **159 °C** | — | **48V Submersible Pump** shut-off. |
-| **10 bar (Rated)** | **180 °C** | **100%** | Rated **48V Steam Turbine** inlet. |
+| **10 bar (Rated)** | **180 °C** | **100%** | Rated inlet of the **48V** and **230V Steam Turbines**. |
 | **15 bar** | **198 °C** | 119% | **230V Submersible Pump** shut-off; condenser pump rating. |
 | **18 bar** | ~207 °C | — | Condenser return pump shut-off. |
 | **20 bar** | **212 °C** | — | **Iron Pipe** working limit; **400V HP Steam Turbine** operating pressure. |
-| **25 bar** | **224 °C** | — | **Iron Pipe** burst; **48V Steam Turbine** casing bursts above this. |
+| **25 bar** | **224 °C** | — | **Iron Pipe** burst; **48V** and **230V Steam Turbine** casings burst above this. |
 | **60 bar** | ~276 °C | — | **400V HP Steam Turbine** casing burst. |
 | **100 bar** | **311 °C** | — | **Alloy Pipe** working limit (bursts at 300 bar). |
 | **350 bar** | — | — | **Boiler** shell burst. Pipes and turbines fail long before this. |
 
-* **Venting to open air at 10 bar:** Uses **3.5 g of steam per kW-second**, about **52 mB/s of water per kW**. A venting plant drinks water fast: 6 buckets vanish in about 10 minutes.
+* **Venting to open air at 10 bar:** Uses **3.5 g of steam per kJ**, about **52 mB/s of water per kW**. A venting plant drinks water fast: 6 buckets vanish in about 10 minutes.
 * **With a condenser:** Exhaust drops to **0.1 bar at 46 °C** under full rated load, giving ~19% ideal heat-to-work. At part load the condenser sits nearer air temperature, around **0.04 bar**, reading **~201%** pressure efficiency and ~21% ideal heat-to-work. After furnace losses, real coal-to-watts runs around **14%**.
 * **Furnace set point and pressure:** With no electrical load, the turbine governor shuts its valve and boiler water climbs straight towards your furnace set point; read the table to see what pressure that means. A low set point caps pressure but starves heat transfer under load.
 
@@ -89,11 +95,13 @@ Holds **8 buckets** (8,000 mB); fill it by hand with water buckets on a cold sta
 * **Water hammer:** If liquid water in the inlet exceeds **10%** while spinning above **20%** speed, the turbine burns out. Let the boiler reach boiling before admitting steam.
 * **Limits and repair:** Casing bursts above **25 bar**, destroying the turbine in an explosion. Repair water damage with a **Copper Thermal Cable**; repairing also drains the water.
 
-**400V HP Steam Turbine:** Rated **16 kW at 20 bar**, with a casing burst at **60 bar**. Steam enters through an **EA pipe on its top port**, and exhaust leaves out the **back**. Pairs at higher tiers with an **LP Steam Turbine** and a **Plant Condenser**.
+**230V Steam Turbine:** Rated **4,000 W** at the same **10 bar** inlet, onto a 230 V line. Ports, water hammer, casing burst and repair are as for the 48V Steam Turbine.
+
+**400V HP Steam Turbine:** Rated **16 kW at 20 bar**, with a casing burst at **60 bar**. Steam enters through an **EA pipe on its top port**, and exhaust leaves out the **back**. Pairs at higher tiers with a **400V LP Steam Turbine** and a **Plant Steam Condenser**.
 
 ### Condensers
 
-**Small Steam Condenser.** A larger **Plant Condenser** exists for HP/LP installations.
+The **Small Steam Condenser** is sized for the 48V Steam Turbine and the **Steam Condenser** for the 230V. The **Plant Steam Condenser** serves HP/LP installations.
 
 * **Placement:** Flush against the turbine's **right side** (yours, facing its front), with its front port towards the boiler. A wrench rotates the turbine if needed.
 * **Ports:** Condensate leaves the **front**; makeup water enters the **top**.
@@ -119,9 +127,9 @@ Boilers have no built-in relief; fit a **Pipe Safety Valve** on the steam pipe.
 
 ## Regulators and control
 
-1. **Empty regulator slot:** Furnaces and steam turbines both have a regulator slot. Without a regulator (`On/Off Regulator (1%)`, `(10%)`, or `Analogue Regulator`) in it, a furnace ignores its temperature slider and runs on manual fire, and a turbine acts as a plain throttle, letting the boiler collapse to ~2 bar.
+1. **Empty regulator slot:** Furnaces and steam turbines both have a regulator slot. Without a regulator (`On/Off Regulator (1%)`, `(10%)`, or `Analogue Regulator`) in it, a furnace ignores its **Set point** slider and burns at its **Throttle** setting, and a turbine acts as a plain throttle, letting the boiler collapse to ~2 bar.
 2. **Turbine regulator (pressure floor):** With an **Analogue Regulator** installed, a steam turbine holds a target inlet pressure, adjustable from **1 to 25 bar in 0.5 bar steps** (default **10 bar**). The valve stays shut until inlet pressure reaches the target, then passes steam. Set the target within what your heat source can actually boil, or the valve never opens.
-3. **Furnace regulator:** Holds the furnace's temperature, not the boiler's. It does not hold pressure up if steam draw outruns heat input, and nothing throttles the fires for you when load drops.
+3. **Furnace regulator:** Holds the furnace's own temperature, not the boiler's pressure. It eases the fire once the furnace reaches its set point, but it does not hold pressure up when steam draw outruns the fire, and it never reacts to boiler pressure or load directly.
 4. **Safety valve (pressure ceiling):** Bleeds excess pressure whenever load drops. Set too low, it vents steadily at idle, costing coal and water.
 
 ## Heat sources and fuel engines
@@ -130,7 +138,6 @@ Boilers have no built-in relief; fit a **Pipe Safety Valve** on the steam pipe.
 * **Fuel Heat Furnace:** Later-tier liquid-fuel furnace; its Small, Medium and Big Fuel Burners give **2 kW**, **5 kW** and **10 kW**. Fails at **800 °C**; repair with **1 Combustion Chamber**.
 * **48V (1 kW) / 230V (4 kW) Electric Heaters:** Convert electricity 100% to heat. Driving a steam turbine with one wastes over 80% of the power on the round trip; they are for spending surplus power on process heat.
 * **Fuel Generators and Gas Turbine:** Both rate liquid fuel against their optimal boiling window, losing **2% power per 1%** outside it. Heavy oil or residue gradually **fouls** output (without damaging the machine); running cleaner fuel clears fouling over time, and **wool** cleans it immediately. Excessively heavy fuel chokes the injectors or burner until diluted.
-* **Repairs:** Boiler and turbine water damage take a **Copper Thermal Cable**. Furnaces take a **Combustion Chamber**. None of them ever take a Machine Block.
 
 ---
 

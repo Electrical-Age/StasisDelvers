@@ -13,6 +13,7 @@ item_ids:
   - eln:floor_sensor
   - eln:linear_servo_drive
   - eln:servo_rail
+  - eln:track_kit
   - eln:ground_radar
   - eln:ground_radar_with_goggles
 ---
@@ -57,7 +58,7 @@ Packets sent in one tick arrive on the next, sorted by sender. A bus carries **6
 * **Linear Servo Drive:** Addressed device; click to set its address.
 * **Ground Radar:** Addressed device (bus port on its back); set its address in its screen.
 
-## Linear Servo Drive & Elevator
+## Linear Servo Drive and Elevator
 
 | register | drive |
 |---|---|
@@ -101,7 +102,7 @@ On anything but one straight run, the car carries a **round cabin**. Its door, o
 
 ## Ground Radar
 
-The **Ground Radar** exposes an RS485 bus port on its **back** (address `17` to `255`, set in its screen). `READ` replies with the register's value; `WRITE` updates writable registers or triggers commands.
+The **Ground Radar** exposes an RS485 bus port on its **back** (address `17` to `255`, set in its screen). A `read` gets the register's value in reply; a `write` updates writable registers or triggers commands.
 
 | register | access | meaning |
 |---|---|---|

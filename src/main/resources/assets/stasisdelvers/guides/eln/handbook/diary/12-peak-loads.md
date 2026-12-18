@@ -38,6 +38,8 @@ Every repair step knocks the old anvil penalty down a notch, from 31 to 15, 7, 3
 
 Once I tamed the charging current and gave the desk enough capacitance to ride out the arc, the pick came off the plate whole again, its old name fresh on the steel. The house lights did not even flicker, and the quiet outside the fencepost can wait another day.
 
+*My tidied-up notes for this chapter: [Peak Loads, Capacitors and the Electrical Anvil](../reference/peak-loads.md).*
+
 ---
 
 Previous: [The Real Steam Plant: The Day the Valve Sang](09-steam-plant.md) · Next: [The Array on the Knoll: Sun Inside the Bubble](14-solar.md)

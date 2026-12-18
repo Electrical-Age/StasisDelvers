@@ -60,7 +60,7 @@ absolute: a pot at rest reads **1.01 bar**. The sight glass shows the real level
 | Cooling | back and both sides, both blocks |
 
 Put thermal dissipators against the cooling faces. Two powered **230V Active Thermal Dissipators** are enough for the
-batch below. One Small Passive Thermal Dissipator takes about 8 W per °C: not enough. The coil may stand on a pipe.
+batch below. One Small Passive Thermal Dissipator takes about 8 W/K: not enough. The coil may stand on a pipe.
 Jade shows **Temperature** (in → out) and **Condensing** (g/s). Over 60 °C it adds **Warning: Vapour escaping**.
 
 ### Pipe Breather Valve
@@ -103,7 +103,7 @@ What connects to what:
    Fuel Burner (10 kW) to run at half throttle.
 4. Pipe the coil's liquid outlet down to the receivers, a valve on each branch.
 5. Pipe the drain down to a drain tank through a **Pipe Valve**, shut. An open drain line empties the pot. Thick oil
-   wants a wide pipe: the tests drain through Large Alloy Pipe.
+   wants a wide pipe, such as XL alloy pipe.
 6. Fit the breathers.
 7. Keep the plumbing short. Every extra pipe run holds back liquid and blurs the cuts.
 
@@ -119,8 +119,8 @@ What connects to what:
 6. **Stop at 427 °C.** Set **Furnace: Off**. Do not wait for **Only residue left**.
 7. **Drain while hot.** Open the drain valve. About 10 B runs out: two thirds Heavy Oil, one third Residue. At 250 °C it
    drains in seconds. Cold, it hardly moves, and Jade's Viscosity line says "heat or dilute".
-8. **Cool** before the next charge. A fresh charge on a shell still near 427 °C boils over at once. The tests charge
-   onto a shell at 170 °C; an empty pot takes about 20 minutes to cool that far.
+8. **Cool** before the next charge. A fresh charge on a shell still near 427 °C boils over at once. A shell at
+   170 °C takes a charge cleanly; an empty pot takes about 20 minutes to cool that far.
 
 | Pot temperature | Signal | Receiver | From 24 B of crude |
 |---|---|---|---|
@@ -153,7 +153,7 @@ Drain it from the tank's **underside port** before you use the oil.
 
 ## Automation
 
-Tested with two receivers switching at 182 °C:
+Two receivers, switching at 182 °C:
 
 * Run a **Signal Cable** from the pot's signal plate to two **OpAmps**. An OpAmp's output goes to 5 V when its first
   input (the pin opposite the output) is above its second input (the side pin), and to 0 V otherwise.
@@ -173,7 +173,7 @@ For more cuts use the Signal column of the table. Each middle valve must open on
 | **Boiling over** straight after filling | The shell was still hot from the last batch. | Let the pot cool first. |
 | Jade: **Only residue left**, "Shell overheating" | Nothing left to boil. The shell climbs fast and the pot breaks at 567 °C. | Furnace off at once. Stop at 427 °C next time. |
 | Coil: **Warning: Vapour escaping** | The coil is over 60 °C. Product leaves by the gas outlet. | Power the dissipators, add one, or turn the heat down. |
-| Little or nothing reaches a tank | No breather on it, a vapour line that rises, or the wrong valve open. | Fit the breather. Relay the line. Check the valves. |
+| Little or nothing reaches a tank | No breather on it, a vapour line that rises, or the wrong valve open. | Fit the breather. Re-lay the line. Check the valves. |
 | Jade: **Under vacuum** (below 0.90 bar) | The pot cooled with no way for air to get in. | Fit the breathers. Leave one receiver valve open. |
 | Jet and whistle from the dome; Jade: **Relieving**, "Outlet blocked" | Vapour cannot leave. The safety valve holds the pot near 1.5 bar. | Open a receiver valve. Check the coil's breather. Turn the heat down. |
 | Jade: **Pressure** "near bursting" | Over 2.6 bar. The pot bursts past 3.0 bar. | Furnace off. |

@@ -47,7 +47,7 @@ A process is a program with its own window, environment, and tasks. `startup.jan
 
 ## Drawing your own screen
 
-A process can fill its window with text, boxes, buttons, lists, input lines, and raw keyboard/mouse areas (see [Wire](screen-protocol.md)). Positions and sizes are in character cells, inside the window. `proc/start` opens a window of 60 × 16; `(ui/size t)` is a window's current size, as the players left it. The screen is `ui/screen-width` × `ui/screen-height` cells (`80 × 25` at start-up), and a window's inside can be at most `ui/width` × `ui/height` (`78 × 22`). `(ui/mode 120 40)` switches the screen to `120 × 40` (and these to `118 × 37`), `(ui/mode 80 25)` back; `ui/modes` lists the two. A negative position counts from the right or bottom edge, and `:fill` as a size reaches the edge, so the layout follows a window the player resizes. `t` is the window, `id` is a numeric element ID (redrawing with the same `id` updates it in place), and colours are dye names such as `:lime`.
+A process can fill its window with text, boxes, buttons, lists, input lines, and raw keyboard/mouse areas (see [Wire](screen-protocol.md)). Positions and sizes are in character cells, inside the window. `proc/start` opens a window of 60 × 16; `(ui/size t)` is a window's current size, as the player left it. The screen is `ui/screen-width` × `ui/screen-height` cells (`80 × 25` at start-up), and a window's inside can be at most `ui/width` × `ui/height` (`78 × 22`). `(ui/mode 120 40)` switches the screen to `120 × 40` (and these to `118 × 37`), `(ui/mode 80 25)` back; `ui/modes` lists the two. A negative position counts from the right or bottom edge, and `:fill` as a size reaches the edge, so the layout follows a window the player resizes. `t` is the window, `id` is a numeric element ID (redrawing with the same `id` updates it in place), and colours are dye names such as `:lime`.
 
 | call | does |
 |---|---|
@@ -68,6 +68,7 @@ A process can fill its window with text, boxes, buttons, lists, input lines, and
 | `(ui/ask t id title body buttons f)` | a requester: `(f i)` with the button's index |
 | `(ui/on-close t f)`, `(ui/on-move t f)` | `(f)` for its close box (otherwise it ends its process); `(f cw ch)` when a player moves or resizes it |
 | `(ui/title s)` | the screen's title on the menu bar |
+| `(ui/pens name)`, `(ui/clock hours)` | draws the desk, the bar and the window frames with a pen set (one of `ui/pen-sets`); the menu bar's clock in 24 or 12 hours |
 | `(ui/minimize t)`, `(ui/restore t)` | minimises it to an icon on the desk, or brings it back |
 | `(ui/pixmap pic p)`, `(pix/load path)` | makes picture `pic` (1 to 4095, at most 256 on a screen) from `{:w :h :palette :data}`; reads one from a `.pix` file |
 | `(ui/image t id x y cw ch pic)`, `(ui/icon t pic)` | a picture over cells; the picture of its icon when minimised |
@@ -119,6 +120,7 @@ Addresses: `0` broadcast, `17` to `255` devices. Colour channels are `:white` �
 | `(bus/on-press address f)` | runs `(f index)` whenever the button at `address` is pressed |
 | `(bus/handlers-clear)` | removes all `bus/on` handlers |
 | `(bus/address)` | this computer's address and whether it is connected to a bus |
+| `(bus/name)` | the name this computer gives on the bus (the station name in Prefs), or `nil` |
 
 Packets are structs: `{:target :source :type :index :value}`. A computer can send at most 16 packets per tick.
 

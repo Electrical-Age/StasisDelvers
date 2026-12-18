@@ -12,8 +12,6 @@ item_ids:
 
 *Reference notes for [A Handful of Chips](../diary/07-signal-processor.md).*
 
-Tidied up for the bench. When a control loop starts hunting or a heater locks on, check the pin caps first and the chip count second.
-
 ## Hardware and pins
 
 * **Mounting:** Wall or floor; needs no power supply.
@@ -34,15 +32,10 @@ Tidied up for the bench. When a control loop starts hunting or a heater locks on
   * A Quick reference pane sits beside the editor; click any entry to insert it. A live graph traces `A`, `B`, `C`, and output, and standing close shows a tiny graph on the block itself.
   * Touch the output with a Multimeter for `Uout` and `Iout`.
 * **Execution step:** Runs on the electrical sub-steps, several times per game tick. All time constants, ramps, integrals, and derivatives work in seconds.
-* **Quick bench test:** Place the block, right-click it, and drop 1 Cheap Chip into the lower-left **Chips** slot. Wire a lever or signal source into `A` on the right, and wire the output to a lamp supply's signal input or read it with a Multimeter. Type `A > 0.5`, or `!A` for an inverter, check that the status turns green with `1 Cheap Chip(s) required`, and click **Save**. Flip the input: the output switches between 5 V and 0 V and the graph moves. To test without wiring, enter `A = 0.8` on line 1 and `A > 0.5` on line 2.
-
-> **Picture to come:** Close-up of the Signal Processor editor showing `rs(A<0.6, A>0.8)` on line 1, the green status line reading `2 Cheap Chip(s) required`, and 2 Cheap Chips in the Chips slot.
 
 ## Syntax rules and parser quirks
 
-* **Editor limits:** Up to **40 lines** and **4096 characters**.
 * **Program structure:** Put one statement per line or separate statements with `;`. Define named values with `name = expr`. The last line produces the output. Start comments with `#`.
-* **Defaults:** A plain-number assignment such as `A = 0.5` sets the value an input uses when nothing is wired to it.
 * **Reusing values:** Naming a calculation on its own line pays its operator cost once, even if you use that name many times below.
 * **Case-sensitive:** `A`, `B`, `C`, `daytime`, and all function names such as `min`, `rs`, `pid`, and `batteryCharge` must match case. Both `pi` and `PI` work.
 * **No implicit multiplication:** `2A` and `2(A+B)` are invalid. Always write `*`, as in `2*A` and `2*(A+B)`.
@@ -74,9 +67,6 @@ Non-obvious logic rules:
 * **Comparisons bind tighter than `!`:** `!A>0.5` means `!(A>0.5)`, not `(!A)>0.5`.
 * **`!` is boolean NOT, not `1 - x`:** `!a` returns `1` when `a <= 0.5` and `0` when `a > 0.5`. So `!0.3` gives `1`, which outputs 5 V. For arithmetic inversion, write `1-x`.
 * **No XOR or XNOR:** `^` is exponentiation, and `=` only defines names or defaults.
-* **Equality tolerance:** `==` and `!=` treat two values as equal when they are within **0.01** of each other.
-* **Logic threshold:** `&`, `|`, `!`, `if`, `rs`, and `integrate` reset all treat any value **above `0.5`**, over 2.5 V, as on. Logic operators return `1` or `0`.
-* **Stateful stepping:** Every stateful function updates on every electrical sub-step, even if it sits inside an `if` branch that was not taken.
 
 ## Functions and chip cost
 

@@ -12,9 +12,9 @@ navigation:
 
 The drifting clouds are thicker this week. One of them, a low bruise-coloured bank of mist forty paces wide, slid across the lower pasture at noon. While it hung over the fence, the crows in the rowan tree stopped mid-caw with their beaks open, and the rain froze in mid-air like glass beads on wire. Ten minutes later the cloud drifted east into the ravine, the whole shower hit the mud at once, and the crows finished swearing and cleared off.
 
-I spent the afternoon crouched behind the boiler with a soldering iron, losing an argument with my own wiring.
+I spent the afternoon crouched behind the battery rack with a soldering iron, losing an argument with my own wiring.
 
-If the steam plant and the 48 V battery bank are going to mind themselves while I'm down in the mine, the shed needs a circuit that watches battery charge, drops the workshop tools below thirty percent, waits until the bank recovers past sixty before bringing them back, and throttles the cooling valve cleanly. Building that out of discrete Schmitt Triggers, RS Latches, Amplifiers, and PID chips was eating half a stone wall and a small fortune in Signal Cable. You would have labelled every strand in neat block letters, Kid, and still rolled your eyes at the mess.
+If the furnace and the 48 V battery bank are going to mind themselves while I'm down in the mine, the shed needs a circuit that watches battery charge, drops the workshop tools below thirty percent, waits until the bank recovers past sixty before bringing them back, and minds the furnace fire cleanly. Building that out of discrete Schmitt Trigger Chips, Flip Flop Chips, Amplifiers, and PID Regulators was eating half a stone wall and a small fortune in Signal Cable. You would have labelled every strand in neat block letters, Kid, and still rolled your eyes at the mess.
 
 Then I remembered the **Signal Processor** sitting at the back of the parts drawer.
 
@@ -30,7 +30,7 @@ Stand facing the plain brass output terminal on the front edge. The three inputs
 
 All three inputs connect as soon as Signal Cable meets them. A spare pin sits beside the output for the field bus; leave it alone for now, that belongs to a later week.
 
-> **Picture to come:** A Signal Processor mounted on a stone wall, viewed facing its output edge. Signal Cable enters three brass terminals with coloured caps: red on the right for Input A, blue at the back for Input B, and green on the left for Input C. A fourth Signal Cable leaves the plain brass output on the front toward a Low Voltage Relay.
+> **Picture to come:** A Signal Processor mounted on a stone wall, viewed facing its output edge. Signal Cable enters three brass terminals with coloured caps: red on the right for Input A, blue at the back for Input B, and green on the left for Input C. A fourth Signal Cable leaves the plain brass output on the front towards a Low Voltage Relay.
 
 The full pin layout is noted under [hardware and pins](../reference/signal-processor.md#hardware-and-pins).
 
@@ -84,7 +84,7 @@ Four rules will save you from chasing ghosts with a voltmeter:
 1. **Set comes first in `rs(set, reset)`.** Either input counts as on above `0.5`, and if both are high at once, **reset wins**. A simple boiler thermostat is `rs(A < 0.6, A > 0.8)` for **2 Cheap Chips**: on when cold, off when hot. Put those two arguments the wrong way round and the heater sits cold in a frost and runs flat out while the boiler screams.
 2. **Logic uses `0.5`, and a single `=` is not a test.** `&`, `|`, `!`, and `if` treat anything above `0.5` as on and return `1` or `0`. So `!A` gives `1`—full 5 V—whenever `A` sits at or below `0.5`. To test equality, use `==` or `!=`, which match within `0.01`. A single `=` only assigns a name or a default like `A = 0.5`; put one inside a condition and the compiler rejects it.
 3. **Know the order of binding.** Powers `^` bind tightest, then unary `-`, then `*` and `/`, then `+` and `-`, then comparisons, then `!`, then `&`, and finally `|`. That means `!A > 0.5` reads as `!(A > 0.5)`, and `&` binds tighter than `|`. Brackets are free, so never be proud—use them. More sharp corners are under [operator precedence and quirks](../reference/signal-processor.md#operator-precedence-and-quirks).
-4. **Dawn is zero, and timers never sleep.** The built-in `daytime` clock runs from `0` at sunrise, `0.25` at noon for 1.25 V, `0.5` at sunset, and `0.75` at midnight for 3.75 V, back to `0` at the next dawn. Railway time it is not, but `daytime > 0.5` switches the yard lamps on at dusk and off at sunrise for **1 Cheap Chip**. Time functions like `rc`, `ramp`, `derivate`, `integrate`, and `pid` measure in seconds across the electrical sub-steps, and every stateful function keeps stepping even inside an `if` branch you did not take. Clicking **Save** recompiles the code and resets every state back to zero.
+4. **Dawn is zero, and timers never sleep.** The built-in `daytime` clock runs from `0` at sunrise, `0.25` at noon for 1.25 V, `0.5` at sunset, and `0.75` at midnight for 3.75 V, back to `0` at the next dawn. Railway time it is not, but `daytime > 0.5` switches the yard lamps on at dusk and off at sunrise for **1 Cheap Chip**. Time functions like `rc`, `ramp`, `derivate`, `integrate`, and `pid` measure in real seconds, and every stateful function keeps stepping even inside an `if` branch you did not take. Clicking **Save** recompiles the code and resets every state back to zero.
 
 A few last bench notes before I blow the lamp out: separate statements by newlines or `;`, start comments with `#`, and watch your letter case because names are case-sensitive. `pi` is built in, `min` and `max` take two arguments each, and scientific shorthand like `1e-3` will not compile—write `0.001` like a civilised human being.
 
