@@ -101,8 +101,7 @@ public final class ProfileUpload {
     static String text(String status, String id) {
         return switch (status) {
             case ProfileStore.OK -> "uploaded as " + id;
-            case ProfileStore.RATE_LIMITED -> "too many uploads, try again later (one per player every " + ProfileStore.RATE_INTERVAL_MS / 60_000
-                + " min, " + ProfileStore.PER_DAY + " a day); " + SAVED;
+            case ProfileStore.RATE_LIMITED -> "too many profiles from you lately, try again later; " + SAVED;
             case ProfileStore.BUSY -> "the server is busy with other uploads, try again in a minute; " + SAVED;
             case ProfileStore.TIMED_OUT -> "the server dropped the upload (too slow); " + SAVED;
             case ProfileStore.WRITE_FAILED -> "the server could not store it; " + SAVED;

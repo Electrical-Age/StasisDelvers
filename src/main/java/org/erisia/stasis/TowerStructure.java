@@ -151,7 +151,8 @@ public final class TowerStructure {
 
     /** A boom as players can find it: its side and how many blocks above the ground under the core it leaves the mast. */
     static String boomName(Layout.Boom b) {
-        return "the " + SIDES[b.dir()] + " boom " + b.y() + " blocks up";
+        int up = b.y() - 1; // y counts the core's bottom block as 1
+        return "the " + SIDES[b.dir()] + " boom " + up + (up == 1 ? " block" : " blocks") + " above the tower's base";
     }
 
     /**
@@ -163,7 +164,8 @@ public final class TowerStructure {
         String which = f.boom() == null ? "a boom" : boomName(f.boom());
         return switch (f.reason()) {
             case STAY_RISE -> which + " is too close under " + (f.above() == null ? "the mast's top" : boomName(f.above()))
-                + " for its stays: " + (f.maxLength() >= 2 ? "shorten it to " + f.maxLength() + " or " : "") + "move them apart.";
+                + " for its stays: " + (f.maxLength() >= 2 ? "shorten it to " + f.maxLength() + ", or " : "")
+                + (f.above() == null ? "lower it or raise the mast." : "move them apart.");
             case NO_BOOM_DESIGN -> "no design fits " + which + ": change its length or height, or the booms above it.";
             case OVER_CATALOGUE -> "too tall for its booms to stand: lower the mast or shorten the long booms.";
         };

@@ -30,7 +30,7 @@ The big one is the **[Capacitor Bank](../reference/peak-loads.md#capacitor-bank)
 
 Do not mistake it for a battery, mind. It leaks through roughly 1.25 kΩ inside, about **128 W** at 400 V. Leave it disconnected for an hour and two percent is left; by morning it is flat. It is for the punch, not the pantry.
 
-Watch the inrush, too. The first time I hooked an empty capacitor straight to a stiff 400 V line, the cable went cherry red and burnt through before I could reach the lever. An empty capacitor is a dead short until it fills. A **Large Rheostat** in series is the obvious tamer, but know this about it: it scales with its control signal, and with **no signal** it sits near **1 %** of its top value, barely more than bare wire.
+Watch the inrush, too. The first time I hooked an empty capacitor straight to a stiff 400 V line, the cable went cherry red and burnt through before I could reach the lever. An empty capacitor is a dead short until it fills. A **Large Rheostat** in series is the obvious tamer, but know this about it: it scales with its control signal: with nothing on its control pin it sits at its full value, but drive the pin to 0 V and it drops to about **1 %** of it, barely more than bare wire.
 
 At the bench itself, lay the worn tool in the **left** slot and its repair material in the **right**. A plain unenchanted copy of the tool works in the right slot as well. Enchanted books and enchanted gear are turned away there. If something is missing or wrong, the bench tells you plainly: *Idle*, *Needs repair material*, or *Cannot repair*. Once it has power and stock, it steps through *Waiting for 380 V*, *Welding*, *Between bursts: waiting for 380 V*, and finally *Repaired*.
 

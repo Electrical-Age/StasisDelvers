@@ -429,7 +429,7 @@ final class StasisCommands {
                 BlockPos p = BlockPosArgument.getBlockPos(c, "pos");
                 double rate = Stasis.rateAt(c.getSource().getLevel(), p), speed = Stasis.speedAt(c.getSource().getLevel(), p);
                 c.getSource().sendSuccess(() -> Component.literal(p.toShortString() + ": time " + (rate <= 0 ? "is stopped"
-                    : speed > 1 ? String.format("runs %.2fx fast (an acceleration field)", speed)
+                    : speed > 1 ? String.format("runs %.2f× fast (an acceleration field)", speed)
                     : rate >= 1 ? "runs" : String.format("runs at %.3f (%.1f TPS)", rate, 20 * rate))), false);
                 return (int) Math.round(rate * speed * 1000);
             }))));

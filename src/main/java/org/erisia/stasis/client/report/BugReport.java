@@ -184,7 +184,7 @@ public final class BugReport {
     static String serverStatusText(String status) {
         if (status == null) return "unknown";
         if (status.equals("timeout")) return "the server didn't answer in time";
-        if (status.startsWith("rate_limited")) return "asked too soon after the last report (once per 10 s)";
+        if (status.startsWith("rate_limited")) return "asked too soon after the last report; wait a few seconds";
         if (status.equals("no_channel")) return "this server doesn't send it";
         if (status.startsWith("error")) return "it couldn't be asked for";
         return status;
