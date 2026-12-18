@@ -155,9 +155,14 @@ The slots reach the shader one of two ways, each its own post chain with the sam
   - The eye within the bounding sphere or footprint: the whole screen (`FULL`; sky pixels take the eye's place in the
     time-runs loop). A field wholly off screen: `NONE` (3, 3, 4, 4). A box whose max isn't above its min (all zero,
     never written) culls nothing.
-  - Slack: radius x 1.002 + 0.05 blocks, and 0.004 NDC each side. `FieldBoundsTest` casts rays through a grid of pixels
-    as the shader does (fieldSpan ported) over 400 random views, fields, stretches and columns, plus the named cases;
-    it passes with no slack at all and fails at 0.97 x the radius. Bug reports show each field's `screen_box`.
+  - Slack: radius x 1.002 + 0.05 blocks, and 0.004 NDC each side. `FieldBoundsTest` casts rays as the shader does, in
+    float (fieldSpan ported with its fast path), over 400 random views (FOV 5-170 degrees, aspect 0.3-4, pitch to
+    exactly +-90, roll), fields, stretches, columns, lulls and remnants, plus the named cases. It checks both loops'
+    uses (a ray meeting the field; a scene point along it, or the eye for the sky, inside it) on a pixel grid and with
+    probes 1e-4 NDC outside each box edge. It passes with no slack at all and fails at 0.995 x the radius. Bug reports
+    show each field's `screen_box`.
+  - Matrix: one `viewProjection` a frame (`frame`'s `fwdVP`) for the slots' inverse, the boxes, the rift cores and the
+    bolts. `FieldBounds` keeps its work arrays (render thread only).
 - Overlapping fields draw only the union's surface: a shell fragment inside another live, uncollapsing field is
   skipped (`insideOther` in `stasis.fsh`).
 - `FIELD_BASE`/`FIELD_STRIDE`/`MAX_FIELDS` are duplicated in `stasis.fsh` (`const int`). Change both sides together.

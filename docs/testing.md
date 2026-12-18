@@ -43,8 +43,10 @@ There are three layers. All of them run through Gradle; the wrapper script below
   input and no `StasisData` block (both parse with `PostChainConfig.CODEC`); the six generated `.fsh` carry their
   defines; a slot's texel round-trips through the shader's unpack (client-rendering.md, "Two data paths").
 - `client/FieldBoundsTest.java`: each field's screen box (`FieldBounds`) holds every pixel whose ray, cast as
-  `stasis.fsh` casts it, meets the field (its fieldSpan ported): random views and fields, and the eye inside, the near
-  plane crossed, stretched fields, columns looking up and down; its slots are free and the shader reads them.
+  `stasis.fsh` casts it (in float), meets the field (its fieldSpan ported) or has a scene point inside it (the time-runs
+  loop): a pixel grid and probes just outside each edge, over random views (FOV 5-170, pitch to +-90) and fields, and
+  the eye inside, the near plane crossed, stretched fields, columns looking up and down, extreme FOVs; its slots are
+  free and the shader reads them.
   `client/ShieldMathTest.java`: `FACE_N` against `ICO`/`FACES`, hexCell by cosine against by acos, the round
   fieldSpan against the general one (client-rendering.md, "Field screen bounds").
 - GPU profiler (gpu-profile.md): `client/profile/StatsTest` (nearest-rank percentiles, ms rounding),

@@ -187,6 +187,10 @@ public final class StasisPost {
     /**
      * What the view held when the last unmasked frame was drawn, for the GPU profile's scene section (docs/gpu-profile.md):
      * counts by kind from the slots the shader loops over, so a profile says what was on screen. Numbers only (no names).
+     * A few keys repeat slotCounts' (static_deeps, drifting_deeps, far_deeps, bolt_points, bolt_groups, storm) on purpose:
+     * the scene is the one place an analysis reads for "what was on screen" (the plan asked for deeps and bolts in it),
+     * and it comes from the last unmasked frame, while slot_counts (in system) is the raw loop counts of whatever frame
+     * was last, its "fields" counting lulls and remnants too. Both read the same slots, so they can't disagree.
      */
     public static java.util.Map<String, Object> scene() {
         return scene(lastScene);
@@ -470,7 +474,10 @@ public final class StasisPost {
         if (!ready) init();
         var camState = e.getCameraState();
         float[] d = new float[SLOTS];
-        Matrix4f vp = viewProjection(camState).invert();
+        // projection x view rotation, made once a frame: the slots take its inverse; the field boxes, the rift cores' screen
+        // places and the bolts project with it
+        Matrix4f fwdVP = viewProjection(camState);
+        Matrix4f vp = new Matrix4f(fwdVP).invert();
         vp.get(d, 0);   // column-major
         if (DhDepthTexture.DH) org.erisia.stasis.compat.dh.DhDepth.fill(d);
         var cam = eye(camState);
@@ -577,7 +584,7 @@ public final class StasisPost {
         }
         d[24] = n;
         // each field's box on screen, from the slots just written: the shader's field loops skip it outside (FieldBounds)
-        FieldBounds.fill(d, n, viewProjection(camState));
+        FieldBounds.fill(d, n, fwdVP);
         // riftstone rooms (Rooms): up to MAX_ROOMS boxes, nearest first, relative to floor(camera): [32] count, [33 + 6i]
         // min x y z, max x y z (exclusive), walls included. An accelerator's lights up in colour with its walls. A stopped
         // damper's goes grey with its walls, whatever runs round it (AdventurAgent: seen through riftstone glass, the
@@ -777,7 +784,7 @@ public final class StasisPost {
         d[POSSESSED] = ne;
         // rift core surroundings (λ-Nero): each core's place on screen (for the lens pull) and the strain on reality,
         // stronger nearer a core, so players can home in by following "darker and greyer"
-        Matrix4f fwd0 = viewProjection(camState);
+        Matrix4f fwd0 = fwdVP;
         float strain = 0;
         for (int i = 0; i < ns; i++) {
             float cx = d[204 + 3 * i] + (float) fx, cy = d[205 + 3 * i] + (float) fy, cz = d[206 + 3 * i] + (float) fz;
@@ -831,7 +838,7 @@ public final class StasisPost {
         long now = mc.level.getGameTime();
         grids.values().removeIf(g -> now - g.made() > 200);
         // lightning bolts (BoltRenderer), projected to the screen
-        Matrix4f fwd = viewProjection(camState);
+        Matrix4f fwd = fwdVP;
         d[256] = BoltRenderer.fill(d, 260, 150, fwd, cam);
         BoltRenderer.groups(d, 260, (int) d[256]);
         int mask = profileMask;

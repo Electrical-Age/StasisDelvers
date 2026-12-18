@@ -199,8 +199,12 @@ vec4 stretchOf(int i) {
 // whose max isn't above its min (all zero: not written) culls nothing.
 const int FIELD_BOX = 4960;
 bool offField(int i, vec2 ndc) {
+#ifdef DATA_TEXTURE
     int b = FIELD_BOX + 4 * i;
     vec4 bx = vec4(data(b), data(b + 1), data(b + 2), data(b + 3));
+#else
+    vec4 bx = D[(FIELD_BOX >> 2) + i];   // (FIELD_BOX is a multiple of 4: one vec4 of the block)
+#endif
     return bx.z > bx.x && (ndc.x < bx.x || ndc.y < bx.y || ndc.x > bx.z || ndc.y > bx.w);
 }
 
@@ -1379,7 +1383,8 @@ void main() {
             vec3 glow = vec3(0.0);
             float jit2 = ign(gl_FragCoord.xy + 17.0);
             // (slot 131: the GPU profiler's mask_rift_vol skips this march alone)
-            for (int i = 0; i < nsd && i < 4 && data(131) < 0.5; i++) {
+            bool riftVol = data(131) < 0.5;
+            for (int i = 0; i < nsd && i < 4 && riftVol; i++) {
                 vec3 sc = vec3(data(220 + 5 * i), data(221 + 5 * i), data(222 + 5 * i)) - camFrac;
                 float sR = data(223 + 5 * i) * 0.8 + 8.0;    // the border lies within ~0.65 r + 8 (warp included)
                 float b = dot(sc, dir2), cc = dot(sc, sc) - sR * sR, disc = b * b - cc;

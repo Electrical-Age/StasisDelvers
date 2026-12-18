@@ -1,6 +1,8 @@
 package org.erisia.stasis.client;
 
+import org.joml.Matrix3d;
 import org.joml.Matrix4f;
+import org.joml.Vector3d;
 
 /**
  * Each field's box on screen, for stasis.fsh's two field loops (the time-runs loop and the shield loop): a pixel outside
@@ -18,7 +20,8 @@ import org.joml.Matrix4f;
  * <li>the eye inside (or within a hair of) the bounding sphere or footprint: the whole screen. Sky pixels take the eye's
  * place in the time-runs loop, so they need that too.</li>
  * </ul>
- * Pure (JOML only), tested in FieldBoundsTest against rays cast through the screen as the shader casts them.
+ * Pure (JOML only), tested in FieldBoundsTest against rays cast through the screen as the shader casts them. Render
+ * thread only: the work arrays are reused (up to 32 fields a frame, no garbage per field).
  */
 final class FieldBounds {
     private FieldBounds() {
@@ -35,6 +38,24 @@ final class FieldBounds {
     /** The bounding radius grows by this share and these blocks (float rounding of the slots, and the shell's last hair). */
     static final double GROW = 1.002, GROW_BLOCKS = 0.05;
 
+    /** One frame's matrix, prepared once (prepare), and the work arrays for each field's box. */
+    static final class Work {
+        /** Rows x, y and w of the matrix (xyz), as [row][col]. */
+        final double[][] rows = new double[3][3];
+        /** M3^-T, M3 the rows x, y and w (the planes' NDC half-planes); valid unless singular. */
+        final Matrix3d invT = new Matrix3d();
+        boolean singular;
+        final Vector3d n = new Vector3d();
+        final double[][] planes = new double[4][3];
+        final double[] a = new double[3], ux = new double[3], uy = new double[3], bb = new double[4];
+        /** The clipped polygon, ping-ponged: 4 corners, at most one more vertex per plane. */
+        final double[] polyA = new double[32], polyB = new double[32];
+        int count;
+        double[] poly;
+    }
+
+    private static final Work RENDER = new Work();
+
     /**
      * Writes the boxes of field slots 0 .. n - 1 from the slots already written (centre, radius, column, stretch: the
      * shader's own numbers, eased radius and stretch, remnants and lulls included). fwd: the projection x view rotation
@@ -42,59 +63,105 @@ final class FieldBounds {
      * [19..21].
      */
     static void fill(float[] d, int n, Matrix4f fwd) {
+        Work wk = RENDER;
+        boolean ok = prepare(fwd, wk);
         double ex = d[19], ey = d[20], ez = d[21];
         for (int i = 0; i < n && i < StasisPost.MAX_FIELDS; i++) {
-            int o = StasisPost.FIELD_BASE + StasisPost.FIELD_STRIDE * i, s = o + StasisPost.STRETCH_OFF;
+            int o = StasisPost.FIELD_BASE + StasisPost.FIELD_STRIDE * i, s = o + StasisPost.STRETCH_OFF, b = BASE + 4 * i;
+            if (!ok) {
+                System.arraycopy(FULL, 0, d, b, 4);
+                continue;
+            }
             float kind = d[o + 6];
             boolean column = Math.abs(kind) > 0.5f && kind < 1.5f;   // (1 a column, -1 a lull; 2 a remnant is round)
-            float[] b = box(fwd, d[o] - ex, d[o + 1] - ey, d[o + 2] - ez, d[o + 3], d[s], d[s + 1], d[s + 2], d[s + 3], column);
-            System.arraycopy(b, 0, d, BASE + 4 * i, 4);
+            box(wk, d[o] - ex, d[o + 1] - ey, d[o + 2] - ez, d[o + 3], d[s], d[s + 1], d[s + 2], d[s + 3], column, d, b);
         }
     }
 
-    /**
-     * The NDC box of one field: centre (cx, cy, cz) from the eye, radius r, stretch east, south, west, north (+x, +z, -x,
-     * -z; y is never stretched), column or not.
-     */
+    /** One field's box (tests): see box(Work, ...). */
     static float[] box(Matrix4f m, double cx, double cy, double cz, double r, double e, double s, double w, double nn, boolean column) {
+        Work wk = new Work();
+        float[] out = new float[4];
+        if (!prepare(m, wk)) return FULL.clone();
+        box(wk, cx, cy, cz, r, e, s, w, nn, column, out, 0);
+        return out;
+    }
+
+    /**
+     * The matrix's rows x, y, w and the inverse transpose of their 3x3; false when it can't be used (a translation in
+     * those rows: not a plain projection x rotation; or singular): then every box is the whole screen.
+     */
+    static boolean prepare(Matrix4f m, Work wk) {
+        double[][] r = wk.rows;
+        r[0][0] = m.m00(); r[0][1] = m.m10(); r[0][2] = m.m20();
+        r[1][0] = m.m01(); r[1][1] = m.m11(); r[1][2] = m.m21();
+        r[2][0] = m.m03(); r[2][1] = m.m13(); r[2][2] = m.m23();
+        double scale = Math.abs(m.m00()) + Math.abs(m.m11()) + Math.abs(m.m23()) + Math.abs(m.m13()) + Math.abs(m.m03());
+        if (Math.abs(m.m30()) + Math.abs(m.m31()) + Math.abs(m.m33()) > 1e-6 * scale) return false;
+        // (JOML's Matrix3d takes columns: column j is (row x, row y, row w)[j])
+        wk.invT.set(r[0][0], r[1][0], r[2][0], r[0][1], r[1][1], r[2][1], r[0][2], r[1][2], r[2][2]);
+        double det = wk.invT.determinant();
+        if (!(Math.abs(det) > 1e-12 * scale * scale * scale) || !Double.isFinite(det)) return false;
+        wk.invT.invert().transpose();
+        return true;
+    }
+
+    /**
+     * The NDC box of one field into out[at .. at + 3]: centre (cx, cy, cz) from the eye, radius r, stretch east, south,
+     * west, north (+x, +z, -x, -z; y is never stretched), column or not.
+     */
+    static void box(Work wk, double cx, double cy, double cz, double r, double e, double s, double w, double nn, boolean column,
+                    float[] out, int at) {
         double reach = Math.max(1, Math.max(Math.max(e, w), Math.max(s, nn)));
         double R = r * reach * GROW + GROW_BLOCKS;
-        if (!(Double.isFinite(cx) && Double.isFinite(cy) && Double.isFinite(cz) && Double.isFinite(R) && R > 0)) return FULL.clone();
-        // rows x, y and w of the matrix (xyz); a translation there (not a plain projection x rotation) isn't handled
-        double[][] rows = {{m.m00(), m.m10(), m.m20()}, {m.m01(), m.m11(), m.m21()}, {m.m03(), m.m13(), m.m23()}};
-        double scale = Math.abs(m.m00()) + Math.abs(m.m11()) + Math.abs(m.m23()) + Math.abs(m.m13()) + Math.abs(m.m03());
-        if (Math.abs(m.m30()) + Math.abs(m.m31()) + Math.abs(m.m33()) > 1e-6 * scale) return FULL.clone();
-        double[][] invT = inverseTranspose(rows);
-        if (invT == null) return FULL.clone();
-        double[][] planes;
+        if (!(Double.isFinite(cx) && Double.isFinite(cy) && Double.isFinite(cz) && Double.isFinite(R) && R > 0)) {
+            System.arraycopy(FULL, 0, out, at, 4);
+            return;
+        }
+        double[][] rows = wk.rows, planes = wk.planes;
+        int np;
         if (column) {
             double D = Math.hypot(cx, cz);
-            if (D <= R) return FULL.clone();
+            if (D <= R) {
+                System.arraycopy(FULL, 0, out, at, 4);
+                return;
+            }
             double ax = cx / D, az = cz / D, sin = R / D, cos = Math.sqrt(Math.max(0, 1 - sin * sin));
             // (u = the horizontal perpendicular; n = a sin + u cos and a sin - u cos: the two touching vertical planes)
             double ux = -az, uz = ax;
-            planes = new double[][]{{ax * sin + ux * cos, 0, az * sin + uz * cos}, {ax * sin - ux * cos, 0, az * sin - uz * cos}};
+            set(planes[0], ax * sin + ux * cos, 0, az * sin + uz * cos);
+            set(planes[1], ax * sin - ux * cos, 0, az * sin - uz * cos);
+            np = 2;
         } else {
             double L = Math.sqrt(cx * cx + cy * cy + cz * cz);
-            if (L <= R) return FULL.clone();
-            double[] a = {cx / L, cy / L, cz / L};
+            if (L <= R) {
+                System.arraycopy(FULL, 0, out, at, 4);
+                return;
+            }
+            double[] a = wk.a;
+            set(a, cx / L, cy / L, cz / L);
             double sin = R / L, cos = Math.sqrt(Math.max(0, 1 - sin * sin));
             // four planes touching the cone, turned towards the screen's x and y (the rows x and y, less their part along a)
-            double[] ux = perp(rows[0], a), uy = perp(rows[1], a);
-            planes = new double[4][];
-            int k = 0;
-            for (double[] u : new double[][]{ux, uy})
+            perp(rows[0], a, wk.ux);
+            perp(rows[1], a, wk.uy);
+            np = 0;
+            for (int k = 0; k < 2; k++) {
+                double[] u = k == 0 ? wk.ux : wk.uy;
                 for (int sg = -1; sg <= 1; sg += 2)
-                    planes[k++] = new double[]{a[0] * sin + sg * u[0] * cos, a[1] * sin + sg * u[1] * cos, a[2] * sin + sg * u[2] * cos};
+                    set(planes[np++], a[0] * sin + sg * u[0] * cos, a[1] * sin + sg * u[1] * cos, a[2] * sin + sg * u[2] * cos);
+            }
         }
-        double[] bb = clipScreen(planes, invT);
-        if (bb == null) return NONE.clone();
+        double[] bb = wk.bb;
+        if (!clipScreen(wk, np, bb)) {
+            System.arraycopy(NONE, 0, out, at, 4);
+            return;
+        }
         if (!column) {
             // the stretched box's corners, when all are well in front: their projections' box holds the field too
             double x0 = Double.MAX_VALUE, y0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, y1 = -Double.MAX_VALUE;
             boolean front = true;
             double g = GROW, gb = GROW_BLOCKS;
-            for (int c = 0; c < 8 && front; c++) {
+            for (int c = 0; c < 8; c++) {
                 double px = cx + ((c & 1) == 0 ? -r * w * g - gb : r * e * g + gb);
                 double py = cy + ((c & 2) == 0 ? -r * g - gb : r * g + gb);
                 double pz = cz + ((c & 4) == 0 ? -r * nn * g - gb : r * s * g + gb);
@@ -115,82 +182,96 @@ final class FieldBounds {
                 bb[1] = Math.max(bb[1], y0 - PAD);
                 bb[2] = Math.min(bb[2], x1 + PAD);
                 bb[3] = Math.min(bb[3], y1 + PAD);
-                if (bb[2] < bb[0] || bb[3] < bb[1]) return NONE.clone();
+                if (bb[2] < bb[0] || bb[3] < bb[1]) {
+                    System.arraycopy(NONE, 0, out, at, 4);
+                    return;
+                }
             }
         }
-        return new float[]{(float) bb[0], (float) bb[1], (float) bb[2], (float) bb[3]};
+        for (int k = 0; k < 4; k++) out[at + k] = (float) bb[k];
     }
 
-    /** u's part perpendicular to the unit vector a, normalised (any perpendicular when u lies along a). */
-    static double[] perp(double[] u, double[] a) {
+    static void set(double[] v, double x, double y, double z) {
+        v[0] = x;
+        v[1] = y;
+        v[2] = z;
+    }
+
+    /** u's part perpendicular to the unit vector a, normalised, into out (any perpendicular when u lies along a). */
+    static void perp(double[] u, double[] a, double[] out) {
         double k = u[0] * a[0] + u[1] * a[1] + u[2] * a[2];
-        double[] p = {u[0] - k * a[0], u[1] - k * a[1], u[2] - k * a[2]};
-        double l = Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
+        set(out, u[0] - k * a[0], u[1] - k * a[1], u[2] - k * a[2]);
+        double l = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
         if (l < 1e-9) {
-            p = Math.abs(a[1]) < 0.9 ? new double[]{-a[2], 0, a[0]} : new double[]{1, 0, 0};
-            k = p[0] * a[0] + p[1] * a[1] + p[2] * a[2];
-            p = new double[]{p[0] - k * a[0], p[1] - k * a[1], p[2] - k * a[2]};
-            l = Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
+            if (Math.abs(a[1]) < 0.9) set(out, -a[2], 0, a[0]);
+            else set(out, 1, 0, 0);
+            k = out[0] * a[0] + out[1] * a[1] + out[2] * a[2];
+            set(out, out[0] - k * a[0], out[1] - k * a[1], out[2] - k * a[2]);
+            l = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
         }
-        return new double[]{p[0] / l, p[1] / l, p[2] / l};
-    }
-
-    /** The inverse transpose of the 3x3 rows (x, y, w of the matrix), or null when singular. */
-    static double[][] inverseTranspose(double[][] a) {
-        double c00 = a[1][1] * a[2][2] - a[1][2] * a[2][1], c01 = a[1][2] * a[2][0] - a[1][0] * a[2][2], c02 = a[1][0] * a[2][1] - a[1][1] * a[2][0];
-        double det = a[0][0] * c00 + a[0][1] * c01 + a[0][2] * c02;
-        if (!(Math.abs(det) > 1e-12)) return null;
-        double c10 = a[0][2] * a[2][1] - a[0][1] * a[2][2], c11 = a[0][0] * a[2][2] - a[0][2] * a[2][0], c12 = a[0][1] * a[2][0] - a[0][0] * a[2][1];
-        double c20 = a[0][1] * a[1][2] - a[0][2] * a[1][1], c21 = a[0][2] * a[1][0] - a[0][0] * a[1][2], c22 = a[0][0] * a[1][1] - a[0][1] * a[1][0];
-        // (the cofactor matrix over det is the inverse's transpose)
-        return new double[][]{{c00 / det, c01 / det, c02 / det}, {c10 / det, c11 / det, c12 / det}, {c20 / det, c21 / det, c22 / det}};
+        set(out, out[0] / l, out[1] / l, out[2] / l);
     }
 
     /**
-     * The screen square (with PAD) cut by each plane through the eye (n . dir >= 0): a pixel at NDC (x, y) looks along
-     * dir = M3^-1 (x, y, 1) w with w > 0 (M3: the rows x, y, w; no translation), so n . dir >= 0 is the half-plane
-     * (M3^-T n) . (x, y, 1) >= 0. Returns the box (min x, min y, max x, max y) of what is left, PAD added, or null.
+     * The screen square (with PAD) cut by the first np planes through the eye (n . dir >= 0): a pixel at NDC (x, y)
+     * looks along dir = M3^-1 (x, y, 1) w with w > 0 (M3: the rows x, y, w; no translation), so n . dir >= 0 is the
+     * half-plane (M3^-T n) . (x, y, 1) >= 0. The box (min x, min y, max x, max y) of what is left, PAD added, goes into
+     * bb; false when nothing is left.
      */
-    static double[] clipScreen(double[][] planes, double[][] invT) {
+    static boolean clipScreen(Work wk, int np, double[] bb) {
         double lim = 1 + PAD;
-        double[][] poly = {{-lim, -lim}, {lim, -lim}, {lim, lim}, {-lim, lim}};
-        for (double[] n : planes) {
-            // g = M3^-T n
-            double ga = invT[0][0] * n[0] + invT[0][1] * n[1] + invT[0][2] * n[2];
-            double gb = invT[1][0] * n[0] + invT[1][1] * n[1] + invT[1][2] * n[2];
-            double gc = invT[2][0] * n[0] + invT[2][1] * n[1] + invT[2][2] * n[2];
-            double len = Math.hypot(ga, gb);
+        double[] p = wk.polyA;
+        p[0] = -lim; p[1] = -lim; p[2] = lim; p[3] = -lim; p[4] = lim; p[5] = lim; p[6] = -lim; p[7] = lim;
+        wk.poly = p;
+        wk.count = 4;
+        for (int i = 0; i < np; i++) {
+            double[] pl = wk.planes[i];
+            Vector3d g = wk.invT.transform(wk.n.set(pl[0], pl[1], pl[2]));
+            double len = Math.hypot(g.x, g.y);
             if (len < 1e-12) {
-                if (gc < 0) return null;   // (no pixel's ray is on its side)
+                if (g.z < 0) return false;   // (no pixel's ray is on its side)
                 continue;
             }
-            double off = gc / len + PAD;   // (pushed out by PAD: the line's distance in NDC)
-            double na = ga / len, nb = gb / len;
-            poly = clip(poly, na, nb, off);
-            if (poly.length == 0) return null;
+            // (pushed out by PAD: the line's distance in NDC)
+            clip(wk, g.x / len, g.y / len, g.z / len + PAD);
+            if (wk.count == 0) return false;
         }
         double x0 = Double.MAX_VALUE, y0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, y1 = -Double.MAX_VALUE;
-        for (double[] p : poly) {
-            x0 = Math.min(x0, p[0]);
-            y0 = Math.min(y0, p[1]);
-            x1 = Math.max(x1, p[0]);
-            y1 = Math.max(y1, p[1]);
+        double[] q = wk.poly;
+        for (int k = 0; k < wk.count; k++) {
+            x0 = Math.min(x0, q[2 * k]);
+            y0 = Math.min(y0, q[2 * k + 1]);
+            x1 = Math.max(x1, q[2 * k]);
+            y1 = Math.max(y1, q[2 * k + 1]);
         }
-        return new double[]{x0 - PAD, y0 - PAD, x1 + PAD, y1 + PAD};
+        bb[0] = x0 - PAD;
+        bb[1] = y0 - PAD;
+        bb[2] = x1 + PAD;
+        bb[3] = y1 + PAD;
+        return true;
     }
 
-    /** Sutherland-Hodgman: the convex polygon's part where a x + b y + c >= 0. */
-    static double[][] clip(double[][] poly, double a, double b, double c) {
-        java.util.List<double[]> out = new java.util.ArrayList<>();
-        for (int i = 0; i < poly.length; i++) {
-            double[] p = poly[i], q = poly[(i + 1) % poly.length];
-            double fp = a * p[0] + b * p[1] + c, fq = a * q[0] + b * q[1] + c;
-            if (fp >= 0) out.add(p);
+    /** Sutherland-Hodgman: the convex polygon's part where a x + b y + c >= 0 (into the other buffer). */
+    static void clip(Work wk, double a, double b, double c) {
+        double[] in = wk.poly, out = in == wk.polyA ? wk.polyB : wk.polyA;
+        int n = wk.count, m = 0;
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            double px = in[2 * i], py = in[2 * i + 1], qx = in[2 * j], qy = in[2 * j + 1];
+            double fp = a * px + b * py + c, fq = a * qx + b * qy + c;
+            if (fp >= 0) {
+                out[2 * m] = px;
+                out[2 * m + 1] = py;
+                m++;
+            }
             if ((fp >= 0) != (fq >= 0)) {
                 double t = fp / (fp - fq);
-                out.add(new double[]{p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])});
+                out[2 * m] = px + t * (qx - px);
+                out[2 * m + 1] = py + t * (qy - py);
+                m++;
             }
         }
-        return out.toArray(new double[0][]);
+        wk.poly = out;
+        wk.count = m;
     }
 }
