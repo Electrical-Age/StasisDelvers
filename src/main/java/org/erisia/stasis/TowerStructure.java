@@ -149,10 +149,17 @@ public final class TowerStructure {
 
     private static final String[] SIDES = {"east", "south", "west", "north"};
 
-    /** A boom as players can find it: its side and how many blocks above the ground under the core it leaves the mast. */
+    /**
+     * A boom as players can find it: its side and its height, counted in blocks from the tower's base (y counts the
+     * core's bottom block as 1). Short, so a refusal naming two booms fits the console's three lines.
+     */
     static String boomName(Layout.Boom b) {
-        int up = b.y() - 1; // y counts the core's bottom block as 1
-        return "the " + SIDES[b.dir()] + " boom " + up + (up == 1 ? " block" : " blocks") + " above the tower's base";
+        return "the " + SIDES[b.dir()] + " boom at height " + (b.y() - 1);
+    }
+
+    /** The boom above, named against the one refused: "the one at 12" on the same side. */
+    static String aboveName(Layout.Boom above, Layout.Boom below) {
+        return below != null && below.dir() == above.dir() ? "the one at " + (above.y() - 1) : boomName(above);
     }
 
     /**
@@ -163,9 +170,9 @@ public final class TowerStructure {
     static String refusalText(Refusal f) {
         String which = f.boom() == null ? "a boom" : boomName(f.boom());
         return switch (f.reason()) {
-            case STAY_RISE -> which + " is too close under " + (f.above() == null ? "the mast's top" : boomName(f.above()))
-                + " for its stays: " + (f.maxLength() >= 2 ? "shorten it to " + f.maxLength() + ", or " : "")
-                + (f.above() == null ? "lower it or raise the mast." : "move them apart.");
+            case STAY_RISE -> which + " is too close under " + (f.above() == null ? "the mast's top" : aboveName(f.above(), f.boom()))
+                + " for its stays: " + (f.maxLength() >= 2 ? "shorten it to " + f.maxLength() + ", " : "")
+                + (f.above() == null ? "lower it, or raise the mast." : (f.maxLength() >= 2 ? "or " : "") + "move them apart.");
             case NO_BOOM_DESIGN -> "no design fits " + which + ": change its length or height, or the booms above it.";
             case OVER_CATALOGUE -> "too tall for its booms to stand: lower the mast or shorten the long booms.";
         };
