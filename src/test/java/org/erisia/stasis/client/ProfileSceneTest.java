@@ -49,9 +49,6 @@ class ProfileSceneTest {
         d[31] = 3;
         d[256] = 12;
         d[4799] = 2;
-        // field 1's box off screen, field 2's a corner of it; the rest unwritten (no cull)
-        System.arraycopy(FieldBounds.NONE, 0, d, FieldBounds.BASE + 4, 4);
-        System.arraycopy(new float[]{0.5f, 0.5f, 0.9f, 0.9f}, 0, d, FieldBounds.BASE + 8, 4);
         Map<String, Object> s = StasisPost.scene(d);
         assertEquals(3, s.get("fields"));
         assertEquals(1, s.get("fields_column"));
@@ -61,8 +58,6 @@ class ProfileSceneTest {
         assertEquals(3, s.get("fields_eddy_mist"));   // (the failing column, the collapse and the remnant)
         assertEquals(1, s.get("lulls"));
         assertEquals(1, s.get("remnants"));
-        assertEquals(4, s.get("field_slots_on_screen"));
-        assertEquals(3, s.get("field_slots_full_screen"));
         assertEquals(true, s.get("camera_in_field"));
         assertEquals(2, s.get("static_deeps"));
         assertEquals(10.0, s.get("static_deep_nearest_m"));

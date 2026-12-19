@@ -86,8 +86,7 @@ a GPU timer.
 - `scene` (`StasisPost.scene`, from the last frame drawn without a mask as the run began; numbers only): `fields` (live
   ones), `fields_column`, `fields_stretched` (any slot with a stretch), `fields_failing` (failing, not collapsing),
   `fields_collapsing`, `fields_eddy_mist` (the shield loop's eddy march: collapsing, failing past 0.25, remnants),
-  `lulls`, `remnants`, `field_slots_on_screen` and `field_slots_full_screen` (by their screen boxes,
-  docs/client-rendering.md), `camera_in_field`, `static_deeps`, `static_deep_nearest_m` and `static_deep_nearest_radius`
+  `lulls`, `remnants`, `camera_in_field`, `static_deeps`, `static_deep_nearest_m` and `static_deep_nearest_radius`
   (to the centre; the radius times the lance strength), `drifting_deeps`, `far_deeps`, `storm`, `bolt_points`,
   `bolt_groups`, `bolts_active`. `system`: renderpearl's `DeviceInfo` (every field: limits, features, hints, extensions, type),
   GL's uniform block limits and GLSL version (OpenGL only), the window, `ClientCollector.client` (with the language

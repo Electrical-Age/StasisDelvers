@@ -201,7 +201,6 @@ public final class StasisPost {
         if (d == null) return m;
         int n = Math.max(0, Math.min(MAX_FIELDS, (int) d[24]));
         int fields = 0, columns = 0, lulls = 0, remnants = 0, failing = 0, collapsing = 0, eddies = 0, stretched = 0;
-        int onScreen = 0, fullScreen = 0;
         boolean inside = false;
         for (int i = 0; i < n; i++) {
             int o = FIELD_BASE + FIELD_STRIDE * i, s = o + STRETCH_OFF;
@@ -223,10 +222,6 @@ public final class StasisPost {
             // (the shield loop's eddy mist: a collapse, a shield failing past 0.25, and every remnant; lulls have no shell)
             if (!lull && (collapse > 0 || fail > 0.25f)) eddies++;
             if (d[s] != 1 || d[s + 1] != 1 || d[s + 2] != 1 || d[s + 3] != 1) stretched++;
-            int b = FieldBounds.BASE + 4 * i;
-            float x0 = d[b], y0 = d[b + 1], x1 = d[b + 2], y1 = d[b + 3];
-            if (!(x1 > x0) || x0 <= -1 && y0 <= -1 && x1 >= 1 && y1 >= 1) fullScreen++;
-            if (!(x1 > x0) || x0 < 1 && y0 < 1 && x1 > -1 && y1 > -1) onScreen++;
         }
         m.put("fields", fields);
         m.put("fields_column", columns);
@@ -236,8 +231,6 @@ public final class StasisPost {
         m.put("fields_eddy_mist", eddies);
         m.put("lulls", lulls);
         m.put("remnants", remnants);
-        m.put("field_slots_on_screen", onScreen);
-        m.put("field_slots_full_screen", fullScreen);
         m.put("camera_in_field", inside);
         int ns = Math.max(0, Math.min(4, (int) d[218]));
         m.put("static_deeps", ns);
@@ -474,8 +467,8 @@ public final class StasisPost {
         if (!ready) init();
         var camState = e.getCameraState();
         float[] d = new float[SLOTS];
-        // projection x view rotation, made once a frame: the slots take its inverse; the field boxes, the rift cores' screen
-        // places and the bolts project with it
+        // projection x view rotation, made once a frame: the slots take its inverse; the rift cores' screen places and the
+        // bolts project with it
         Matrix4f fwdVP = viewProjection(camState);
         Matrix4f vp = new Matrix4f(fwdVP).invert();
         vp.get(d, 0);   // column-major
@@ -583,8 +576,6 @@ public final class StasisPost {
             d[sh + 3] = (float) ((rem.frozeAt() / 20.0) % (1048576 / 20.0));
         }
         d[24] = n;
-        // each field's box on screen, from the slots just written: the shader's field loops skip it outside (FieldBounds)
-        FieldBounds.fill(d, n, fwdVP);
         // riftstone rooms (Rooms): up to MAX_ROOMS boxes, nearest first, relative to floor(camera): [32] count, [33 + 6i]
         // min x y z, max x y z (exclusive), walls included. An accelerator's lights up in colour with its walls. A stopped
         // damper's goes grey with its walls, whatever runs round it (AdventurAgent: seen through riftstone glass, the

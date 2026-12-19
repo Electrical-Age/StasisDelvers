@@ -410,11 +410,6 @@ public final class StasisReport {
             JsonArray st = new JsonArray();
             for (int j = 0; j < 4; j++) st.add(d[b + StasisPost.STRETCH_OFF + j]);
             f.add("shown_stretch_eswn", st);
-            // its box on screen (FieldBounds: the shader's field loops skip pixels outside it; a shield cut off at a
-            // straight line would show here)
-            JsonArray bx = new JsonArray();
-            for (int j = 0; j < 4; j++) bx.add(d[FieldBounds.BASE + 4 * k + j]);
-            f.add("screen_box", bx);
             fields.add(f);
         }
         o.add("fields", fields);
