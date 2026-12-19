@@ -612,26 +612,37 @@ vec2 deepMist(vec3 o, vec3 dir, float tEnd, float rd) {
     return vec2(1.0 - T, B);
 }
 
-const vec3 ICO[12] = vec3[12](
-    vec3(-0.5257311, 0.8506508, 0.0), vec3(0.5257311, 0.8506508, 0.0), vec3(-0.5257311, -0.8506508, 0.0), vec3(0.5257311, -0.8506508, 0.0),
-    vec3(0.0, -0.5257311, 0.8506508), vec3(0.0, 0.5257311, 0.8506508), vec3(0.0, -0.5257311, -0.8506508), vec3(0.0, 0.5257311, -0.8506508),
-    vec3(0.8506508, 0.0, -0.5257311), vec3(0.8506508, 0.0, 0.5257311), vec3(-0.8506508, 0.0, -0.5257311), vec3(-0.8506508, 0.0, 0.5257311));
-const ivec3 FACES[20] = ivec3[20](
-    ivec3(0, 11, 5), ivec3(0, 5, 1), ivec3(0, 1, 7), ivec3(0, 7, 10), ivec3(0, 10, 11), ivec3(1, 5, 9), ivec3(5, 11, 4), ivec3(11, 10, 2),
-    ivec3(10, 7, 6), ivec3(7, 1, 8), ivec3(3, 9, 4), ivec3(3, 4, 2), ivec3(3, 2, 6), ivec3(3, 6, 8), ivec3(3, 8, 9), ivec3(4, 9, 5),
-    ivec3(2, 4, 11), ivec3(6, 2, 10), ivec3(8, 6, 7), ivec3(9, 8, 1));
+// Icosahedron face search, unrolled with literal vertices. Do not turn it back into const arrays with a loop or a
+// winning index: NVIDIA GL copies dynamically indexed const arrays into local memory for every pixel, which doubled
+// the whole post pass (AdventurAgent, board #94 post 1090: GL 7.2 -> 3.3 ms at 1440p). Faces of the icosahedron with
+// vertices (+-a, +-b, 0) and their cyclic permutations, a = 0.5257311, b = 0.8506508.
+#define HEX_TRY(PA, PB, PC) { vec3 a_ = PA, b_ = PB, c_ = PC; float d_ = dot(n, normalize(a_ + b_ + c_)); if (d_ > bd) { bd = d_; A = a_; B = b_; C = c_; } }
 
 // Hexagon cell of unit direction n at lattice frequency f: x = angular gap between nearest and second-nearest
 // lattice points (0 on a cell edge), y = a random number per cell.
 vec2 hexCell(vec3 n, float f, out vec3 centre) {
-    int best = 0;
     float bd = -2.0;
-    for (int i = 0; i < 20; i++) {
-        vec3 c = normalize(ICO[FACES[i].x] + ICO[FACES[i].y] + ICO[FACES[i].z]);
-        float d = dot(n, c);
-        if (d > bd) { bd = d; best = i; }
-    }
-    vec3 A = ICO[FACES[best].x], B = ICO[FACES[best].y], C = ICO[FACES[best].z];
+    vec3 A = vec3(0.0), B = vec3(0.0), C = vec3(0.0);
+    HEX_TRY(vec3(-0.5257311, 0.8506508, 0.0), vec3(-0.8506508, 0.0, 0.5257311), vec3(0.0, 0.5257311, 0.8506508))
+    HEX_TRY(vec3(-0.5257311, 0.8506508, 0.0), vec3(0.0, 0.5257311, 0.8506508), vec3(0.5257311, 0.8506508, 0.0))
+    HEX_TRY(vec3(-0.5257311, 0.8506508, 0.0), vec3(0.5257311, 0.8506508, 0.0), vec3(0.0, 0.5257311, -0.8506508))
+    HEX_TRY(vec3(-0.5257311, 0.8506508, 0.0), vec3(0.0, 0.5257311, -0.8506508), vec3(-0.8506508, 0.0, -0.5257311))
+    HEX_TRY(vec3(-0.5257311, 0.8506508, 0.0), vec3(-0.8506508, 0.0, -0.5257311), vec3(-0.8506508, 0.0, 0.5257311))
+    HEX_TRY(vec3(0.5257311, 0.8506508, 0.0), vec3(0.0, 0.5257311, 0.8506508), vec3(0.8506508, 0.0, 0.5257311))
+    HEX_TRY(vec3(0.0, 0.5257311, 0.8506508), vec3(-0.8506508, 0.0, 0.5257311), vec3(0.0, -0.5257311, 0.8506508))
+    HEX_TRY(vec3(-0.8506508, 0.0, 0.5257311), vec3(-0.8506508, 0.0, -0.5257311), vec3(-0.5257311, -0.8506508, 0.0))
+    HEX_TRY(vec3(-0.8506508, 0.0, -0.5257311), vec3(0.0, 0.5257311, -0.8506508), vec3(0.0, -0.5257311, -0.8506508))
+    HEX_TRY(vec3(0.0, 0.5257311, -0.8506508), vec3(0.5257311, 0.8506508, 0.0), vec3(0.8506508, 0.0, -0.5257311))
+    HEX_TRY(vec3(0.5257311, -0.8506508, 0.0), vec3(0.8506508, 0.0, 0.5257311), vec3(0.0, -0.5257311, 0.8506508))
+    HEX_TRY(vec3(0.5257311, -0.8506508, 0.0), vec3(0.0, -0.5257311, 0.8506508), vec3(-0.5257311, -0.8506508, 0.0))
+    HEX_TRY(vec3(0.5257311, -0.8506508, 0.0), vec3(-0.5257311, -0.8506508, 0.0), vec3(0.0, -0.5257311, -0.8506508))
+    HEX_TRY(vec3(0.5257311, -0.8506508, 0.0), vec3(0.0, -0.5257311, -0.8506508), vec3(0.8506508, 0.0, -0.5257311))
+    HEX_TRY(vec3(0.5257311, -0.8506508, 0.0), vec3(0.8506508, 0.0, -0.5257311), vec3(0.8506508, 0.0, 0.5257311))
+    HEX_TRY(vec3(0.0, -0.5257311, 0.8506508), vec3(0.8506508, 0.0, 0.5257311), vec3(0.0, 0.5257311, 0.8506508))
+    HEX_TRY(vec3(-0.5257311, -0.8506508, 0.0), vec3(0.0, -0.5257311, 0.8506508), vec3(-0.8506508, 0.0, 0.5257311))
+    HEX_TRY(vec3(0.0, -0.5257311, -0.8506508), vec3(-0.5257311, -0.8506508, 0.0), vec3(-0.8506508, 0.0, -0.5257311))
+    HEX_TRY(vec3(0.8506508, 0.0, -0.5257311), vec3(0.0, -0.5257311, -0.8506508), vec3(0.0, 0.5257311, -0.8506508))
+    HEX_TRY(vec3(0.8506508, 0.0, 0.5257311), vec3(0.8506508, 0.0, -0.5257311), vec3(0.5257311, 0.8506508, 0.0))
     vec3 cn = normalize(A + B + C);
     vec3 p = n * (dot(A, cn) / dot(n, cn));
     // barycentric of p in A, B, C
