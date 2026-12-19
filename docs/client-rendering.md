@@ -144,6 +144,9 @@ The slots reach the shader one of two ways, each its own post chain with the sam
 - A per-field screen-box cull for the field loops (`FieldBounds`, slots 4960 + 4i) exists on branch `gpu-p3a-cull`;
   it was dropped because it made the full pass about 0.5 ms slower on NVIDIA GL with one field on screen, as did the
   constant `FACE_N` hexCell and the round fast path of fieldSpan (AdventurAgent 1583659973882151092, RTX 5080, 1440p).
+- `hexCell` in `stasis.fsh` searches the icosahedron's faces unrolled with literal vertices: dynamically indexed const
+  arrays went to per-pixel local memory on NVIDIA GL and doubled the post pass (board #94 post 1090). The BlueMap twin
+  keeps the array loop on purpose; both give the same cells.
 - Overlapping fields draw only the union's surface: a shell fragment inside another live, uncollapsing field is
   skipped (`insideOther` in `stasis.fsh`).
 - `FIELD_BASE`/`FIELD_STRIDE`/`MAX_FIELDS` are duplicated in `stasis.fsh` (`const int`). Change both sides together.

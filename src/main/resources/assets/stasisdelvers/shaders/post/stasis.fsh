@@ -664,6 +664,7 @@ vec2 hexCell(vec3 n, float f, out vec3 centre) {
     centre = q1;
     return vec2(d2 - d1, hash13(floor(q1 * 2048.0)));
 }
+#undef HEX_TRY
 
 // Column fields: a hexagon grid on the cylinder, unrolled (u = angle * r, v = height). Same result as hexCell, in
 // blocks: x = gap between nearest and second-nearest cell centre, y = a random number per cell.
