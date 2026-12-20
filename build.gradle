@@ -45,6 +45,9 @@ neoForge {
         // Runs every registered game test headless, then exits (exit code = failed required tests).
         gameTestServer {
             type = "gameTestServer"
+            // a fixed heap: by default the JVM takes 25 % of its cgroup, 4 GiB in the merge queue, where these tests (with EA
+            // loaded) once ran out (todo #823; Baughn yes 1584304723467567136)
+            jvmArguments.add "-Xmx6G"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             systemProperty 'stasisdelvers.noSpawnArea', 'true'
             // the tests are written for the stopped mode (they install spreading where they want it: Spread.testInstall);
