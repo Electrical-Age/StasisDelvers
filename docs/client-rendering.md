@@ -73,7 +73,7 @@ through hooks set in `StasisClient`.
   precision, so the script passes the shift as a uniform.
 - Inputs: `minecraft:main` colour and depth, the `StasisData` uniform block (the data slots; the `Data` texture in
   `stasis_tex.json`, see "Two data paths"), `stasisdelvers:mistnoise` (`textures/effect/mistnoise.png`), and for the full
-  pass only `stasisdelvers:spreadranks` (256×256, `SpreadSampler`, see "Spreading mode" below).
+  pass only `stasisdelvers:spreadranks` (256×256, the `Spread` sampler in `post_effect/stasis.json`, filled by `StasisPost`, see "Spreading mode" below).
 - `stasis_mist.fsh` and `stasis_strata.fsh` **don't exist in the source tree**: `processResources` in
   `build.gradle` generates them from `shaders/post/stasis.fsh` by adding `#define MIST_PASS` or `STRATA_PASS`
   after `#version`. One file, three passes (`FULL_PASS` otherwise).

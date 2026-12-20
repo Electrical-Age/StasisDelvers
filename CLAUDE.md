@@ -47,7 +47,7 @@ Stasis Delvers is a NeoForge mod for Minecraft 26.3 and a companion to Electrica
   then a mixin. Gameplay mixins go in the required config; look-only ones in the cosmetic config.
   See `docs/mixins.md`.
 - Common code never imports client classes. Client hooks are set in `client/StasisClient`.
-- A payload change needs a protocol bump (`StasisNet.register`, `registrar(BuildInfo.channelVersion("22"))`) and a `NetCodecTest` case.
+- A payload change needs a protocol bump (`StasisNet.register`, `registrar(BuildInfo.channelVersion(...))`: bump the number) and a `NetCodecTest` case.
   A new optional channel (`r.optional()`: reports, GPU profiles) doesn't (docs/networking.md).
 - Saved state needs a codec default for older saves (`optionalFieldOf`, `getXOr`).
 - Off the main thread (light engine, worldgen, chunk meshing) never call `FieldData.get`. Use `peek`,
@@ -63,7 +63,7 @@ Stasis Delvers is a NeoForge mod for Minecraft 26.3 and a companion to Electrica
 - `docs/towers.md`: the `TowerBlockEntity` state machine, power and store formulas, chunk tickets, the console.
 - `docs/towergen.md`: the generator pipeline, towerview, towerweb, and why server, client and web build the same tower.
 - `docs/rifts-storms.md`: drifting and static deeps, rifts, storms (tau never jumps), pockets, crystals, lulls.
-- `docs/deeps-strata-worldgen.md`: the per-level random deep seed, `DeepFeature`, strata, gates, ruins, end sites.
+- `docs/deeps-strata-worldgen.md`: the per-level deep seed (derived from the world seed and dimension), `DeepFeature`, strata, gates, ruins, end sites.
 - `docs/spawn-cottage.md`: spawn site placement, the EA node data, spawn protection use.
 - `docs/lance.md`: the rift lance: gate state, travel, destinations, arrival pads, return rifts, hard-mode guards (L1); the
   multiblock, power, breach, hold and relax, the effective radius on both sides, the beam (L2).

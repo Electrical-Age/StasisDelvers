@@ -40,8 +40,8 @@ There are three layers. All of them run through Gradle; the wrapper script below
 - `client/DataSlotsTest.java`: the static deeps' inhale and the possessed eyes don't share data-texture slots, and
   `stasis.fsh` reads them where `StasisPost` writes them (client-rendering.md).
 - `client/PostTexChainTest.java`: the generated `stasis_tex.json` is `stasis.json` with the `_tex` shaders, the `Data`
-  input and no `StasisData` block (both parse with `PostChainConfig.CODEC`); the five generated `.fsh` (plus the source
-  `stasis.fsh`) carry their defines; a slot's texel round-trips through the shader's unpack (client-rendering.md, "Two data paths").
+  input and no `StasisData` block (both parse with `PostChainConfig.CODEC`); each of the five generated `.fsh` carries its
+  define and the source `stasis.fsh` none; a slot's texel round-trips through the shader's unpack (client-rendering.md, "Two data paths").
 - GPU profiler (gpu-profile.md): `client/profile/StatsTest` (nearest-rank percentiles, ms rounding),
   `GpuTimerTest` (the timestamp ring against a fake pool: late results, no rewrite of a pending slot, no read of an
   unwritten index, zero and negative timestamps), `ProfileRunTest` (phase order, waiting and settling, failures and

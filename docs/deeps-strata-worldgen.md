@@ -7,7 +7,8 @@ For the runtime side of deeps (weather, rifts, storms), see rifts-storms.md.
 - Each stopped level has its own **deep seed**, `FieldData.deep_seed`: 24 bits in 1..0xFFFFFE.
 - It is **derived deterministically** from `(worldSeed, dimension)` via `FieldData.derive` (SplitMix64) when
   `FieldData.get(level)` creates the data. `new java.util.Random()` in `FieldData.deepSeed()` is only a fallback if
-  called without a level having derived it first.
+  called without a level having derived it first. A level that already has a seed keeps it, so older saves keep
+  their random one.
 - It is created on the main thread at level load (`StasisEvents.levelLoad` calls `FieldData.get(level).deepSeed()`),
   then saved with the fields.
 - Readers:

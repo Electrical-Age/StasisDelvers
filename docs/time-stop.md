@@ -94,9 +94,9 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   `1 + min(rate - 1, accelBudget / count)`, all together within `accelServerBudget`. Kept outside `FieldData` (a change
   there re-syncs and re-meshes). The client receives achieved rates via `FieldSpeeds` (`Speeds.clientAchieved`), which
   `Speeds.achieved` reads on the client.
-- Client extra ticks run in `ClientLevelFastMixin`, players cap at 3× (`PlayerRates`), the tower block has
-  `setAccelStep`, and riftstone rooms are implemented (`ChronalAcceleratorBlock`, `RoomMachineBlockEntity`). Not done yet:
-  the EA hook (EA's simulation runs on its own clock).
+- Client extra ticks run in `ClientLevelFastMixin`, and players cap at 3× (`PlayerRates`). The tower block has
+  `setAccelStep`. Riftstone rooms are `ChronalAcceleratorBlock` and `RoomMachineBlockEntity`. EA machines in an
+  acceleration field run faster through `NodeBase.timeScale`, which `NodeFreezer.install` sets (ea-integration.md).
 
 ## Riftstone rooms (`Rooms`, `RoomMachineBlock(Entity)`: `ChronalAcceleratorBlock(Entity)`, `ChronalDamperBlock(Entity)`; λ-Nero's variant B)
 - A chronal accelerator set into a wall fills from each of its sides (6-connected) through everything not tagged

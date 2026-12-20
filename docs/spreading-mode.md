@@ -13,8 +13,9 @@ rewrite) and 5 (the island's breaking up into the End rift, as the crystals fall
   Hard mode (the ender dragon's death, or `/stasis spread hardmode`) takes it on from where it stood to 100 % over
   `hardSpreadHours`.
 - At 100 % the spread is **complete**: everything behaves as the stopped mode, spawn included (Baughn: on purpose).
-- First join: one stability compass (`StarterKit`, persisted flag `stasisdelvers_starter_compass`) and the 9-page
-  "Rift Safety" written book pamphlet (`stasisdelvers:pamphlet`, flag `stasisdelvers_pamphlet`).
+- First join: one stability compass (`StarterKit`, persisted flag `stasisdelvers_starter_compass`). Every player
+  without the flag `stasisdelvers_pamphlet`, old players included, gets the 9-page "Rift Safety" pamphlet: a
+  `minecraft:written_book` drawn with the `stasisdelvers:pamphlet` model. Old copies are refreshed.
 - Off in spreading mode: the spawn cottage (not marked done), the starter suit and flashlight, storms until hard mode
   (`Storms.origin` is NaN; from hard mode on the schedule counts from its instant, so tau doesn't jump), and the
   stronghold portal room's gate rift until hard mode (the room stays intact; hard mode tears it open: `HardRifts`).

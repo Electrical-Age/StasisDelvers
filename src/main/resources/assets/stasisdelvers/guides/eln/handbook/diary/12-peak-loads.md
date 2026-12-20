@@ -26,7 +26,7 @@ A full station bus would shrug this off. Pity the Regional Grid is a museum piec
 
 Batteries are built for a steady draw, and they wear when you yank on them. What handles a short, heavy punch is a **[capacitor](../reference/peak-loads.md#capacitors)**—a jar that fills while the desk rests and dumps its charge in a rush when the arc strikes. There is a catch: the desk only gets the energy a capacitor holds between 400 V and the 360 V where it lets go, a small slice of the whole.
 
-The big one is the **[Capacitor Bank](../reference/peak-loads.md#capacitor-bank)**: six fat cans on a steel rack, **1.44 F** and rated **500 V**. Drive it above **650 V**, or cook it more than **75 K** over room air through its 0.1 Ω internal resistance, and it blows—leaving a wreck you can only break for scrap (only if explosions are switched off does it merely burn out for a **Dielectric** to patch). Its **plus** goes to the line and its **minus** to a **Ground Cable**.
+The big one is the **[Capacitor Bank](../reference/peak-loads.md#capacitor-bank)**: six fat cans on a steel rack, **1.44 F** and rated **500 V**. Drive it above **650 V**, or cook it more than **75 K** over room air through its 0.1 Ω internal resistance, and it blows—leaving a wreck you can only break for scrap. Its **plus** goes to the line and its **minus** to a **Ground Cable**.
 
 Do not mistake it for a battery, mind. It leaks through roughly 1.25 kΩ inside, about **128 W** at 400 V. Leave it disconnected for an hour and two percent is left; by morning it is flat. It is for the punch, not the pantry.
 

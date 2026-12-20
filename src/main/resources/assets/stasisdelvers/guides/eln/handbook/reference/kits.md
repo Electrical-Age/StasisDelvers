@@ -51,7 +51,7 @@ item_ids:
 
 * **What it's for:** Carry every kit in one slot and switch kind, size and colour from one radial. Holds cable kits, pipe kits and vanilla shears. Track Kits stay out.
 * **Opening:** Right-click in the air for its screen. Sneak-right-click anywhere for its radial: pipe metal or cable tier, then cross-section or size, then colour or wall. Cables show only kits in the bag; pipe offers every size and wall for any metal in stock.
-* **Laying:** Right-click an existing cable or pipe to match its kind and start there. With no route under way, right-clicking a port that matches one kit in the bag picks that kit and starts immediately; clicking an ambiguous port or any other block opens the radial, and the route starts there once you pick. All kits of that kind in the bag lay as one.
+* **Laying:** Right-click an existing cable or pipe to match its kind and start there. With no route under way, right-click a signal, bus or thermal port and the bag starts with the kit that fits it. A pipe port or power terminal opens the radial with only the kits that fit, and any other block opens the full radial; the route starts there once you pick. All kits of that kind in the bag lay as one.
 * **Mid-route:** Sneak-right-click opens the radial with **Undo** and **Cancel**, instead of undoing directly. Switching cable to cable or pipe to pipe keeps your waypoints; switching between cable and pipe starts over.
 * **Shears:** Left-click a cable or pipe to start a cut. The red outline follows your aim along the run and stops at a junction, fitting or device. Left-click again to cut: stock returns to the bag as kits, and overflow drops at your feet. Each cut costs 1 durability. Right-click cancels. Left-clicking with the bag never breaks a block.
 

@@ -42,7 +42,7 @@ pot grows right, back and up from the block you place.
 | Steam inlet | right side, low, rear block | steam in, for the heavy cut; one-way |
 | Vapour out | top, rear left: the flange on the swan neck | to the coil |
 | Heat face | back, low, right block: the copper plate | the only place heat goes in |
-| Safety valve | on the dome | built in; vents to air unpiped, or pipe the Relief port to a flare/tank |
+| Relief port | top, front right | the built-in safety valve's outlet: pipe it to a flare or a tank, or it vents to the air |
 
 Buckets go in on the block you placed (front, bottom, left) and also stop at 24 B.
 
@@ -82,7 +82,7 @@ Receivers are Iron Tanks (12 B each). The breather takes the top port, so feed e
 valve per receiver, on its feed line, close to the coil:
 
 * **Pipe Valve:** right-click to open or shut. Enough to run a batch by hand.
-* **Pipe Control Valve:** opens with a signal, 0 V shut to 5 V open. Lay a Signal Cable to the pin on its actuator. A new valve aims its pin towards you (or a nearby signal cable, falling back to the floor); the wrench turns it.
+* **Pipe Control Valve:** opens with a signal, 0 V shut to 5 V open. Lay a Signal Cable to the pin on its actuator. A new valve points its pin towards you where it has room, else towards a surface a cable can reach (down first); the wrench turns it.
 
 **Keep exactly one receiver valve open at a time.**
 
