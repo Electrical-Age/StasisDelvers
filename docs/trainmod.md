@@ -14,7 +14,8 @@ Baughn 2026-12-06 (board #89): the field wagon is the only way a train runs thro
   stopped land, riders get the grace period (`Freezing.trainLetGo`). Grip Gloves hold no train car (`Grip.holdable`).
   The cars' `HELD` attachment is synced for the St. Elmo's fire (`client/HeldTrains`).
 - **Field wagon** (`FieldWagon`, a railcar registered with trainmod's `RailcarType`): 960 kJ built-in store (state tag
-  `energy`), pays 40 W per car while it holds; several wagons share the draw by charge. Warns riders below 10 %.
+  `energy`), pays 40 W × each car's hazard factor (`Freezing.trainDrain`: outer zone ×3, deep/mist/storm ×2,
+  ×(1 + Static feeding)) while it holds; several wagons share the draw by charge. Warns riders below 10 %.
   **Field Wagon Dock**: FE store (insert-only, Energy.BLOCK), charges standing wagons within 3 blocks at 1.6 kW,
   counting its own ticks (slow fields: the field's share).
 - **Signal lamps** tick in stopped land: block tag `#stasisdelvers:unbound_ticks` (`UnboundTicks`: the tick, not

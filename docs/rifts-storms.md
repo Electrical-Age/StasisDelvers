@@ -87,7 +87,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. Design notes: `/var/li
 - Outer zone, mist pockets: suit drain x3 or x2, and the Delver freeze creeps (players-suits.md).
 - Drifting deeps and storm mist: drain x2, and the Delver hold instead of a statue.
 - Towers: `weatherFactor` (towers.md). Storm mist x2, storm rift x3, drifting deep up to x1.5, static outer
-  zone up to x3.
+  zone up to x3, plus `faunaPressure` (+0.5 per fauna or host within 4 blocks outside the field, up to +2).
 
 ## Persistent state
 - `FieldData.deep_seed` (time-stop.md).

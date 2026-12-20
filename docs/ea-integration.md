@@ -58,7 +58,7 @@ locally at `/var/lib/mclab/agent/eln/develop` (EA `develop`).
   into it inside EA's simulation (`FE_PER_J` = 4/3, EA's ratio).
 - `TowerSignalNode.java`: a bare `NodeBase` at the core's master, with one gate input (left of the console) and one
   gate output (right).
-  - Input 0-50 V sets the target radius; the output gives the charge share as 0-50 V.
+  - Input 0–5 V sets the target radius; the output gives the charge share as 0–5 V.
   - Not saved: `TowerBlockEntity` recreates it.
 - Suits:
   - `DelverSuitItem` and `CapacitorItem` implement `IItemEnergyBattery`, so EA chargers fill them.

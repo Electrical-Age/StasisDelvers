@@ -58,9 +58,11 @@ Javadocs often cite them as `notes/...`.
 - [fauna.md](fauna.md): rift fauna: `Dread`, `RiftFauna` (the field wall, speed, fading), `RiftStatic`, `FaunaSpawner`.
 - [client-rendering.md](client-rendering.md): post chain, data-texture slots, frozen textures, tower meshes.
 - [networking.md](networking.md): `StasisNet` payloads, protocol version.
-- [mixins.md](mixins.md): the 28 mixins, the required and cosmetic configs, `CosmeticPlugin`.
+- [mixins.md](mixins.md): the 39 mixins (23 required, 14 cosmetic, 2 Xaero), `CosmeticPlugin`.
 - [bug-reports.md](bug-reports.md): the F7 pipeline, `Redactor`, `ReportResponder`.
+- [gpu-profile.md](gpu-profile.md): `/stasisprofile`, chunked upload (`ProfileUpload`), server store (`ProfileStore`).
 - [testing.md](testing.md): unit, property and GameTests, the known flaky ones, how to run them.
+- [trainmod.md](trainmod.md): optional trainmod integration: trains as one body, field wagon and dock, unbound signal ticks.
 
 ## Cross-cutting facts
 - **One rule:** `Stasis.rateAt` gives the rate in [0, 1]. Stopped means rate 0. Nearly every gameplay
@@ -72,9 +74,11 @@ Javadocs often cite them as `notes/...`.
   and `Field.collapseScore` against its shader `collapseScore`.
 - **Saved data** (per level, `SavedDataType`): `stasisdelvers:fields` (`FieldData`), `gutters` (`Flames`),
   `rift_crystals` (`Crystals`), `storm_crystals` (`StormCrystals`), `rift_gates` (`Gates`),
-  `storm_override` (`Storms.Forced`), `lance_gates` and `lance_arrivals` (`Lance`); overworld only: `spread_map`, `spread_clock` (`Spread`); the End only:
+  `storm_override` (`Storms.Forced`), `lance_gates` and `lance_arrivals` (`Lance`), `exempt` (`Exempt`),
+  `pending_gates` (`PendingGates`), `possessed_statues` (`PossessedStatue`); overworld only: `spread_map`, `spread_clock` (`Spread`); the End only:
   `end_rift` (`EndRift`). Block-entity NBT: towers (`TowerBlockEntity`, `TowerStructure`).
-  Entity NBT: statues (`Statue`). Player persisted NBT: `stasisdelvers_starter_suit`, `stasisdelvers_map_desk`, `stasisdelvers_lance_from`, `stasisdelvers_lance_end`.
+  Entity NBT: statues (`Statue`). Player persisted NBT: `stasisdelvers_starter_suit`, `stasisdelvers_starter_compass`,
+  `stasisdelvers_pamphlet`, `stasisdelvers_map_desk`, `stasisdelvers_lance_from`, `stasisdelvers_lance_end`.
 - **Memory only, lost on restart:**
   - `Freezing` states and login grace
   - `Lance`'s trip cooldowns

@@ -34,8 +34,8 @@ The spec is `/var/lib/mclab/agent/notes/bugreport/SPEC.md`.
    - zips them in `.tmp/` and publishes to `pending/`
    - over `ZIP_MAX` = 8 MiB, halves the screenshot (at most twice)
 5. `done` says so in chat, with a click to open the folder.
-- Retention (`Packager.retain`): `sent/` keeps `SENT_KEEP` = 10; `pending/` keeps ≤ `PENDING_MAX` = 20 files
-  and ≤ 100 MiB.
+- Retention (`Packager.retain`): `sent/` keeps `SENT_KEEP` = 10; `pending/` keeps ≤ `PENDING_MAX` = 20 files, and
+  `pending/` + `sent/` combined stay ≤ 100 MiB (evicting oldest `sent/` first, then oldest `pending/`).
 
 ## Server side (`src/main/java/org/erisia/stasis/ReportResponder.java`)
 - `answer(player, query)` runs on the server thread and returns JSON sections: server, player, statue, world,

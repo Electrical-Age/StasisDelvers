@@ -18,8 +18,8 @@ Plan and decisions: `/var/lib/mclab/agent/notes/fauna/` (PLAN.md, OPTIONS.md). P
   - Speed x (1 + dread), so at most 2x (λ-Nero). Updated every 10 ticks.
   - Dread 0 at and around it for `FADE_TICKS` (200) and it dissolves (static particles, no drop).
 - `RiftStatic.java`: Static, the suit drainer. It **blinks**: every 16-30 ticks a step of 1.5-2.5 blocks (x (1 + dread);
-  about 2.6 blocks/s at dread 0.5, so a walking player can outpace it) towards the nearest survival player within 24 blocks, onto a free spot in stopped land, hovering 0.6 over
-  ground within 3 blocks below; idle, a 1.5-block blink every 40-100 ticks. No gravity, no pathfinding (walking it stuck in
+  about 2.6 blocks/s at dread 0.5, so a walking player can outpace it) towards the nearest survival player within 24 blocks, onto a free spot in stopped land, hovering 0.3 over
+  ground within 1–4 blocks below (`dy = 0..3`); idle, a 1.5-block blink every 40-100 ticks. No gravity, no pathfinding (walking it stuck in
   riftstone pits, flying it drifted off: AdventurAgent). A blink is a cut or a slide, a coin flip per blink on each client
   (Baughn likes both): its client interpolation handler skips the stepped slide half the time. Client look: 10 dust specks a tick, mostly black and white, size 0.9-1.5
   plus full-bright end-rod glints for rift darkness (AdventurAgent: sparse grey specks were invisible, violet washes out
@@ -44,9 +44,9 @@ Plan and decisions: `/var/lib/mclab/agent/notes/fauna/` (PLAN.md, OPTIONS.md). P
     HIGHEST, before FrozenEntities cancels the frozen host's client tick).
 - `RiftAskew.java`: the Askew, an enderman gone wrong (client `AskewRenderer`: the enderman model with joints bent the wrong
   way and its head turned too far, seeded per entity, drifting). Held while any player looks at it (`watched`: within 48,
-  look within ~16° of its head or body, line of sight); unwatched it teleports 3-6 blocks towards the nearest survival
-  player every 15-30 ticks (/(1 + dread)), leaving an afterimage; within 2.2 blocks it displaces them 6-12 blocks onto
-  stopped ground (preferring dread) and teleports away; 200-tick cooldown, no damage. POSSESSED set on it, so its eyes are
+  look within ~16° of its head or body, line of sight); unwatched it teleports 3–6 blocks towards the nearest survival
+  player every 25–50 ticks (`/(1 + 0.5·dread)`), leaving an afterimage; within 2.2 blocks it displaces them 6–12 blocks onto
+  stopped ground (preferring dread) and discards itself (`displaceCooldown = 200` remains only if no spot is found), no damage. POSSESSED set on it, so its eyes are
   drawn purple by the post shader and static hangs round it. The spawner makes one in dread >= 0.5, a third of the time.
 - `PossessedStatue.java` (F4; design: notes/fauna/F4-DESIGN.md): a statue a Puppeteer took. **It never loses the gear**
   (λ-Nero): every end is `revert`, which adds a `Statue` with exactly the items (list + every equipment slot) and xp first,
@@ -56,7 +56,7 @@ Plan and decisions: `/var/lib/mclab/agent/notes/fauna/` (PLAN.md, OPTIONS.md). P
   - Hunts its owner in stop-motion bursts (`running`, `Stasis.isFrozen`; scheduled from the server tick, since its own tick
     is cancelled between bursts), at `burstPace`; hits for 3 without knockback; stuck 20 burst ticks with its owner over 3
     blocks off: blinks up to 8 blocks towards them (λ-Nero). The fauna wall: a field grown over it means remains.
-  - Damage only from players while in its owner's chunk (λ-Nero); /kill and the void: remains; `die` and `tickDeath` revert.
+  - Damage only from players while in its owner's chunk (λ-Nero); `/kill` (and `BYPASSES_INVULNERABILITY` damage) gives remains (`revert(true, "killed")`); the void calls `goHome` (standing statue at home, `revert(false)`); `die` and `tickDeath` revert.
   - Owner offline, in another dimension, or no 2-block progress in 2400 ticks: teleports home (the statue's spot, its chunk
     forced for the add) and stands again. Owner dies: `testHunt` or a coin: hunt on (to the field at their respawn) or home.
   - Chunks: `TICKETS` (entity-owned, ticking, 3x3, follow it), saved by NeoForge; `Data` (`possessed_statues` per level:
@@ -81,7 +81,7 @@ Plan and decisions: `/var/lib/mclab/agent/notes/fauna/` (PLAN.md, OPTIONS.md). P
   - Caps `faunaPerPlayer` (2) within 64 blocks, `faunaPerPlayerStorm` (3).
   - After an encounter (a fauna within 8 blocks) nothing new for `faunaQuietMinutes` (12.5, ±15 %), `faunaStormQuietMinutes` (2.5)
     in a storm. `Freezing.freeze` calls `froze`: the fauna within 48 blocks dissolve and the quiet starts (no camping statues).
-  - A spawn is a Puppeteer a third of the time when a frozen mob is within 16 blocks of the spot, else Static.
+  - A spawn is a Puppeteer a third of the time when a frozen mob is within 16 blocks of the spot, else an Askew a third of the time when `Dread.at >= 0.5`, else Static.
   - Memory only (cooldowns); a fresh player's first roll waits 45 s. Spawn reason `MOB_SUMMONED`, outside the stopped-land veto.
 - `TowerBlockEntity.faunaPressure`: fauna within 4 blocks outside a field add 0.5 each (at most 2) to `weatherFactor`,
   computed every 20 ticks with the weather (λ-Nero: they raise the draw like a storm, and can make it fail).

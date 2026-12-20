@@ -44,7 +44,7 @@ through hooks set in `StasisClient`.
 - `WornCurios.java` (Curios loaded only): `ICurioRenderer`s draw the worn accessories on players (Baughn, todo
   #166): the rift pendants as their sprite on the chest (cord ends at the neck), the chronal anchor as a small charm on
   the wearer's left breast. Both 3.3 px off the body, over a chestplate. Curios' per-slot render toggle hides them.
-- `compat/xaero/` (`StoppedLand`, `MinimapHighlighter`, `WorldMapHighlighter`): the stopped-land overlay on
+- `src/main/java/org/erisia/stasis/compat/xaero/` (`StoppedLand`, `MinimapHighlighter`, `WorldMapHighlighter`): the stopped-land overlay on
   Xaero's maps (mixins in `mixin/xaero/`). It reads `rateAtLand`; the world map's region hash changes with the
   fields, with P every 1/2000 of the map, and with the rank tiles.
 
@@ -73,7 +73,7 @@ through hooks set in `StasisClient`.
   precision, so the script passes the shift as a uniform.
 - Inputs: `minecraft:main` colour and depth, the `StasisData` uniform block (the data slots; the `Data` texture in
   `stasis_tex.json`, see "Two data paths"), `stasisdelvers:mistnoise` (`textures/effect/mistnoise.png`), and for the full
-  pass only `stasisdelvers:spreadranks` (64x64, `SpreadSampler`, see "Spreading mode" below).
+  pass only `stasisdelvers:spreadranks` (256×256, `SpreadSampler`, see "Spreading mode" below).
 - `stasis_mist.fsh` and `stasis_strata.fsh` **don't exist in the source tree**: `processResources` in
   `build.gradle` generates them from `shaders/post/stasis.fsh` by adding `#define MIST_PASS` or `STRATA_PASS`
   after `#version`. One file, three passes (`FULL_PASS` otherwise).

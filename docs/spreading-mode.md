@@ -13,7 +13,8 @@ rewrite) and 5 (the island's breaking up into the End rift, as the crystals fall
   Hard mode (the ender dragon's death, or `/stasis spread hardmode`) takes it on from where it stood to 100 % over
   `hardSpreadHours`.
 - At 100 % the spread is **complete**: everything behaves as the stopped mode, spawn included (Baughn: on purpose).
-- First join: one stability compass and nothing else (`StarterKit`, persisted flag `stasisdelvers_starter_compass`).
+- First join: one stability compass (`StarterKit`, persisted flag `stasisdelvers_starter_compass`) and the 9-page
+  "Rift Safety" written book pamphlet (`stasisdelvers:pamphlet`, flag `stasisdelvers_pamphlet`).
 - Off in spreading mode: the spawn cottage (not marked done), the starter suit and flashlight, storms until hard mode
   (`Storms.origin` is NaN; from hard mode on the schedule counts from its instant, so tau doesn't jump), and the
   stronghold portal room's gate rift until hard mode (the room stays intact; hard mode tears it open: `HardRifts`).
@@ -66,8 +67,8 @@ rewrite) and 5 (the island's breaking up into the End rift, as the crystals fall
   `tilesFor(x0, x1)`: the tiles block columns x0..x1 read (cell floor((x - 16) / 32) and the next).
 - `SpreadSync.java` (server, main thread): the state to every player when it changes (P at most once a second),
   with `reset` on login, respawn, dimension change and a new map; the tiles round each overworld player out to
-  `range` = (view distance + 1) x 16 + 32 blocks, nearest first, 4 a tick; `SpreadForget` for tiles more than one
-  tile beyond. Payloads in networking.md.
+  `range` = `max((view distance + 1) × 16 + 32, DISTANT)` where `DISTANT` = 4096 + 384 (4480-block floor, for Distant
+  Horizons), nearest first, 4 a tick; `SpreadForget` for tiles more than one tile beyond. Payloads in networking.md.
 - `Spread.java`: run-time state in static volatiles (`server`, `client`: map, N, P, hard, complete).
   - `active(level)`: spreading, overworld, not complete. `runs(level, x, z)`, `chunk(level, cx, cz)` (1/0/2),
     `holdsOff(level)` (the Nether and the End).
@@ -128,7 +129,8 @@ rewrite) and 5 (the island's breaking up into the End rift, as the crystals fall
     red). Players with a working suit (`Suits.protectsWithoutDraw`) get one note at 30 s ("... your suit will take
     over"). A mark is forgotten when the estimate rises 1.5x past it (moving to higher ground), so a later approach
     warns again; and on leaving the overworld, logging out or the column stilling.
-  - No client cue near the front (yet): the shader already draws stilled land grey.
+  - Client cue near the front: `client/StillEdge.java` renders a ~2-block-tall ragged dark-violet curtain with falling
+    streaks within 48 blocks along `Spread.edgeField`'s zero line; the shader also draws stilled land grey.
 - The overrun message ("The stillness has reached you: ...", `Spread.update` through `Freezing.graceIfStopped(..., true)`)
   goes to chat: on the action bar the grace countdown overwrote it at once. A field's loss keeps the action bar.
 - `StasisCommands`: `/stasis spread status | set <coverage> | hardmode` (op). Status ends with the spawn move's
@@ -241,7 +243,7 @@ islands. `EndRiftPlan.java` (pure) and `EndRift.java` (the server side).
   (`EndRift.flash`) and from then on every remaining part is lifted (the core also loses the pillars' obsidian, the
   fountain's bedrock and torches, iron bars, fire, any portal block and the egg, and a pillar's own crystal still
   standing is discarded with its pillar) and every island placed, at 4096 writes
-  a tick (512 if a creative visitor is there). A stage running at the kill goes on at its pace.
+  a tick (512 if any player is there, spectators included). A stage running at the kill goes on at its pace.
 - Chunks: the work goes chunk by chunk; a chunk not loaded is force-loaded through the `stasisdelvers:end_rift` ticket
   controller (non-ticking), with the next one prefetched, and released when done (all released when the queue empties).
   Tickets saved with the level are dropped on load; the work forces again what it needs.

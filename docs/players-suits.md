@@ -20,8 +20,8 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
      charge by the draw times that factor (`Freezing.suitSecondsLeft`; it used the base draw alone, so it read up to 48x
      long where a statue is nearest: review of 2026-11-09). It counts the factor before rift capacitors take their share
      of the surcharge, so while they last it reads short, never long. Test: `suit_countdown_counts_the_drain`.
-  5. Suited but in deep weather with a Delver suit or missing pieces: the freeze "creeps" at 0.25 per missing
-     piece; `Capacitors.absorb` can take it.
+  5. Suited but in deep weather with a Delver suit or missing pieces: the freeze "creeps" at `max(0.25 if Delver, missing / 4.0)`
+     (so a full Delver suit with 0 missing pieces still creeps at 0.25); `Capacitors.absorb` can take it.
   6. Out of danger, the freeze recovers 3 per tick.
   7. Side effects: the movement slow (`SLOW` modifier), Mining Fatigue for partial suits, action-bar messages
      (see Gotchas), `StasisNet.sendFreeze`.
@@ -89,7 +89,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
 
 ## Persistent state
 - Item custom data `stasisdelvers_energy` (suits, capacitors).
-- `Statue` entity NBT: `owner`, `owner_name`, `items`, `xp`.
+- `Statue` entity NBT: `owner`, `owner_name`, `items`, `slots`, `curios`, `xp`, `fallen`.
 - Player persisted NBT: `stasisdelvers_starter_suit`.
 - Memory only: `Freezing.STATES`, `LOGIN_GRACE`, `REDIRECTED`, `Capacitors.SHARD_USED`, `PlayerRates.SENT`.
   A restart resets freeze progress, which is harmless because login grants grace anyway.
@@ -119,7 +119,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
 - Remains: `remains_where_time_runs` (items and vanilla's share of experience in the statue, nothing on the ground, it lies on the
   floor), `remains_in_stopped_land_fall_when_time_runs`, `remains_fall_when_support_goes`, `remains_not_with_keep_inventory`.
 - The starter suit is given once per player, across deaths: `starter_suit_once`. In spreading mode there is no suit:
-  one stability compass instead (`StarterKit.COMPASS_TAG`), `stability_compass_first_join`.
+  one stability compass (`StarterKit.COMPASS_TAG`) and the "Rift Safety" pamphlet (`StarterKit.PAMPHLET_TAG`) instead, `stability_compass_first_join`.
 - Crafting keeps the charge: `suit_craft_keeps_charge`. Capacitors: `capacitor_takes_mist`.
 - Slow-field player clocks: `suit_full_speed_in_slow_field`, `rate_player_eats_slowly`.
 

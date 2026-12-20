@@ -106,7 +106,7 @@ worker message handler, so the status stayed at "building…" and an old error s
   warnings. Screenshot `screenshot-hull.png`. Browser mesh times in towergen/NOTES.md. Not deployed.
 
 ## Numbers (tsugumi, headless Chromium 1243 via playwright, SwiftShader WebGL, localhost)
-- Library: JSON 32.4 MB raw / 7.8 MB gz takes 4.65 s to parse in V8 (node, TeaVM code) vs 0.47 s on the JVM.
+- Library: JSON 32.4 MB raw / ~6.0 MB gz takes 4.65 s to parse in V8 (node, TeaVM code) vs 0.47 s on the JVM.
   TGLB1 is 6.6 MB raw / 2.0 MB gz: fetch 10 ms + gunzip 19 ms + parse 145 ms in the browser (JVM 20 ms).
   The page is ready about 0.3 s after navigation on localhost, and the first tower is drawn at about 0.5 s. Over the
   network the page transfers about 2.5 MB (the 2.0 MB library plus 0.45 MB of JS/CSS if the server gzips it,

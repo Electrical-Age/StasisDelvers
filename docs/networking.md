@@ -11,6 +11,7 @@ All payloads are in `src/main/java/org/erisia/stasis/StasisNet.java`: records wi
   - 10 removed the unused `chunk_clocks`.
   - 11 added `spread_state`, `spread_tile`, `spread_forget` (spreading mode's client sync).
   - 12: `spread_state` carries the End's stillness (flag 16) and the storms' origin (a double, NaN before hard mode).
+  - 13: `spread_state` carries the End event (fog).
 - The report channels sit under `r.optional()`, so a peer without them still connects; the bug report then
   says `no_channel`. The GPU profile channels (`profile_chunk`, `profile_ack`) sit there too. Adding an optional
   channel needs no bump: NeoForge only compares versions of channels both sides have, and a missing optional one
@@ -46,8 +47,9 @@ All payloads are in `src/main/java/org/erisia/stasis/StasisNet.java`: records wi
 | `ConsoleQuery(pos)` | `console_query` | replies `consoleState` | `consoleTower`: within 8 blocks, master, inside the world border |
 | `ConsoleFeed(pos)` | `console_feed` | `TowerBlockEntity.toggleFeed` | `consoleTower` |
 | `ConsoleSet(pos, target, override)` | `console_set` | `TowerBlockEntity.setControls` (ignored when `locked`); logs OVERRIDE changes | `consoleTower` |
+| `ConsoleRate(pos, step)` | `console_rate` | `TowerBlockEntity.setAccelStep` | `consoleTower` |
 | `ReportQuery(nonce, look?, face)` | `report_query` (optional) | `ReportResponder.answer` | 1 per 10 s per player (`MIN_INTERVAL_MS`); look honoured within 8 blocks |
-| `ProfileChunk(uploadId, index, count, total, data)` | `profile_chunk` (optional) | `ProfileStore.accept` (docs/gpu-profile.md) | in order, ≤ 30 000 bytes a chunk, ≤ 80 chunks, ≤ 2 MiB, gzip magic, 1 per player per 2 min / 6 a day, 1 in flight per player and 4 per server, 60 s |
+| `ProfileChunk(uploadId, index, count, total, data)` | `profile_chunk` (optional) | `ProfileStore.receive` (delegates to `accept`; docs/gpu-profile.md) | in order, ≤ 30 000 bytes a chunk, ≤ 80 chunks, ≤ 2 MiB, gzip magic, 1 per player per 2 min / 6 a day, 1 in flight per player and 4 per server, 60 s |
 
 ## Other synced state (not StasisNet)
 - Tower block entities: the update tag is the full NBT (layout JSON, status, remnant), sent with
@@ -60,8 +62,8 @@ All payloads are in `src/main/java/org/erisia/stasis/StasisNet.java`: records wi
 - `ReportState.REPORT_MAX` = 64 KiB (`stringUtf8(REPORT_MAX)`); encoding more throws.
   `ReportResponder` drops sections until its JSON fits under `REPORT_MAX - 256`.
 - `ConsoleState.text` uses the default string limit.
-- `Fields` sends every field of the level each time. That is fine for tens of fields; the shader only draws
-  13 (client-rendering.md).
+- `Fields` sends every field of the level each time. That is fine for tens of fields; the shader draws up to 32
+  (`MAX_FIELDS`, client-rendering.md).
 - `SpreadTile` is always 1024 ranks (`SpreadTiles.TILE_CELLS`; encoding another size throws). Each is `rank + 1` as a
   VarInt (1-3 bytes for maps up to 30 km: ~3 KB a tile), or one value for a uniform tile (all -1 beyond the map's
   radius: a few bytes). A login sends 1-9 tiles depending on the view distance.
@@ -73,7 +75,7 @@ All payloads are in `src/main/java/org/erisia/stasis/StasisNet.java`: records wi
 - `src/test/java/org/erisia/stasis/NetCodecTest.java`: a round trip for every payload codec
   (`fieldsRoundTrip`, `boundFieldsRoundTrip`, `gateRiftsRoundTrip`, `stormOverrideRoundTrips`, `consolePayloadsRoundTrip`,
   `digStilledRoundTrips`, `reportPayloadsRoundTrip`, `reportStateOverTheCapThrows`, `freezeRoundTrips`, `deathPointRoundTrips`,
-  `clockMapsRoundTrip`, `boltRoundTrips`, `spreadStateRoundTrips`, `spreadTileRoundTrips`, `spreadTileIsSmall`,
+  `clockMapsRoundTrip`, `roomsRoundTrip`, `boltRoundTrips`, `spreadStateRoundTrips`, `spreadTileRoundTrips`, `spreadTileIsSmall`,
   `spreadTileRefusesAWrongSize`, `spreadForgetRoundTrips`, `profilePayloadsRoundTrip`, `profileChunkSizeCap`).
   - `SpreadTilesTest.clientLookupIsTheServers`: tiles cut from a map, through the codec, answer like the map.
 - GameTest `spread_tiles_follow_player`: the server's list of a (mock) player's tiles follows the player.

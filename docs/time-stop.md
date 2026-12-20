@@ -10,21 +10,25 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
     new-chunk grace. In stopped mode `rateAtLand` = `rateAtSteady`. The yes/no forms are `isRunning`,
     `isRunningSteady` and `isRunningLand` (rate above 0); call them rather than comparing a rate inline.
   - Order inside `rateAt(level,x,y,z,eddies,grace,deeps)`:
+    First, `Rooms.cap` wraps the whole result so a chronal damper's room caps even running land and non-stopping levels.
+    Inside `rateAtUndamped`:
     1. Not a stopped dimension (`stops`; in spreading mode the Nether and the End until complete): 1.
        Spreading mode, overworld: a column the stillness hasn't reached (`spreadRuns`): 1; 0 in a rift, and 0 in a
-       drifting deep (`Deeps.stopsRunningLand`, server main thread or client) unless a field or the spawn area
-       holds the block. See spreading-mode.md.
+       drifting deep (`Deeps.stopsRunningLand`, server main thread or client) unless a field, lull, accelerator room, or
+       the spawn area holds the block. See spreading-mode.md.
     2. Spawn area or new-chunk grace: 1.
-    3. No field in the chunk column: 0.
+    3. Start from `Lulls.rateAt` (0 outside a lull). If no field is in the chunk column, `rate <= 0`, and no room is in
+       the column (`Rooms.inColumn`): 0.
     4. Otherwise the fastest field with `containsBlock`, skipping eddy pockets.
-    5. Finally, inside a rift (`StaticDeeps.inRift`): 0.
+    5. If `rate < 1` and `Rooms.runs` (working accelerator's riftstone room): 1.
+    6. Finally, inside a rift (`StaticDeeps.inRift`): 0.
   - Per-level column index (`Index`: chunk key to the fields touching that column). It is rebuilt lazily in
     `indexLocked` (synchronized), dropped by `invalidate`, and versioned by `version()`. The client index
     (`clientIndex`) is read without the lock.
   - Tick gate: `milli`, `runs(rate, gameTime)`, `dueTick`, `ticksNow`, `mayRunInColumn`.
   - `sectionState`: STOPPED / RUNNING / MIXED for a 16³ section by `rateAtLand` (chunk meshing and the GameTests
     use it).
-  - `exemptBlockEntity`: tower master, End gateway, EA `LightBlockEntity`.
+  - `exemptBlockEntity`: tower master, `LanceBlockEntity`, `QuernBlockEntity`, `RoomMachineBlockEntity`, End gateway, EA `LightBlockEntity`.
   - `nearLance` (a lance core's yard, `TOWER_YARD` = 6 blocks); `isFrozen(Entity)` (never players, never `#stasisdelvers:unbound`).
     Unbound types (endermen, the dragon, the warden, phantoms, the wither and its skulls: Baughn 2026-11-08): never frozen on the client either (`FrozenEntities`: they never get
     a FROZEN sync, so the client mustn't guess from the block); they skip the stopped-land spawn vetoes, up to `stoppedLandEndermen` (2) unbound mobs within 64 blocks
@@ -38,7 +42,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   - Geometry: `norm`, `normSpan`, `containsBlock` (the whole block must be inside: the far face on each axis),
     `containsPoint`, `toward`, `reach`, `minX..maxZ`.
   - Collapse: `collapsed` / `collapseScore`, mirrored in `stasis.fsh`.
-  - `clampRate` keeps rates in [0.001, 1]. `changedShapes` diffs two field lists (used for relighting and re-meshing).
+  - `clampRate` keeps rates in `[0.001, 10]` (`MAX_RATE = 10`). `changedShapes` diffs two field lists (used for relighting and re-meshing).
   - `CODEC` loads old saves with defaults.
 - `FieldData.java`: `SavedData` `stasisdelvers:fields`, one per level.
   - Mutations: `add`, `update(id, UnaryOperator)`, `remove`, `clear`. Each ends in `changed()`.
@@ -88,21 +92,24 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   (`ServerLevelEntityMixin`; not players or passengers) run `ticksThisTurn` times.
 - `Speeds`: once a second each acceleration field counts its block entities and entities and achieves
   `1 + min(rate - 1, accelBudget / count)`, all together within `accelServerBudget`. Kept outside `FieldData` (a change
-  there re-syncs and re-meshes). The client has no copy yet: it uses the field's rate.
-- Not done yet: client-side extra ticks (entities rubber-band in a fast field), players (3x cap), the EA hook, the
-  tower block and the riftstone room.
+  there re-syncs and re-meshes). The client receives achieved rates via `FieldSpeeds` (`Speeds.clientAchieved`), which
+  `Speeds.achieved` reads on the client.
+- Client extra ticks run in `ClientLevelFastMixin`, players cap at 3× (`PlayerRates`), the tower block has
+  `setAccelStep`, and riftstone rooms are implemented (`ChronalAcceleratorBlock`, `RoomMachineBlockEntity`). Not done yet:
+  the EA hook (EA's simulation runs on its own clock).
 
 ## Riftstone rooms (`Rooms`, `RoomMachineBlock(Entity)`: `ChronalAcceleratorBlock(Entity)`, `ChronalDamperBlock(Entity)`; λ-Nero's variant B)
 - A chronal accelerator set into a wall fills from each of its sides (6-connected) through everything not tagged
-  `stasisdelvers:chronal_casing` (riftstone, refined riftstone, accelerators, riftstone glass; riftstone doors only while
-  shut), within a 16-block span and at most 1728
+  `stasisdelvers:chronal_casing` (riftstone, refined riftstone, chronal accelerator, chronal damper, riftstone glass;
+  riftstone doors only while shut), within a 16-block span and at most 1728
   blocks; the side that stays sealed is the room. Max volume 512 with plain walls, up to 1728 with all refined (by the
   refined share of its wall blocks). Every 2 s and on every click.
 - It runs while its FE store pays `2 W x volume x rate² x (1 - 0.5 x refined share)`: at its setting (`STEP` 0..18:
   1x..10x), else the highest half step the store carries, else not at all. Power comes from outside: an EA exporter
   against the accelerator (it counts as wall).
 - A running room is in `Rooms` (per level, copy-on-write, not saved: its accelerator registers it again after a load):
-  Riftstone glass: 3 sand + 1 riftstone dust (EA macerator, `ElnMachineRecipes.EXTRA`) make 4 glass mix, smelted.
+  Riftstone glass: EA macerator grinds `riftstone` → `riftstone_dust` (`ElnMachineRecipes.EXTRA`); 3 sand + 1 riftstone
+  dust craft 4 `riftstone_glass_mix` (shapeless), then smelted.
   `rateAt` floors it at 1 (stopped land too; a rift still wins), `speedAt` takes its rate, `heldOff` (deeps pass over it),
   `mayRunInColumn`, `baseSectionState` (MIXED). Synced whole (`RoomsSync`); the client re-meshes and relights round a
   change (`FrozenSprites.roomsChanged`). The accelerator is `exemptBlockEntity` and `multiTickExempt`.

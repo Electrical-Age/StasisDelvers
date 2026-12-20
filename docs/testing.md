@@ -12,7 +12,7 @@ There are three layers. All of them run through Gradle; the wrapper script below
 - `stasis-build.sh test`: unit and property tests of the mod only.
 - `stasis-build.sh :towergen:test`, and `./gradlew :towergen:slowTest [-Dtowergen.random=N -Dtowergen.seed=S]`.
 - `stasis-build.sh runGameTestServer`: every GameTest, headless. It exits non-zero if a required test fails.
-  The results are at the end of `run/logs/latest.log` ("All N required tests passed"; 240 once tower-core-2, tower-lightning-2 and grip-gloves-2 have landed).
+  The results are at the end of `run/logs/latest.log` ("All N required tests passed"; 254 registered).
 - One GameTest by hand: `./gradlew runServer` (or `runClient`), then `/test run stasisdelvers:<name>`.
   `neoforge.enabledGameTestNamespaces` is set for every run config.
 
@@ -40,8 +40,8 @@ There are three layers. All of them run through Gradle; the wrapper script below
 - `client/DataSlotsTest.java`: the static deeps' inhale and the possessed eyes don't share data-texture slots, and
   `stasis.fsh` reads them where `StasisPost` writes them (client-rendering.md).
 - `client/PostTexChainTest.java`: the generated `stasis_tex.json` is `stasis.json` with the `_tex` shaders, the `Data`
-  input and no `StasisData` block (both parse with `PostChainConfig.CODEC`); the six generated `.fsh` carry their
-  defines; a slot's texel round-trips through the shader's unpack (client-rendering.md, "Two data paths").
+  input and no `StasisData` block (both parse with `PostChainConfig.CODEC`); the five generated `.fsh` (plus the source
+  `stasis.fsh`) carry their defines; a slot's texel round-trips through the shader's unpack (client-rendering.md, "Two data paths").
 - GPU profiler (gpu-profile.md): `client/profile/StatsTest` (nearest-rank percentiles, ms rounding),
   `GpuTimerTest` (the timestamp ring against a fake pool: late results, no rewrite of a pending slot, no read of an
   unwritten index, zero and negative timestamps), `ProfileRunTest` (phase order, waiting and settling, failures and
@@ -58,7 +58,7 @@ There are three layers. All of them run through Gradle; the wrapper script below
 ## 3. GameTests (`src/main/java/org/erisia/stasis/gametest/StasisGameTests.java`)
 - Registration: a static `CASES` map (name → `Spec(ticks, body, field, isolated)`), registered through a
   `TEST_FUNCTION` `DeferredRegister` and `RegisterGameTestsEvent` in `register(modBus)`.
-  - 237 `CASES.put` calls, three of them in loops: 240 tests (with tower-core-2 and tower-lightning-2).
+  - 251 `CASES.put` calls, three of them in 2-iteration loops: 254 tests.
   - Each test gets the structure `stasisdelvers:floor_16x6x8` (`src/main/resources/data/stasisdelvers/structure/floor_16x6x8.nbt`,
     made by `script/gen_test_structures.py`) and `maxTicks = ticks + 40`.
   - `isolated` tests (towers, big fields) get their own environment `alone_<name>`, so they run in a batch

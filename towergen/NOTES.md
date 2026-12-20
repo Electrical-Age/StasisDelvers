@@ -8,7 +8,7 @@ mesh. `towergen` has no Minecraft or NeoForge dependency (and no third-party dep
 ## Layout
 - `towergen/src/main/java/org/erisia/stasis/towergen/`
   - `Library`, `Consts`, `Json`: streaming loader for `p3a_library.json.gz` (classpath resource
-    `/towergen/p3a_library.json.gz`, 7534 entries, ~0.45 s); bay reactions are skipped (only boom reactions are used).
+    `/towergen/p3a_library.json.gz`, 7797 entries, ~0.45 s); bay reactions are skipped (only boom reactions are used).
   - `Layout`, `LayoutGen`: layout model (`{"H": 40, "booms": [[10, "E", 16], ...]}`), game-rule checks, random layouts
     (same distribution as p3agen.py).
   - `Spine`: p3alib.spine3a (pass-1 P1 boom estimate, net-moment back-stays with capped anchors, ring choice by
@@ -428,7 +428,7 @@ Library load 0.45 s. Mesh 0.1-3.5 ms. Python's whole pass took 0.27-0.31 s at H1
   tapers into a solid chord; hubs of braces sit inside laced legs (2026-10-17: in the member colour, no longer dark); hubs read as a dark band in colKnuckle on solid
   legs (`hubMemberColour` / colKnuckle tune it); ground hubs reach h below ground.
 - Meshes are heavy: H64max is ~110k triangles (lacing dominates). LOD (skip lacing at distance) is needed in the mod.
-- The library ships in the jar as `LibraryBin` (TGLB1, lossless, 2.0 MB gz, reads in 20 ms; the JSON one was 7.8 MB
+- The library ships in the jar as `LibraryBin` (TGLB1, lossless, 2.0 MB gz, reads in 20 ms; the JSON one is ~6.0 MB
   gz); the mod and towerweb both load it (`Library.shared` -> `LibraryBin.read`).
 - The interactive window was tested only under Xvfb + Mesa llvmpipe (renders, `--snap` hook); mouse, keys and the
   file-reload loop need a desktop (saya).

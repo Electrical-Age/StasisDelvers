@@ -5,8 +5,9 @@ For the runtime side of deeps (weather, rifts, storms), see rifts-storms.md.
 
 ## The deep seed
 - Each stopped level has its own **deep seed**, `FieldData.deep_seed`: 24 bits in 1..0xFFFFFE.
-- It is **random** (`new java.util.Random()` in `FieldData.deepSeed()`), **not derived from the world seed**.
-  Two worlds with the same world seed get different rifts, and so does each dimension.
+- It is **derived deterministically** from `(worldSeed, dimension)` via `FieldData.derive` (SplitMix64) when
+  `FieldData.get(level)` creates the data. `new java.util.Random()` in `FieldData.deepSeed()` is only a fallback if
+  called without a level having derived it first.
 - It is created on the main thread at level load (`StasisEvents.levelLoad` calls `FieldData.get(level).deepSeed()`),
   then saved with the fields.
 - Readers:
@@ -39,12 +40,13 @@ For the runtime side of deeps (weather, rifts, storms), see rifts-storms.md.
   `carve`) and of the strata rock (in `strata`) into ore, in veins (Baughn, 2026-10-20: veins, 6-8 times the old 0.6 %
   scatter of single blocks; config `riftOres`, `riftOreShare`; new chunks only). Each 7-block cell may hold one vein, a
   capsule of radius 1-1.6 and length 1-4 along a random direction, ~3/4 filled; rare ores make smaller veins. It draws
-  over the sources in `c:ores_in_ground/stone` and `/deepslate` (the pack's ores included; diamond and emerald at 0.15,
-  gold, lapis and redstone at 0.5), then places each source's **riftstone ore** (`RiftOres.variantOf`), or the source
+  over the sources in `c:ores_in_ground/stone` and `/deepslate` (the pack's ores included; diamond and emerald at `0.3f`,
+  gold, lapis, redstone and cinnabar at `0.5f`), then places each source's **riftstone ore** (`RiftOres.variantOf`), or the source
   itself when it has none.
-  - `RiftOres.java` registers one riftstone ore per material from `RiftOreTable.java` (generated): coal, copper, iron,
-    gold, redstone, lapis, diamond, emerald, tin (EnergizedPower), silver (Occultism), sal ammoniac (Theurgy). Each
-    stands in for its stone and deepslate source: hardness 3/3 like every stone source, the sources' XP (redstone is a
+  - `RiftOres.java` registers one riftstone ore per material from `RiftOreTable.java` (generated; 14 total): coal, copper,
+    iron, gold, redstone, lapis, diamond, emerald, cinnabar (EA), lead (EA), tungsten (EA), tin (EnergizedPower),
+    silver (Occultism), sal ammoniac (Theurgy). Each stands in for its stone and deepslate source: hardness 3, blast
+    resistance 3 for most sources or 5 for EA's cinnabar, lead and tungsten (`3/5`), and the sources' XP (redstone is a
     `RedStoneOreBlock`, so it lights up when touched).
   - Loot (`data/stasisdelvers/loot_table/blocks/riftstone_<m>_ore.json`): silk touch gives the riftstone ore, anything
     else runs the stone source's loot table (Fortune included). A pack mod's table loads only with that mod

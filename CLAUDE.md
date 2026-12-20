@@ -47,7 +47,7 @@ Stasis Delvers is a NeoForge mod for Minecraft 26.3 and a companion to Electrica
   then a mixin. Gameplay mixins go in the required config; look-only ones in the cosmetic config.
   See `docs/mixins.md`.
 - Common code never imports client classes. Client hooks are set in `client/StasisClient`.
-- A payload change needs a protocol bump (`StasisNet.register`, `registrar("12")`) and a `NetCodecTest` case.
+- A payload change needs a protocol bump (`StasisNet.register`, `registrar(BuildInfo.channelVersion("22"))`) and a `NetCodecTest` case.
   A new optional channel (`r.optional()`: reports, GPU profiles) doesn't (docs/networking.md).
 - Saved state needs a codec default for older saves (`optionalFieldOf`, `getXOr`).
 - Off the main thread (light engine, worldgen, chunk meshing) never call `FieldData.get`. Use `peek`,

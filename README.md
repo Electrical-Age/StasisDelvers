@@ -3,7 +3,7 @@
 A Minecraft 26.3 (NeoForge) companion mod for Electrical Age.
 
 **Time stands still** everywhere outside fields kept running
-by [electrical](https://github.com/Electrical-Age/ElectricalAge/tree/ports/26.3) power.
+by [electrical](https://github.com/Electrical-Age/ElectricalAge/tree/develop) power.
 
 A work in progress. Guidebook and explanation will arrive at a later date.
 

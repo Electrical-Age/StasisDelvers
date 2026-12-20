@@ -14,8 +14,9 @@ Paths are relative to `src/main/java/org/erisia/stasis/`; data paths to `src/mai
     template is missing. It **marks the cottage before placing**, then calls `place`.
   - `place(level, template, around, eln)`:
     1. `findSite`: rings out to 160 blocks in steps of 8, good biomes first (`goodBiome`: plains, sunflower
-       plains, meadow, `#is_forest`, `#is_taiga`), then any biome. The site must be dry, and its surface over
-       the footprint and blend ring may vary by at most 3 blocks. Each pass has an 8 s wall-clock cap (the 60 s watchdog).
+       plains, meadow, `#is_forest`, `#is_taiga`), then any biome. The site must be dry, sampled over `-4..w+4` and
+       `-4..d+4` (step 8). `bestSpread <= 3` returns early; good biomes accept up to 6, and the fallback pass accepts
+       any dry spread (or `(x0, z0)` if none is found). Each pass has an 8 s wall-clock cap (the 60 s watchdog).
     2. Generates every chunk around the site plus a margin (`BLEND` + 32). Unloaded neighbours read as
        the bottom of the world.
     3. `placeInWorld`; clears terrain above the footprint and fills below it (dirt, then stone).

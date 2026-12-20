@@ -26,7 +26,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. For the generator behi
     also `_dark` and `_amber`, picked by `cell` and `glow` in the blockstate), the side pictures and material textures;
     `--preview DIR` renders PNGs of the variants without a client. The block is `noOcclusion` (the body is 2 px in
     from the cube's faces behind the rungs); `getLightDampening` returns 15, so light still stops at it as before.
-- `TowerBlockEntity.java` (≈950 lines): the tower. It holds:
+- `TowerBlockEntity.java` (≈1150 lines): the tower. It holds:
   - the power store, field lifecycle and state machine
   - safety and retreat, the console, feeding, EA signals, bolts, the remnant
   - test hooks: `testCharge`, `testWeather`, `testStorm`, `testSafety`, `testBolt`, `testDrawFactor`
@@ -89,7 +89,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. For the generator behi
   `drawAt(r)` = drawFor(r·`volumeScale()`)·`drawPenalty(r)`, where the penalty is (r/design)^6 above design.
 - `storeJ()` = `towerStoreBatteries` (2, the recipe's) × one EA Cost Oriented Battery's energy (60 kJ by default, read
   from EA's descriptor), whatever the size (Baughn 2026-10-25: it had too much store, and resizing clipped energy). FE = J·`FE_PER_J` (4/3).
-- `weatherFactor()` = 1 + w + 2·staticWeather.
+- `weatherFactor()` = 1 + w + 2·staticWeather + faunaPressure (up to +2; see fauna.md).
 - `drawW(r)` = `drawAt(r)`·`weatherFactor()` (·`testDrawFactor`, 1 outside tests) is what the store is charged and what
   every readout shows (the console's `draw_W`, the status line, the structure line's "draw" at the target radius, put before the booms' text so the console's three lines keep it). The
   store takes whole FE per tick and carries the rest (`feOwed`, memory only), so it pays the draw exactly. Before
@@ -145,9 +145,9 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. For the generator behi
   - locked, ruined, coreDrop
   - amber, dropout, side, collapseProgress, freezeAt, collapseSpeed
   - target, override, radius, stretchE/S/W/N
-  - retreating, retreatRadius, facing
+  - retreating, retreatRadius, accelRate, accelRetreat, facing
   - remnant* + bolts
-- `TowerStructure` NBT: `layout` (JSON), `tstatus`, `tmsg`, `ladder`, `seed`, `parted`. `BUILDING` loads as
+- `TowerStructure` NBT: `layout` (JSON), `tstatus`, `tmsg`, `ladder`, `seed`, `partsV`, `parted`. `BUILDING` loads as
   `WAITING`.
 - Flags set by templates, `/data` or ruin placement: `locked` (the spawn tower), `ruined` (not read or drawn
   until it first runs), `coreDrop` (0 for ruins: they drop scrap).

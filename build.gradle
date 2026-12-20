@@ -76,7 +76,7 @@ neoForge {
     }
 }
 
-// Electrical Age 26.x (github Electrical-Age/ElectricalAge, branch ports/26.3): built locally. Compiled against,
+// Electrical Age 26.x (github Electrical-Age/ElectricalAge, branch develop): built locally. Compiled against,
 // and copied into run/mods so the dev runs load it as a real mod jar (with its jarJar'd Kotlin and commons-math).
 configurations { trainmodRun { transitive = false } }
 def elnJar = file(project.findProperty('eln_jar') ?: '/var/lib/mclab/agent/eln/develop/build/libs/eln-26.3-0.1.0-port.jar')

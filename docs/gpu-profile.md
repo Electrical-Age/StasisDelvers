@@ -9,7 +9,7 @@ result to the server, after the post effect's move to a uniform block seemed to 
 - `/stasisprofile` (full run, about 70 s) or `/stasisprofile view` (about 20 s): a chat message says what runs, what is
   collected and that it's uploaded, with a clickable `[Start]` (`/stasisprofile start`, `/stasisprofile view start`).
 - The run begins on the first frame with no screen open (close the chat after clicking; 30 s to do so). The action
-  bar names each phase. Stand still: movement or turning by more than 0.1 block / 2 degrees during a measurement sets
+  bar shows `"GPU profile: step X/Y, stand still"` (phase names are only in the file). Stand still: movement or turning by more than 0.1 block / 2 degrees during a measurement sets
   the phase's `moved` flag (the samples are kept).
 - `/stasisprofile cancel`, any screen opening (Esc, inventory, death), leaving the level (dimension change) or the
   server cancel it. A cancelled run is saved (marked cancelled) but not uploaded. A run that failed (an exception in

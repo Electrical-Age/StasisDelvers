@@ -21,8 +21,8 @@ The background audit (written before the cleanup, with 36 mixins) is
 - Moved to events in the cleanup:
   - the server mining clock (`PlayerRates.miningClock`)
   - the attack cooldown (`PlayerRates.attackClock`)
-  - spawn-protection block use (`SpawnUse.useOn`, `UseItemOnBlockEvent` at `HIGHEST`: the mixin ran before
-    every listener, so the event must too)
+  - the empty-hand guard for spawn-protection block use (`SpawnUse.useOn`, `UseItemOnBlockEvent` at `HIGHEST`: the
+    mixin ran before every listener, so the event must too; `SpawnUseMixin` is still required for `isUnderSpawnProtection`/`mayInteract`)
 
 ## Required config: `stasisdelvers.mixins.json` (gameplay; `required: true`, `defaultRequire: 1`)
 If one of these can't apply, the game stops at startup, on purpose: without them time doesn't stop correctly.
@@ -39,7 +39,7 @@ If one of these can't apply, the game stops at startup, on purpose: without them
 | `FluidCellCollisionMixin` | `BlockStateBase.getCollisionShape(getter, pos, context)` (RETURN) | Stopped fluid in a shapeless non-liquid block (EA reservoir surface cells, seagrass, kelp, bubble columns) is solid too (both sides), except water to a boat | Same; a per-block mixin would miss other mods' fluid cells |
 | `BlockMixin` | `Block.stepOn` (HEAD) + merged `getLightEmission(state, getter, pos)` / `hasDynamicLightEmission` | Stopped lava burns like magma; flame light by position (`Flames`) | The light API has no hook for vanilla blocks |
 | `BlockStateBaseMixin` | `BlockStateBase.isRandomlyTicking`, `randomTick` (HEAD) | Flames get random ticks so they can gutter | None |
-| `LivingEntityMixin` | `LivingEntity.tick` (`updatingUsingItem`), `hurtServer` (`playHurtSound`), both `@WrapWithCondition`; `onClimbable` (`@ModifyReturnValue`) | Item use counts only on the player's running ticks; frozen mobs make no hurt sound; a player against a formed tower core's side is on a ladder (`TowerBlock.handhold`, #180) | `LivingEntityUseItemEvent.Tick` would still fire `onUseTick` effects; no entity-specific sound event; `isLadder` is asked only of the block the feet are in, and the core is a solid block beside them |
+| `LivingEntityMixin` | `LivingEntity.tick` (`updatingUsingItem`, `@WrapOperation`), `hurtServer` (`playHurtSound`, `@WrapWithCondition`), `onClimbable` (`@ModifyReturnValue`) | Item use counts only on the player's running ticks; frozen mobs make no hurt sound; a player against a formed tower core's side is on a ladder (`TowerBlock.handhold`, #180) | `LivingEntityUseItemEvent.Tick` would still fire `onUseTick` effects; no entity-specific sound event; `isLadder` is asked only of the block the feet are in, and the core is a solid block beside them |
 | `StrongholdPortalRoomMixin` | `StrongholdPieces$PortalRoom.postProcess` (TAIL) | The End portal becomes a gate rift in a shattered room (`GateRoom`, `Gates`); in spreading mode the room stays intact and is recorded for hard mode (`PendingGates`, rewritten by `HardRifts`) until hard mode begins, then generates as in stopped mode (chunks of a recorded room noted as shattered) | Strongholds are code-built pieces; there is no data route |
 | `StrongholdLibraryMixin` | `StrongholdPieces$Library.postProcess` (TAIL) | Spreading mode: a surveyor's desk on each library's floor | No template, so no structure processor; NeoForge has no per-piece event |
 | `EnderDragonFightMixin` | `EnderDragonFight.setDragonKilled`, `tryRespawn` (HEAD cancel) | Spreading mode only: the dragon's death keeps vanilla's bookkeeping (boss bar, killed flags) and enters hard mode (`HardMode.enter`) instead of opening the exit portal, spawning an End gateway and placing the egg; the dragon can't be summoned again | `LivingDeathEvent` fires 10 s earlier (the death animation) and can't stop the portal, gateway or egg, which `setDragonKilled` places directly |
@@ -51,6 +51,7 @@ If one of these can't apply, the game stops at startup, on purpose: without them
 | `PathfindingContextMixin` | `PathfindingContext.<init>` (RETURN), implements `StasisPathContext` | Remembers the mob's level for the next mixin | None |
 | `WalkNodeEvaluatorMixin` | `WalkNodeEvaluator.getPathTypeStatic` (RETURN) | Stopped land counts as dangerous to path into | `getBlockPathType` applies only to our own blocks |
 | `PistonBaseBlockMixin` | `PistonBaseBlock.moveBlocks` (`@WrapOperation` on `PistonStructureResolver.resolve`) | A piston won't move a block in or out of stopped land, or break one there (`StasisEvents.pistonRefuses`): the structure reads as unmovable, so an extending piston stays put and a retracting sticky one comes back without its block. Both sides (the client replays a retract through `moveBlocks`; refusing only on the server left a ghost of the pulled block). The piston and its head are checked in `PistonEvent.Pre` (`StasisEvents.pistonMove`, server) | `PistonEvent.Pre` fires before vanilla takes a retracting piston's head away, and until then the head blocks the pull's structure, so the event can't see what a sticky piston would pull |
+| `BoatClampMixin` | `AbstractBoat.clampRotation` (HEAD) | A frozen boat (`FROZEN` attachment) leaves its player rider's view free (Baughn: a frozen boat pinned the camera; vanilla clamps to ±105° of a boat that can't turn) | No event exists for it |
 
 ## Cosmetic config: `stasisdelvers.cosmetic.mixins.json` (client, `required: false`, `defaultRequire: 0`)
 These only change how things look or sound. If another mod (Sodium-like renderers, shader, weather or sound
@@ -98,8 +99,6 @@ mods) has rewritten a target, only that effect is lost.
   `ServerLevelMixin.createTick` x2. If another mod merges the same method, one wins silently.
 - Hot paths: `LevelChunk.isTicking`, `getPathTypeStatic`, `getCollisionShape`, `isRandomlyTicking`,
   `getLightEmission`, `doAnimateTick`. Keep the handlers cheap: the column index, no allocation.
-- `FluidRendererMixin` uses `allow = 5` on `sprite()`. A vanilla change that adds a call fails loudly; in the
-  cosmetic config that means a warning.
 - Modded light sources that override `getLightEmission` themselves skip the "no flame light in stopped land" rule.
 - `compatibilityLevel` is `JAVA_25` in all three configs.
 
@@ -110,4 +109,3 @@ mods) has rewritten a target, only that effect is lost.
   `rate_player_eats_slowly`, `pistons_refuse_in_stopped_land`, `rift_gates`, `spread_stronghold_rooms`, `spread_hard_mode_entry` (the entry point
   `EnderDragonFightMixin` calls; the mixin itself needs a real dragon fight and is untested).
 - Cosmetic mixins have no automated test; a missing hook shows as a startup warning.
-- `BoatClampMixin` (required): `AbstractBoat.clampRotation` HEAD: a frozen boat (FROZEN attachment) leaves its player rider's view free (Baughn: a frozen boat pinned the camera; vanilla clamps to +-105 degrees of a boat that can't turn). No event exists for it.
