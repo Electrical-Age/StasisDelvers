@@ -37,7 +37,7 @@ Every transformer has to pass two checks. Its screen and Jade show both.
   core's rating. Over **1.1×** the rating the core **saturates**: it draws a heavy magnetising current, heats, and **burns in about 10 seconds**. More turns on both
   sides (same ratio) lowers the volts per turn.
 * **The window:** the core only holds so much copper: `turns × mm²` of **both** windings together. A transformer whose
-  windings overfill the window stays **disconnected** until you fix it. Jade says `FULL`.
+  windings overfill the window stays **disconnected** until you fix it. Jade appends `(full)` to the Window line.
 
 | Core | Volts per turn (rating) | Saturates over | Window (turns × mm²) | How you get it |
 |---|---|---|---|---|

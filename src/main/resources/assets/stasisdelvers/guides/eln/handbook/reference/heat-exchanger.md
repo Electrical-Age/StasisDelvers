@@ -95,8 +95,7 @@ Rules of thumb:
 * **Both streams in at the same end.** It takes about a quarter less, and the cold stream can never leave hotter than
   the hot one.
 * **A side with no outlet.** Its water warms to the other side's temperature and the duty falls towards zero.
-* **A lone block on a big stream, or the wrong shape.** Only exact 2 × 2 × 1 to 2 × 2 × 8 boxes join up; Jade says "one
-  block, a quarter slice" when they haven't.
+* **A lone block on a big stream, or the wrong shape.** Only exact 2 × 2 × 1 to 2 × 2 × 8 boxes join up; Jade says "1 block (12.5 W/K)" when they haven't.
 
 ---
 

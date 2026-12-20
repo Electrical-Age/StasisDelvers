@@ -55,7 +55,7 @@ Without an **Analogue Regulator** in the turbine's slot, the turbine acts like a
 
 > **Picture to come:** The 48 V Steam Turbine screen with an Analogue Regulator in its component slot.
 
-Slide the Analogue Regulator into the turbine slot. Its **"Hold the inlet at"** setting adjusts from 1 to 25 bar in half-bar steps and starts at 10, the turbine's rating. The moment it went in, the turbine pinched its inlet shut. With the exit corked, the boiler stopped bleeding vapour. Water temperature climbed past 150 °C, 170 °C, **180 °C**, and pressure marched right to **10 bar**. Only then did the regulator crack open, metering out just what the fires could actually sustain. My two furnaces settled straight into **700–800 W** without a flicker.
+Slide the Analogue Regulator into the turbine slot. Its **"Target pressure"** setting adjusts from 1 to 25 bar in half-bar steps and starts at 10, the turbine's rating. The moment it went in, the turbine pinched its inlet shut. With the exit corked, the boiler stopped bleeding vapour. Water temperature climbed past 150 °C, 170 °C, **180 °C**, and pressure marched right to **10 bar**. Only then did the regulator crack open, metering out just what the fires could actually sustain. My two furnaces settled straight into **700–800 W** without a flicker.
 
 ## The furnace trap, and why the valve is mandatory
 

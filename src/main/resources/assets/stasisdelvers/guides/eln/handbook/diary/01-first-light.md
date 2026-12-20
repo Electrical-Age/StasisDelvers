@@ -39,7 +39,7 @@ Gather four parts before you touch the wall:
 
 Set the battery down with both plugged faces reachable, then place the switch, the socket, and the Ground Cable nearby.
 
-Right-click the Lamp Socket before you wire anything. Fresh sockets default to wireless Lamp Supply mode. Click the button reading **Powered by Lamp Supply** so it changes to **Powered by cable**, then put your bulb inside. Try to attach wire beforehand and the kit refuses, telling you to *switch it to Cable in its screen first*.
+Right-click the Lamp Socket before you wire anything. Fresh sockets default to wireless Lamp Supply mode. Click the button reading **Powered by Lamp Supply** so it changes to **Powered by cable**, then put your bulb inside. Try to attach wire beforehand and the kit refuses, telling you *Socket is set to wireless Lamp Supply*.
 
 Blocks never connect merely by sitting next to each other; you always run cable. Hold your **Low Voltage Cable Kit** and right-click the starting face — or the floor right next to a terminal, which snaps to it — to start at the foot of that face. Click floor or wall faces along the path to turn corners; the action bar counts each **Waypoint** and, as you aim, says what the next click will do: add a waypoint, join a cable, connect to a device, or leave an open end. Clicking your last waypoint again ends the cable there. Click the destination device itself, not the floor beside it, to finish at its nearest edge or pin; a click on the floor only adds another waypoint. Sneak and right-click pulls back a waypoint or cancels the route.
 
@@ -93,7 +93,7 @@ Adding currents on a trunk has a hard ceiling. Low Voltage cable is rated for **
 
 That squared `I` is what catches people out: **double the current and you get four times the heat.**
 
-At **21 A** in a 20 °C room, LV cable warms to about **110 °C**. Push it to **25 A** and it climbs past **150 °C**; leave it there and the rubber bursts into flame, ignites nearby wood, and kills the run — sooner still in a hot desert or cavern. To mend a burnt run, right-click the charred wire with a matching cable kit and it draws that run's full length; look at the wire and your readout reminds you: *Repair with: a matching cable kit*.
+At **21 A** in a 20 °C room, LV cable warms to about **110 °C**. Push it to **25 A** and it climbs past **150 °C**; leave it there and the rubber bursts into flame, ignites nearby wood, and kills the run — sooner still in a hot desert or cavern. To mend a burnt run, right-click the charred wire with a matching cable kit and it draws that run's full length; look at the wire and your readout reminds you: *Repair with: matching cable kit*.
 
 Even below fire temperature, long runs lose pressure to **voltage drop**: `U_drop = I × R`. Push a full **21 A** trunk down 40 blocks of LV cable, about **0.92 Ω** of copper, and you drop **19 V** just fighting the wire. A 48 V Macerator tapped at the far end sees only **29 V** and crawls.
 

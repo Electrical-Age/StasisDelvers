@@ -48,9 +48,9 @@ I probed the line again. The voltage sags until the load takes no more than the 
 
 Sixty-two watts! The firebox was glowing cherry-red behind its grate. Why was the voltage collapsing to half of rated? I crouched beside the turbine and read the status line along the bottom of its readout:
 
-`short of heat: a hotter fire (more combustion chambers, if the furnace has room) or less load`
+`Low heat`
 
-What that message and its neighbours mean is listed under [reading the gauges](../reference/early-heat.md#reading-the-gauges). At twenty-five volts, a 48 V 25 W carbon bulb only draws about **6.5 W**—dim enough that it stops keeping monsters out of the yard. I cut the workshop load so the lamp could burn bright for the night, and went to bed muttering at the ceiling.
+What that message and its neighbours mean is listed under [reading the gauges](../reference/early-heat.md#reading-the-gauges). At twenty-five volts, a 48 V 25 W carbon bulb only draws about **6.5 W**—so starved that its light drops to zero and it stops keeping monsters out of the yard. I cut the workshop load so the lamp could burn bright for the night, and went to bed muttering at the ceiling.
 
 **Day 5 — Stability at the fencepost: 71 %**
 
