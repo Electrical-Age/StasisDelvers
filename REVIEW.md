@@ -17,7 +17,8 @@ Kept current by the weekly consolidation (first: 2026-11-21).
 | A block entity's FE store | extend `BlockEntityStore` (insert-only, marks the block entity changed) | another `SimpleEnergyHandler` inner class |
 | Energy and power text on consoles | EA's `mods.eln.api.Meters` (`watts`, `joules`) | hand-formatted kW/kJ strings |
 | Clamp | `Math.clamp` (throws if min > max or a bound is NaN; a NaN value stays NaN), or `Mth.clamp` where the bounds can cross (it never throws). towergen has no Minecraft: `Math.clamp` | a private `clamp`, or `Math.max(lo, Math.min(hi, v))` in new code |
-| Lerp, chunk keys | one shared helper (none yet: `Strata.key`, `EndRift.key`, `SpreadTiles.key` are copies). Add it to `Noise`/a util class when you next touch one, and use it | a fourth copy |
+| Chunk column keys | `ChunkPos.pack` / `getX` / `getZ` for a set or map of chunks. `SpreadTiles.key` is the near-copy (x in the high half, where `ChunkPos` has z: don't mix the two; `StasisPost.surface` packs its columns inline the same way). `Strata.key` (3D cells) and `EndRift.key` (part and chunk) pack other things and are not copies | another hand-packed (x, z) long |
+| Lerp | `Mth.lerp` | a private `lerp` |
 
 ## Invariants
 
