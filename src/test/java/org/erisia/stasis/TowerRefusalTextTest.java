@@ -25,6 +25,9 @@ class TowerRefusalTextTest {
     @Test
     void ruleBreaksInPoles() {
         assertEquals("the mast needs at least 2 poles.", TowerStructure.invalidText(new Layout(3, List.of()), "raw"));
+        assertEquals("the mast can have at most 98 poles.", TowerStructure.invalidText(new Layout(101, List.of()), "raw"));
+        assertEquals("the north boom at height 4 needs at least 2 poles.",
+            TowerStructure.invalidText(new Layout(10, List.of(new Layout.Boom(5, 3, 1))), "raw"));
         assertEquals("the north boom at height 8 needs at least 2 mast poles above it.",
             TowerStructure.invalidText(new Layout(10, List.of(new Layout.Boom(9, 3, 1))), "raw"));
         assertEquals("the west boom at height 3 is too long: at most 6 poles there.",

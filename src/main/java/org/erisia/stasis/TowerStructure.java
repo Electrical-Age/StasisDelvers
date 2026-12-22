@@ -184,11 +184,11 @@ public final class TowerStructure {
      * raw when none of these fits.
      */
     static String invalidText(Layout l, String raw) {
-        if (l.H() < 4) return "the mast needs at least 2 poles.";
-        if (l.H() > 100) return "the mast can have at most " + (100 - TowerBlock.HEIGHT) + " poles.";
+        if (l.H() < Layout.MIN_H) return "the mast needs at least " + (Layout.MIN_H - TowerBlock.HEIGHT) + " poles.";
+        if (l.H() > Layout.MAX_H) return "the mast can have at most " + (Layout.MAX_H - TowerBlock.HEIGHT) + " poles.";
         for (Layout.Boom b : l.booms()) {
             if (b.y() > l.H() - 2) return boomName(b) + " needs at least 2 mast poles above it.";
-            if (b.length() < 2) return boomName(b) + " needs at least 2 poles.";
+            if (b.length() < Layout.MIN_BOOM_LEN) return boomName(b) + " needs at least " + Layout.MIN_BOOM_LEN + " poles.";
             if (b.length() > l.H() - b.y()) return boomName(b) + " is too long: at most " + (l.H() - b.y()) + " poles there.";
         }
         return raw;

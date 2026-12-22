@@ -18,6 +18,9 @@ public record Layout(int H, List<Boom> booms) {
         public char dirChar() { return "ESWN".charAt(dir); }
     }
 
+    /** The game rules' mast height (H, the core's two blocks included) and shortest boom. */
+    public static final int MIN_H = 4, MAX_H = 100, MIN_BOOM_LEN = 2;
+
     public Layout {
         booms = List.copyOf(booms);
     }
@@ -60,11 +63,11 @@ public record Layout(int H, List<Boom> booms) {
     /** Game rules (TOWER-DESIGN.md): H 4..100, booms at 2..H-2 in E/S/W/N, length 2..(H - y), one per (y, dir). */
     public List<String> violations() {
         List<String> out = new ArrayList<>();
-        if (H < 4 || H > 100) out.add("H " + H + " outside 4..100");
+        if (H < MIN_H || H > MAX_H) out.add("H " + H + " outside " + MIN_H + ".." + MAX_H);
         java.util.Set<Long> seen = new java.util.HashSet<>();
         for (Boom b : booms) {
             if (b.y < 2 || b.y > H - 2) out.add("boom y " + b.y + " outside 2..H-2");
-            if (b.length < 2 || b.length > H - b.y) out.add("boom length " + b.length + " at y " + b.y + " outside 2..H-y");
+            if (b.length < MIN_BOOM_LEN || b.length > H - b.y) out.add("boom length " + b.length + " at y " + b.y + " outside " + MIN_BOOM_LEN + "..H-y");
             if (!seen.add(((long) b.y << 4) | b.dir)) out.add("two booms at y " + b.y + " dir " + b.dirChar());
         }
         return out;
