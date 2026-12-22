@@ -103,6 +103,11 @@ public final class Freezing {
         return new Hazard(zone, strataMist, storm, deep);
     }
 
+    /** Mist, a deep, a rift or its outer zone, or a storm at pos (where a partial suit isn't enough in stopped land). */
+    static boolean inDeepWeather(ServerLevel level, net.minecraft.core.BlockPos pos) {
+        return hazard(level, pos, true, false, () -> false).deep();
+    }
+
     /**
      * A field wagon's draw factor for one car (Baughn 2026-12-06: running through a hazard drains it faster, as a suit
      * there drains: the static zone x3, a deep, mist or storm x2, each Static within reach adding the draw again). 1 where
