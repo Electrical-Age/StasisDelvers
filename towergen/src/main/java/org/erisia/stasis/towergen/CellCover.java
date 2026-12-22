@@ -72,11 +72,7 @@ public final class CellCover {
         int bx = (int) Math.floor(x + 0.5), by = (int) Math.floor(y), bz = (int) Math.floor(z + 0.5);
         BitSet s = out.get(new Cell(bx, by, bz));
         if (s == null) return;
-        int sx = clamp((int) ((x + 0.5 - bx) * N)), sy = clamp((int) ((y - by) * N)), sz = clamp((int) ((z + 0.5 - bz) * N));
+        int sx = Math.clamp((int) ((x + 0.5 - bx) * N), 0, N - 1), sy = Math.clamp((int) ((y - by) * N), 0, N - 1), sz = Math.clamp((int) ((z + 0.5 - bz) * N), 0, N - 1);
         s.set((sx * N + sy) * N + sz);
-    }
-
-    private static int clamp(int i) {
-        return Math.max(0, Math.min(N - 1, i));
     }
 }

@@ -22,6 +22,6 @@ public class ChronalDamperBlockEntity extends RoomMachineBlockEntity {
     /** 0 at 1x, 1 at 0.1x (log10(1 / rate)), 2 stopped. */
     static double drawFactorFor(double rate) {
         if (rate <= 0) return 2;
-        return Math.max(0, Math.min(1, Math.log10(1 / rate)));
+        return Math.clamp(Math.log10(1 / rate), 0, 1);
     }
 }

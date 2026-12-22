@@ -1,5 +1,7 @@
 package org.erisia.stasis;
 
+import net.minecraft.util.Mth;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -133,7 +135,7 @@ public final class Strata {
         if (root == VENT) return VENT;
         if (r < rim * 1.08) {
             double sheet = -0.8 * R + (lx * lx - lz * lz) / (7 * R), dd = ly - sheet;
-            double T = (2.6 + 0.04 * R) * clamp(1.15 - (r / rim) * (r / rim), 0, 1);
+            double T = (2.6 + 0.04 * R) * Mth.clamp(1.15 - (r / rim) * (r / rim), 0, 1);
             if (r < rim && Math.abs(dd) < T) {
                 // (only where the sheet is thick enough for a cave a player fits in: 1-high runs were a fifth of the floor)
                 if (T >= 3.2 && Math.abs(dd) < 0.6 * T && r > 0.3 * R && noisy(d, x, y, z, 9, 0.45f, 0x5AD1)) return CAVITY;
@@ -158,7 +160,7 @@ public final class Strata {
         if (r > 2.3 * R) return OUT;
         double W = 0.45 * R;
         int k = (int) Math.floor(lz / W);
-        double scale = clamp(R / 40, 0.5, 1.5);
+        double scale = Mth.clamp(R / 40, 0.5, 1.5);
         double shift = (6 + 6 * Noise.hash32(k, 1, d.id(), 0x57A1)) * scale * ((k & 1) == 0 ? 1 : -1);
         double plane = -0.6 * R + lx * Math.tan(Math.toRadians(18)) + shift, dd = ly - plane;
         double T = 4.0 + 0.04 * R;
@@ -243,7 +245,7 @@ public final class Strata {
         double ang = i * step - 0.3, yrim = yb0 + 0.22 * R;
         double top = yrim + (0.6 + 1.6 * Noise.hash32(i, 5, d.id(), 0x5B1)) * R;
         if (ly < yrim - T || ly > top) return null;
-        double t = clamp((ly - yrim) / Math.max(top - yrim, 1), 0, 1);
+        double t = Mth.clamp((ly - yrim) / Math.max(top - yrim, 1), 0, 1);
         double ax = (RB + 6 * t) * Math.cos(ang), az = (RB + 6 * t) * Math.sin(ang);
         double sr = (4.5 + 0.05 * R) * Math.pow(1 - t, 0.9);
         return new double[]{t, Math.hypot(lx - ax, lz - az) / (sr + 0.4), yrim - T};
@@ -266,14 +268,10 @@ public final class Strata {
         double lam = 13.0 + 0.1 * R, k = 2 * Math.PI / lam, a = 0.35, b = 1.1;
         double f = Math.sin(k * (lx * Math.cos(a) + lz * Math.sin(a))) + Math.sin(k * (lx * Math.cos(a + b) + lz * Math.sin(a + b)))
             + Math.sin(k * 1.6 * (ly + 0.25 * lx));
-        double e = clamp(1 - env, 0, 1);
+        double e = Mth.clamp(1 - env, 0, 1);
         if (env < 1 && f > 1.55 - 0.3 * e) return CAVITY;
         if (f > 0.95 - 0.3 * e) return BODY;
         return OUT;
-    }
-
-    private static double clamp(double v, double lo, double hi) {
-        return v < lo ? lo : v > hi ? hi : v;
     }
 
     // ---- roots (SADDLE): branching random walks from the sheet's rim, made once per deep from its id and indexed
@@ -315,7 +313,7 @@ public final class Strata {
             int best = OUT;
             for (Seg s : l) {
                 double vx = s.bx - s.ax, vy = s.by - s.ay, vz = s.bz - s.az, wx = px - s.ax, wy = py - s.ay, wz = pz - s.az;
-                double vv = vx * vx + vy * vy + vz * vz, t = vv > 0 ? clamp((wx * vx + wy * vy + wz * vz) / vv, 0, 1) : 0;
+                double vv = vx * vx + vy * vy + vz * vz, t = vv > 0 ? Mth.clamp((wx * vx + wy * vy + wz * vz) / vv, 0, 1) : 0;
                 double ex = wx - t * vx, ey = wy - t * vy, ez = wz - t * vz, dist = Math.sqrt(ex * ex + ey * ey + ez * ez);
                 if (dist < s.r) return VENT;
                 if (dist < s.r + 1.2) best = BODY;

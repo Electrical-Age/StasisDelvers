@@ -112,7 +112,7 @@ public final class LocalTime {
         // blocks to the edge, along the line from the centre (stretched fields: Field.norm)
         double d = Math.sqrt(dx * dx + dy * dy + dz * dz), n = f.norm(dx, dy, dz);
         double edge = n < 1e-6 ? f.radius() : (1 - n) * d / n;
-        return Math.max(0, Math.min(1, edge / 3.0)) * (1 - f.collapse());
+        return Math.clamp(edge / 3.0, 0, 1) * (1 - f.collapse());
     }
 
     /** For tests: a field's clock (NaN if none yet). */

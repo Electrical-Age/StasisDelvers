@@ -100,7 +100,7 @@ public final class FieldWagon {
 
     static double energy(CompoundTag state) {
         double e = state.getDoubleOr(ENERGY, 0);
-        return Double.isFinite(e) ? Math.max(0, Math.min(CAPACITY, e)) : 0;
+        return Double.isFinite(e) ? Math.clamp(e, 0, CAPACITY) : 0;
     }
 
     /** Testing: set a wagon's charge (J). */

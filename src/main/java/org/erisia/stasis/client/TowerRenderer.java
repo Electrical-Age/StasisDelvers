@@ -210,7 +210,7 @@ public final class TowerRenderer {
                 double nx = m.nrm[3 * t], ny = m.nrm[3 * t + 1], nz = m.nrm[3 * t + 2];
                 // vanilla-like directional shade: top 1.0, bottom 0.5, north/south 0.8, east/west 0.6
                 double shade = glow ? 1.0 : 0.6 * nx * nx + 0.8 * nz * nz + (ny > 0 ? 1.0 : 0.5) * ny * ny;
-                int r = clamp(c[0] * shade), g = clamp(c[1] * shade), b = clamp(c[2] * shade);
+                int r = channel(c[0] * shade), g = channel(c[1] * shade), b = channel(c[2] * shade);
                 short block = (short) (glow ? 240 : 0), sky = 240;
                 for (int v = 0; v < 3; v++) {
                     put(full, m.pos, 9 * t + 3 * v, r, g, b, block, sky);
@@ -259,8 +259,8 @@ public final class TowerRenderer {
         bb.putShort(block).putShort(sky);
     }
 
-    private static int clamp(double v) {
-        return (int) Math.max(0, Math.min(255, Math.round(v * 255)));
+    private static int channel(double v) {
+        return Math.clamp(Math.round(v * 255), 0, 255);
     }
 
     /** The tower's origin in the world: the core's centre, on the ground (its bottom face; TowerStructure). */

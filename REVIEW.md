@@ -16,7 +16,8 @@ Kept current by the weekly consolidation (first: 2026-11-21).
 | FE per J (EA's ratio, 4/3) | `TowerBlockEntity.FE_PER_J` | a block entity's own `4.0 / 3.0` literal |
 | A block entity's FE store | extend `BlockEntityStore` (insert-only, marks the block entity changed) | another `SimpleEnergyHandler` inner class |
 | Energy and power text on consoles | EA's `mods.eln.api.Meters` (`watts`, `joules`) | hand-formatted kW/kJ strings |
-| Clamp, lerp, chunk keys | one shared helper (none yet: `Strata.key`, `EndRift.key`, `SpreadTiles.key` and several clamps are copies). Add it to `Noise`/a util class when you next touch one, and use it | a fourth copy |
+| Clamp | `Math.clamp` (throws if min > max or a bound is NaN; a NaN value stays NaN), or `Mth.clamp` where the bounds can cross (it never throws). towergen has no Minecraft: `Math.clamp` | a private `clamp`, or `Math.max(lo, Math.min(hi, v))` in new code |
+| Lerp, chunk keys | one shared helper (none yet: `Strata.key`, `EndRift.key`, `SpreadTiles.key` are copies). Add it to `Noise`/a util class when you next touch one, and use it | a fourth copy |
 
 ## Invariants
 
