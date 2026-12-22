@@ -14,6 +14,7 @@ Kept current by the weekly consolidation (first: 2026-11-21).
 | "Is time gated in this level at all?" (guard before per-block tick, freeze or stilling code) | `Stasis.gated` (stops, or a chronal damper's room); `Stasis.stops` only for level-wide stopped-world features (deeps, storms, phantoms, spread) | `!stops(level)` as the guard of code that then asks the per-block rule: it skips dampers in running levels |
 | "Is this deep weather?" (mist, a deep, a rift or its outer zone, a storm) | `Freezing.hazard(...).deep()`, or `Freezing.inDeepWeather` where only the yes/no matters | the zone, pocket, storm and deep tests spelled out again |
 | FE per J (EA's ratio, 4/3) | `TowerBlockEntity.FE_PER_J` | a block entity's own `4.0 / 3.0` literal |
+| A block entity's FE store | extend `BlockEntityStore` (insert-only, marks the block entity changed) | another `SimpleEnergyHandler` inner class |
 | Energy and power text on consoles | EA's `mods.eln.api.Meters` (`watts`, `joules`) | hand-formatted kW/kJ strings |
 | Clamp, lerp, chunk keys | one shared helper (none yet: `Strata.key`, `EndRift.key`, `SpreadTiles.key` and several clamps are copies). Add it to `Noise`/a util class when you next touch one, and use it | a fourth copy |
 

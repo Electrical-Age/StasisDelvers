@@ -66,9 +66,9 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
         return saveCustomOnly(registries);
     }
 
-    final class Store extends SimpleEnergyHandler {
+    final class Store extends BlockEntityStore {
         Store() {
-            super(1, Integer.MAX_VALUE, 0);
+            super(RoomMachineBlockEntity.this, 1);
         }
 
         /** Size the store to the room (never below what it holds: a room that hasn't been filled yet has no size). */
@@ -86,10 +86,6 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
             capacity = Math.max(capacity, energy);
         }
 
-        int amount() {
-            return energy;
-        }
-
         boolean take(int fe) {
             if (energy < fe) return false;
             energy -= fe;
@@ -100,11 +96,6 @@ public abstract class RoomMachineBlockEntity extends BlockEntity implements Acce
         public int insert(int amount, net.neoforged.neoforge.transfer.transaction.TransactionContext transaction) {
             size();
             return super.insert(amount, transaction);
-        }
-
-        @Override
-        protected void onEnergyChanged(int previousAmount) {
-            setChanged();
         }
     }
 

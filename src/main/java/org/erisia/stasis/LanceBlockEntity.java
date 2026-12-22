@@ -77,22 +77,9 @@ public class LanceBlockEntity extends BlockEntity {
     /** Client: the lances loaded, by position (StasisPost: the beam, the eye's fixation). */
     public static final Map<BlockPos, LanceBlockEntity> CLIENT = new ConcurrentHashMap<>();
 
-    final class Store extends SimpleEnergyHandler {
+    final class Store extends BlockEntityStore {
         Store() {
-            super(capacityFor(Lance.R_SMALL), Integer.MAX_VALUE, 0);
-        }
-
-        void setCapacity(int c) {
-            capacity = Math.max(1, c);
-            if (energy > capacity) energy = capacity;
-        }
-
-        int amount() {
-            return energy;
-        }
-
-        int capacity() {
-            return capacity;
+            super(LanceBlockEntity.this, capacityFor(Lance.R_SMALL));
         }
 
         void take(int fe) {
@@ -102,7 +89,7 @@ public class LanceBlockEntity extends BlockEntity {
         @Override
         protected void onEnergyChanged(int previousAmount) {
             if (energy > previousAmount) received += energy - previousAmount;
-            setChanged();
+            super.onEnergyChanged(previousAmount);
         }
     }
 

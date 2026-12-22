@@ -98,22 +98,9 @@ public class TowerBlockEntity extends BlockEntity {
     /** The store, in FE (insert-only from outside). */
     final Store store = new Store();
 
-    final class Store extends SimpleEnergyHandler {
+    final class Store extends BlockEntityStore {
         Store() {
-            super(1, Integer.MAX_VALUE, 0);
-        }
-
-        void setCapacity(int c) {
-            capacity = Math.max(1, c);
-            if (energy > capacity) energy = capacity;
-        }
-
-        int amount() {
-            return energy;
-        }
-
-        int capacity() {
-            return capacity;
+            super(TowerBlockEntity.this, 1);
         }
 
         /** Testing (/stasis tower charge): set the store to a share of its capacity. */
@@ -135,7 +122,7 @@ public class TowerBlockEntity extends BlockEntity {
         @Override
         protected void onEnergyChanged(int previousAmount) {
             if (energy > previousAmount) received += energy - previousAmount;
-            setChanged();
+            super.onEnergyChanged(previousAmount);
         }
     }
 

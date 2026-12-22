@@ -10,6 +10,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
+import org.erisia.stasis.BlockEntityStore;
 import org.erisia.stasis.TowerBlockEntity;
 import org.ja4.trainmod.api.RailcarType;
 
@@ -29,22 +30,13 @@ public class FieldWagonDockBlockEntity extends BlockEntity {
 
     final Store store = new Store();
 
-    final class Store extends SimpleEnergyHandler {
+    final class Store extends BlockEntityStore {
         Store() {
-            super((int) Math.ceil(STORE_J * TowerBlockEntity.FE_PER_J), Integer.MAX_VALUE, 0);
-        }
-
-        int amount() {
-            return energy;
+            super(FieldWagonDockBlockEntity.this, (int) Math.ceil(STORE_J * TowerBlockEntity.FE_PER_J));
         }
 
         void put(int fe) {
             energy = Math.max(0, Math.min(capacity, fe));
-            setChanged();
-        }
-
-        @Override
-        protected void onEnergyChanged(int previousAmount) {
             setChanged();
         }
     }
