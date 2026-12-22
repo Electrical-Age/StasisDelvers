@@ -171,8 +171,8 @@ public final class TowerStructure {
         String which = f.boom() == null ? "a boom" : boomName(f.boom());
         return switch (f.reason()) {
             case STAY_RISE -> which + " is too close under " + (f.above() == null ? "the mast's top" : aboveName(f.above(), f.boom()))
-                + " for its stays: " + (f.maxLength() >= 2 ? "shorten it to " + f.maxLength() + ", " : "")
-                + (f.above() == null ? "lower it, or raise the mast." : (f.maxLength() >= 2 ? "or " : "") + "move them apart.");
+                + " for its stays: " + (f.maxLength() >= Layout.MIN_BOOM_LEN ? "shorten it to " + f.maxLength() + ", " : "")
+                + (f.above() == null ? "lower it, or raise the mast." : (f.maxLength() >= Layout.MIN_BOOM_LEN ? "or " : "") + "move them apart.");
             case NO_BOOM_DESIGN -> "no design fits " + which + ": change its length or height, or the booms above it.";
             case OVER_CATALOGUE -> "too tall for its booms to stand: lower the mast or shorten the long booms.";
         };

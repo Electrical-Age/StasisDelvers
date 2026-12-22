@@ -103,7 +103,7 @@ public final class Freezing {
         return new Hazard(zone, strataMist, storm, deep);
     }
 
-    /** Mist, a deep, a rift or its outer zone, or a storm at pos (where a partial suit isn't enough in stopped land). */
+    /** Mist, a deep, a rift or its outer zone, or a storm at pos (where a partial suit isn't enough). The land there must be stopped: not checked. */
     static boolean inDeepWeather(ServerLevel level, net.minecraft.core.BlockPos pos) {
         return hazard(level, pos, true, false, () -> false).deep();
     }

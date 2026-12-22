@@ -12,11 +12,11 @@ Kept current by the weekly consolidation (first: 2026-11-21).
 | Hashing / value noise | `Noise.hashInt`, or `Noise.hash32` for a float in [0, 1) (free of the XOR form's mirror symmetry; public, so client look-only jitter uses it too) | an XOR hash `x * A ^ z * B` (odd (x, z) and (-x, -z) collide: mirrored through the origin), or a renderer's private hash helper |
 | Is this stack a suit piece? | `Suits.isSuitPiece` (a `TimeSuit` that is an EA item battery; `Suits.empty` for the charge rule) | spelling `instanceof TimeSuit && instanceof IItemEnergyBattery` again |
 | "Is time gated in this level at all?" (guard before per-block tick, freeze or stilling code) | `Stasis.gated` (stops, or a chronal damper's room); `Stasis.stops` only for level-wide stopped-world features (deeps, storms, phantoms, spread) | `!stops(level)` as the guard of code that then asks the per-block rule: it skips dampers in running levels |
-| "Is this deep weather?" (mist, a deep, a rift or its outer zone, a storm) | `Freezing.hazard(...).deep()`, or `Freezing.inDeepWeather` where only the yes/no matters | the zone, pocket, storm and deep tests spelled out again |
+| "Is this deep weather?" (mist, a deep, a rift or its outer zone, a storm) | `Freezing.hazard(...).deep()`, or `Freezing.inDeepWeather` where only the yes/no matters (it takes the land as stopped: check that first) | the zone, pocket, storm and deep tests spelled out again |
 | FE per J (EA's ratio, 4/3) | `TowerBlockEntity.FE_PER_J` | a block entity's own `4.0 / 3.0` literal |
 | A block entity's FE store | extend `BlockEntityStore` (insert-only, marks the block entity changed) | another `SimpleEnergyHandler` inner class |
 | Energy and power text on consoles | EA's `mods.eln.api.Meters` (`watts`, `joules`) | hand-formatted kW/kJ strings |
-| Clamp | `Math.clamp` (throws if min > max or a bound is NaN; a NaN value stays NaN), or `Mth.clamp` where the bounds can cross (it never throws). towergen has no Minecraft: `Math.clamp` | a private `clamp`, or `Math.max(lo, Math.min(hi, v))` in new code |
+| Clamp | `Math.clamp` (throws if min > max or a bound is NaN; a NaN value stays NaN), or `Mth.clamp` (never throws: needed where the bounds can cross). towergen has no Minecraft: `Math.clamp` | a private `clamp`, or `Math.max(lo, Math.min(hi, v))` in new code |
 | Chunk column keys | `ChunkPos.pack` / `getX` / `getZ` for a set or map of chunks. `SpreadTiles.key` is the near-copy (x in the high half, where `ChunkPos` has z: don't mix the two; `StasisPost.surface` packs its columns inline the same way). `Strata.key` (3D cells) and `EndRift.key` (part and chunk) pack other things and are not copies | another hand-packed (x, z) long |
 | Lerp | `Mth.lerp` | a private `lerp` |
 
