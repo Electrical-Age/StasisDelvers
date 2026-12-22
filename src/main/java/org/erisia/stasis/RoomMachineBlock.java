@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -21,23 +22,46 @@ import org.jspecify.annotations.Nullable;
 public abstract class RoomMachineBlock extends Block implements EntityBlock {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
-    protected RoomMachineBlock(Properties p) {
+    /** The rate each setting stands for, by step. */
+    private final double[] rates;
+    private final int lowestStep;
+    private final String title;
+
+    /** rates: by step, 0 .. the last of stepProperty. */
+    protected RoomMachineBlock(Properties p, String title, double[] rates, int lowestStep, int defaultStep) {
         super(p);
+        this.title = title;
+        this.rates = rates;
+        this.lowestStep = lowestStep;
+        registerDefaultState(stateDefinition.any().setValue(stepProperty(), defaultStep).setValue(LIT, false));
     }
 
-    /** The setting's property (0 .. maxStep). */
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+        b.add(stepProperty(), LIT);
+    }
+
+    /** The setting's property (0 .. maxStep): a static, as Block's constructor asks for it before any field is set. */
     public abstract IntegerProperty stepProperty();
 
-    public abstract int maxStep();
+    public int maxStep() {
+        return rates.length - 1;
+    }
 
     /** The lowest setting that still holds a room (the power fallback stops there). */
-    public abstract int lowestStep();
+    public int lowestStep() {
+        return lowestStep;
+    }
 
     /** The rate a setting stands for. */
-    public abstract double rate(int step);
+    public double rate(int step) {
+        return rates[step];
+    }
 
     /** The machine's name in its click message. */
-    public abstract String title();
+    public String title() {
+        return title;
+    }
 
     /** A rate as the click shows it: "2.5×", "0.25×", "stopped". */
     public static String rateText(double rate) {

@@ -1,10 +1,8 @@
 package org.erisia.stasis;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import org.jspecify.annotations.Nullable;
 
@@ -20,42 +18,12 @@ public class ChronalDamperBlock extends RoomMachineBlock {
     private static final double[] RATES = {1, 0.5, 0.25, 0.1, 0};
 
     public ChronalDamperBlock(Properties p) {
-        super(p);
-        registerDefaultState(stateDefinition.any().setValue(STEP, 4).setValue(LIT, false));
-    }
-
-    @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(STEP, LIT);
-    }
-
-    public static double rateOf(int step) {
-        return RATES[Math.max(0, Math.min(RATES.length - 1, step))];
-    }
-
-    @Override
-    public double rate(int step) {
-        return rateOf(step);
+        super(p, "Chronal damper", RATES, 1, 4);   // (lowest 1: 0 is plain time, no room)
     }
 
     @Override
     public IntegerProperty stepProperty() {
         return STEP;
-    }
-
-    @Override
-    public int maxStep() {
-        return 4;
-    }
-
-    @Override
-    public int lowestStep() {
-        return 1;   // (0 is plain time: no room)
-    }
-
-    @Override
-    public String title() {
-        return "Chronal damper";
     }
 
     @Override

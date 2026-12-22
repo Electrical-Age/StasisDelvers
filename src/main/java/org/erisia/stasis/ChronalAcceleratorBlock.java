@@ -1,12 +1,12 @@
 package org.erisia.stasis;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import org.jspecify.annotations.Nullable;
+
+import java.util.stream.IntStream;
 
 /**
  * The chronal accelerator (λ-Nero, variant B): a machine set into a wall of a sealed riftstone room. It finds the room
@@ -16,45 +16,16 @@ import org.jspecify.annotations.Nullable;
  */
 public class ChronalAcceleratorBlock extends RoomMachineBlock {
     public static final IntegerProperty STEP = IntegerProperty.create("step", 0, 18);
+    /** 1x .. 10x in steps of a half. */
+    private static final double[] RATES = IntStream.rangeClosed(0, 18).mapToDouble(s -> 1 + s * 0.5).toArray();
 
     public ChronalAcceleratorBlock(Properties p) {
-        super(p);
-        registerDefaultState(stateDefinition.any().setValue(STEP, 2).setValue(LIT, false));
-    }
-
-    @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(STEP, LIT);
-    }
-
-    /** The rate a setting stands for: 1 + step / 2. */
-    public static double rateOf(int step) {
-        return 1 + step * 0.5;
-    }
-
-    @Override
-    public double rate(int step) {
-        return rateOf(step);
+        super(p, "Chronal accelerator", RATES, 0, 2);   // (lowest 0: 1x still runs a room in stopped land)
     }
 
     @Override
     public IntegerProperty stepProperty() {
         return STEP;
-    }
-
-    @Override
-    public int maxStep() {
-        return 18;
-    }
-
-    @Override
-    public int lowestStep() {
-        return 0;   // (1x still runs a room in stopped land)
-    }
-
-    @Override
-    public String title() {
-        return "Chronal accelerator";
     }
 
     @Override
