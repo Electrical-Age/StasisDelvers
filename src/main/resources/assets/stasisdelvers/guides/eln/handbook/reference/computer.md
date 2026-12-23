@@ -60,7 +60,7 @@ With the Janet ROM:
 
 ## At start-up
 
-With the Janet ROM, the computer looks for `startup.janet` on drive A, then drive B, and runs the first it finds as a process in its own window; the Shell then waits as an icon. With no disk in either drive, a small window asks for one and starts it when you put it in; typing a line in the Shell, or its **Use the Shell** button, puts that window away. A floppy with `main.janet` instead runs it in one window filling the screen, with no desk: the way to build a machine that does one job. Keep programs on a floppy as `startup.janet` or `main.janet` so they survive restarts.
+With the Janet ROM, the computer looks for `startup.janet` on drive A, then drive B, and runs the first it finds as a process in its own window; the Shell then waits as an icon. With no disk in either drive, a small window asks for one and starts it when you put it in; you can also type a Shell line in that window, which puts it away, as its **Use the Shell** button does. A floppy with `main.janet` instead runs it in one window filling the screen, with no desk: the way to build a machine that does one job. Keep programs on a floppy as `startup.janet` or `main.janet` so they survive restarts.
 
 ## The Applications floppy: Dynamo's desk
 
