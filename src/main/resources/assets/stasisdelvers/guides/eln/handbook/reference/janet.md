@@ -118,6 +118,7 @@ Addresses: `0` broadcast, `17` to `255` devices. Colour channels are `:white` â€
 | `(bus/wait &opt pred timeout)` | waits for a packet matching `pred`, or `nil` after `timeout` seconds |
 | `(bus/on type f)` | runs `(f packet)` as a task for matching packets until the process stops |
 | `(bus/on-press address f)` | runs `(f index)` whenever the button at `address` is pressed |
+| `(bus/tap)` | listens in on the whole bus: `[packets lost]`, every packet since the last call whoever it was for. Call it at least every 2 seconds; it stops listening by itself |
 | `(bus/handlers-clear)` | removes all `bus/on` handlers |
 | `(bus/address)` | this computer's address and whether it is connected to a bus |
 | `(bus/name)` | the name this computer gives on the bus (the station name in Prefs), or `nil` |
