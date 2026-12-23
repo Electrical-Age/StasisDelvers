@@ -86,6 +86,8 @@ the choice is kept as Prefs keeps it).
 
 * **Monitor:** Every packet on the computer's RS485 bus as it goes by, whoever it is for: time, from, to, type, index and value. Type an address or a colour to see only that one's packets, or pick a type from the Type menu; **Pause** holds the list still. Use it to find out whether a button's press or a program's write really goes out. Anyone with a computer on a bus can read what others send there, BBS posts included.
 
+* **Clock:** The world's time in big digits, and alarms that write to the RS485 bus at a set time every day. **New** makes one; give it a time (`6:30`, `7:15 pm`), a target (a colour channel such as `red`, or a device's address: `30`, or `30/2` for its index 2) and a value, pressing Enter after each, then press **On**. **Ring now** tries it. For a lamp that burns at night, make one alarm that sets its colour to 1 and one that sets it to 0. Alarms ring only while Clock is open (minimised will do) and the computer is on. One whose time passes while everyone sleeps rings when they wake. They are kept on Clock's disk; for a machine that must keep time by itself, write a program with `(world-time)`.
+
 * **Calculator:** Click keys or type digits, `+ - * / %`, Enter and Backspace (`C` clears). Tape on the right keeps past sums.
 * **BBS:** Message boards shared across every computer on the bus running it. Pick a board on the left and post at the bottom; `/board NAME` opens or creates a board, and `/name NAME` signs posts. Each computer stores posts on its floppy; posts cannot be edited or deleted.
 * **Snake:** Steer with the arrow keys.
@@ -114,7 +116,7 @@ Every ROM starts at address `0x1000`. With the **Floppy Boot** ROM in slot 1, th
 |---|---|
 | `0x000000` to `0x000FFF` | unmapped (catches NULL) |
 | slot *n* (`1` to `8`) | from `(n − 1) × 0x100000`, chip memory |
-| `0x10000000` | info: `+0` `"EAC1"`, `+0x10 + 4·k` slot kind (`0` none, `1` RAM, `2` ROM), `+0x30 + 4·k` size, `+0x50` ticks (64-bit), `+0x58` reason for the last reset |
+| `0x10000000` | info: `+0` `"EAC1"`, `+0x10 + 4·k` slot kind (`0` none, `1` RAM, `2` ROM), `+0x30 + 4·k` size, `+0x50` ticks (64-bit), `+0x58` reason for the last reset, `+0x5C` the world's clock in ticks (64-bit; 24000 a day, 0 is 6:00 of the first day) |
 | `0x10001000` | timer: 64-bit compare at `+0`, interrupt while `ticks ≥ compare` |
 | `0x10002000` | console: `+0` send byte, `+4` read byte (`-1` none), `+8` status (`1` input, `2` room), `+0xC` interrupt enables |
 | `0x10003000` | bus: packet registers; `+0x14` send, `+0x24` pop next received; channel levels from `+0x80` |

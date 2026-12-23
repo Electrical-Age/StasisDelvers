@@ -21,6 +21,7 @@ A program is a set of cooperative tasks. While every task waits, the computer id
 | `(spawn f & args)` | runs `(f ;args)` as its own task |
 | `(sleep s)` | waits `s` seconds of computer time (other tasks run meanwhile) |
 | `(now)`, `(ticks)` | computer clock in seconds or ticks (20 per second while running) |
+| `(world-time)` | the world's time: `{:day :hour :minute :ticks}`, as the menu bar shows it; it jumps when players sleep |
 | `(run-file path)` | runs a file's forms in this task in a fresh environment, as at start-up |
 | `(load path)` | runs a file's forms in this task's environment so definitions persist |
 | `(getline &opt prompt)` | waits for a line typed in this task's window (a program's window gets an input line at its bottom meanwhile) |
