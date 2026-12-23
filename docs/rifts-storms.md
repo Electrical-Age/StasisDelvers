@@ -42,7 +42,9 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. Design notes: `/var/li
 - `Crystals.java`: analytic rift-crystal growth. Nothing ticks in stopped land, so each bud accumulates exposure
   seconds (`Pockets.exposure`) while no field covers it.
   - `sweep` runs on chunk load and every 30 s. `stageFor(e)` uses `crystalStageSeconds`. A bud grows only on its
-    budding block (gone: the bud is forgotten; never a crystal on air).
+    budding block (gone: the bud is forgotten; never a crystal on air), and beside a chunk that isn't loaded only once a
+    sweep finds that chunk loaded, its exposure kept (the write's shape updates would load it, generating it; GameTest
+    `rift_crystals_wait_for_the_next_chunk`).
   - SavedData `rift_crystals` (`buds[pos, dir, t, e, stage]`, `swept`).
   - Drops: small crystal 1 rift dust, medium 1-2 dust, large 1 shard, cluster 2-4 shards. With silk touch each crystal and the cluster
     drop themselves (the trainmod catenary/signal recipes take them), and the budding block drops nothing, as amethyst

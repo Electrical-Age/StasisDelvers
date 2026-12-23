@@ -225,12 +225,22 @@ public final class Crystals {
             int want = stageFor(b.e);
             BlockState grown = want >= 0 ? stages.get(want).defaultBlockState().setValue(AmethystClusterBlock.FACING, dir) : null;
             // (never on air: its budding block was checked above, and the bud must stand on it; ErisiAgent saw floaters)
-            if (open && want > b.stage && grown.canSurvive(level, pos)) {
+            // (beside a chunk that isn't loaded it waits, its exposure kept, for a sweep that finds it loaded: the write's
+            // shape updates read that neighbour, which would load its chunk, generating it if need be; UPDATE_KNOWN_SHAPE
+            // instead would leave every neighbour, an observer say, unaware of the bud for good)
+            if (open && want > b.stage && grown.canSurvive(level, pos) && sidesLoaded(level, pos)) {
                 level.setBlock(pos, grown, Block.UPDATE_CLIENTS);
                 b.stage = (byte) want;
             }
             data.setDirty();
         }
+    }
+
+    /** Are the chunks of the blocks round pos loaded in full now? (Asks without loading any.) */
+    private static boolean sidesLoaded(ServerLevel level, BlockPos pos) {
+        for (Direction d : Direction.Plane.HORIZONTAL)
+            if (level.getChunkSource().getChunkNow(pos.getX() + d.getStepX() >> 4, pos.getZ() + d.getStepZ() >> 4) == null) return false;
+        return true;
     }
 
     /** For /stasis crystal: the budding block at p, each registered bud on it and what its growth sees now. */

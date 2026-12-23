@@ -3314,6 +3314,53 @@ public final class StasisGameTests {
                     org.erisia.stasis.Pockets.TEST_STRATA.remove(box);
                 }
             }, inField));
+        // a bud owed a stage beside a chunk that isn't loaded waits (#671: its shape updates loaded the partial chunk there,
+        // generating it), and grows, telling the block beside it, once that chunk is loaded
+        CASES.put("rift_crystals_wait_for_the_next_chunk", new Spec(1, (h, c) -> () -> {
+            var level = h.getLevel();
+            var src = level.getChunkSource();
+            var at = net.minecraft.world.level.ChunkPos.containing(h.absolutePos(BlockPos.ZERO));
+            // a chunk forced alone, far from the tests: loaded in full up to 2 chunks round it, partial past that
+            int fx = at.x() + 60, fz = at.z() + 60, ex = fx + 2;
+            int flags = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
+            BlockPos bud = new BlockPos((ex << 4) + 15, h.absolutePos(BlockPos.ZERO).getY() + 20, (fz << 4) + 8), base = bud.below(), beside = bud.east();
+            var box = new AABB(bud).inflate(3);
+            var cp = net.minecraft.world.level.ChunkPos.containing(bud);
+            org.erisia.stasis.Pockets.TEST_STRATA.put(box, 4242);
+            level.setChunkForced(fx, fz, true);
+            try {
+                level.getChunk(ex, fz);
+                level.setBlock(base, org.erisia.stasis.StasisRegistry.BUDDING_RIFT_CRYSTAL.get().defaultBlockState(), flags);
+                level.setBlock(bud, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), flags);
+                org.erisia.stasis.Crystals.testForget(level, cp);
+                org.erisia.stasis.Crystals.FACE_SHARE = 1f;
+                try {
+                    org.erisia.stasis.Crystals.sweep(level, cp);
+                } finally {
+                    org.erisia.stasis.Crystals.FACE_SHARE = 0.6f;
+                }
+                c.check("the bud on the chunk's edge is registered", org.erisia.stasis.Crystals.testExposure(level, bud, 10000) == 0);
+                c.check("the next chunk isn't loaded", src.getChunkNow(ex + 1, fz) == null && !src.hasChunk(ex + 1, fz));
+                org.erisia.stasis.Crystals.sweep(level, cp);
+                c.check("the sweep didn't load the next chunk", src.getChunkNow(ex + 1, fz) == null && !src.hasChunk(ex + 1, fz));
+                double e = org.erisia.stasis.Crystals.testExposure(level, bud, 0);
+                c.check("its exposure counts while it waits", e > 5000 && level.getBlockState(bud).isAir(), e + " s, " + level.getBlockState(bud));
+                level.getChunk(ex + 1, fz);
+                level.setBlock(beside, net.minecraft.world.level.block.Blocks.OBSERVER.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.ObserverBlock.FACING, net.minecraft.core.Direction.WEST), flags);
+                c.check("the observer beside it is idle", !level.getBlockTicks().hasScheduledTick(beside, net.minecraft.world.level.block.Blocks.OBSERVER));
+                org.erisia.stasis.Crystals.sweep(level, cp);
+                c.check("with the next chunk loaded it grows to a cluster", level.getBlockState(bud).is(org.erisia.stasis.StasisRegistry.RIFT_CRYSTAL_CLUSTER.get()),
+                    level.getBlockState(bud).toString());
+                c.check("the observer beside it saw it grow", level.getBlockTicks().hasScheduledTick(beside, net.minecraft.world.level.block.Blocks.OBSERVER));
+            } finally {
+                org.erisia.stasis.Pockets.TEST_STRATA.remove(box);
+                for (BlockPos p : new BlockPos[]{beside, bud, base})
+                    if (src.getChunkNow(p.getX() >> 4, p.getZ() >> 4) != null) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), flags);
+                org.erisia.stasis.Crystals.testForget(level, cp);
+                level.setChunkForced(fx, fz, false);
+            }
+        }, false));
         // grades: a cluster broken in a violet pocket gives charged shards, otherwise shards; small buds give dust; with
         // silk touch every crystal drops itself (in a violet pocket too), the budding block nothing
         CASES.put("rift_crystal_grades", new Spec(1, (h, c) -> () -> {
