@@ -387,6 +387,12 @@ public final class Freezing {
         return false;
     }
 
+    /** GameTests: freeze p where they stand, now. */
+    public static void freezeForTest(ServerLevel level, ServerPlayer p) {
+        p.connection.markClientLoaded();
+        freeze(level, p, new State());
+    }
+
     /** Leave a statue with the player's inventory and experience, and kill the player. */
     static void freeze(ServerLevel level, ServerPlayer p, State s) {
         var source = level.damageSources().source(StasisRegistry.FROZEN_IN_TIME);

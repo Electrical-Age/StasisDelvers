@@ -688,17 +688,27 @@ public final class StasisGameTests {
         }));
         // Baughn 2026-11-10: a body left in a rift's core is always possessed, and its home is outside the rift, so it can be
         // reached legitimately (a stand-in rift: 3 blocks round the death spot)
-        CASES.put("rift_body_always_possessed", new Spec(10, (h, c) -> {
+        // nero 2026-11-27: always, wherever in the static rift: its outer zone and a strata pocket in a rift spell too, and a
+        // freeze as much as any other death
+        for (String where : List.of("core", "outer_zone", "strata_spell")) for (boolean freeze : new boolean[]{false, true})
+        CASES.put("rift_body_always_possessed" + (where.equals("core") && !freeze ? "" : "_" + where + (freeze ? "_frozen" : "")), new Spec(10, (h, c) -> {
             ServerLevel level = h.getLevel();
-            BlockPos core = h.absolutePos(new BlockPos(12, 1, 4));
-            org.erisia.stasis.Remains.testRift = q -> Math.abs(q.getX() - core.getX()) <= 3 && Math.abs(q.getZ() - core.getZ()) <= 3
+            BlockPos spot = h.absolutePos(new BlockPos(12, 1, 4));
+            BlockPos core = where.equals("outer_zone") ? spot.offset(6, 0, 0) : spot;   // (within the stand-in's reach, not its core)
+            AABB pocket = new AABB(spot).inflate(3);
+            if (where.equals("strata_spell")) {
+                org.erisia.stasis.Remains.testRift = q -> false;
+                org.erisia.stasis.Pockets.TEST.put(pocket, new org.erisia.stasis.Pockets.Weather(org.erisia.stasis.Pockets.State.RIFT, 0.6f, 1000));
+                c.cleanup.add(() -> org.erisia.stasis.Pockets.TEST.remove(pocket));
+            } else org.erisia.stasis.Remains.testRift = q -> Math.abs(q.getX() - core.getX()) <= 3 && Math.abs(q.getZ() - core.getZ()) <= 3
                 && Math.abs(q.getY() - core.getY()) <= 3;
             c.cleanup.add(() -> org.erisia.stasis.Remains.testRift = null);
             ServerPlayer p = survivalPlayer(h, new Vec3(12.5, 1.0, 4.5), true);
             p.getInventory().add(new ItemStack(Items.EMERALD, 3));
-            c.check("the spot is stopped", !Stasis.isRunning(level, core));
-            kill(h, p);
-            AABB box = new AABB(core).inflate(6);
+            c.check("the spot is stopped", !Stasis.isRunning(level, spot));
+            if (freeze) Freezing.freezeForTest(level, p);
+            else kill(h, p);
+            AABB box = new AABB(spot).inflate(6);
             return () -> {
                 var statues = level.getEntitiesOfClass(Statue.class, box, x -> x.owner().equals(p.getUUID()));
                 var taken = level.getEntitiesOfClass(org.erisia.stasis.PossessedStatue.class, box);
@@ -711,6 +721,7 @@ public final class StasisGameTests {
                         && org.erisia.stasis.FaunaSpawner.standableForTest(level, home), home.toShortString());
                     // λ-Nero 2026-11-13: clear of the rift's reach, not just outside its core
                     c.check("its home is clear of the rift (no core within 8)", org.erisia.stasis.PossessedStatue.clearOfRiftForTest(level, home), home.toShortString());
+                    c.check("its home is outside the strata's weather", org.erisia.stasis.Pockets.at(level, home.getX(), home.getY(), home.getZ()) == null, home.toShortString());
                     c.check("it carries the emeralds", ps.allItems().stream().anyMatch(i -> i.is(Items.EMERALD) && i.getCount() == 3), ps.allItems().toString());
                     // the owner's recovery compass points where the body stands again
                     BlockPos at = ps.blockPosition();
@@ -725,7 +736,34 @@ public final class StasisGameTests {
                 }
                 remove(h, p);
             };
-        }, false));
+        }, false, true));   // (alone: the stand-in rift is one for the whole world)
+        // but in a working field over a rift's outer zone the body is within reach: ordinary remains
+        CASES.put("rift_zone_body_in_a_field_stays", new Spec(10, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            BlockPos spot = h.absolutePos(new BlockPos(8, 1, 4)), core = spot.offset(40, 0, 0);
+            org.erisia.stasis.Remains.testRift = q -> Math.abs(q.getX() - core.getX()) <= 34 && Math.abs(q.getZ() - core.getZ()) <= 34;
+            c.cleanup.add(() -> org.erisia.stasis.Remains.testRift = null);
+            field(h, c, new Vec3(8.5, 2.5, 4.5), 9, 1.0);
+            c.check("the spot runs, in the outer zone", Stasis.isRunning(level, spot) && !org.erisia.stasis.Remains.testRift.test(spot)
+                && !org.erisia.stasis.PossessedStatue.clearOfRiftForTest(level, spot));
+            ServerPlayer p = survivalPlayer(h, new Vec3(8.5, 1.0, 4.5), true);
+            p.getInventory().add(new ItemStack(Items.EMERALD, 3));
+            kill(h, p);
+            AABB box = new AABB(spot).inflate(6);
+            // (at once: one taken in running land turns back into remains within a few ticks, half the time in place)
+            c.check("nothing rose at the death", level.getEntitiesOfClass(org.erisia.stasis.PossessedStatue.class, box.inflate(16)).isEmpty());
+            return () -> {
+                var statues = level.getEntitiesOfClass(Statue.class, box, x -> x.owner().equals(p.getUUID()));
+                c.check("its remains lie there", statues.size() == 1, statues.toString());
+                var taken = level.getEntitiesOfClass(org.erisia.stasis.PossessedStatue.class, box.inflate(16));
+                c.check("nothing rose", taken.isEmpty(), taken.toString());
+                statues.forEach(x -> {
+                    x.items().clear();
+                    x.discard();
+                });
+                remove(h, p);
+            };
+        }, true, true));
         // remains lying on a block fall when it's taken away (AdventurAgent: they floated where a pillar had been)
         CASES.put("remains_fall_when_support_goes", new Spec(50, (h, c) -> {
             h.setBlock(new BlockPos(3, 2, 4), Blocks.STONE);

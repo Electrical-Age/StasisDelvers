@@ -64,8 +64,9 @@ Plan and decisions: `/var/lib/mclab/agent/notes/fauna/` (PLAN.md, OPTIONS.md). P
     entity hasn't been seen for 5 minutes (and logs an error). `joined` (EntityJoinLevelEvent) registers it and sets
     POSSESSED after a load.
   - Owner notices ("Your statue stands again at ...") wait in the overworld's `Data` for owners who are offline.
-  - A body from a rift's core (`takeFromRift`, `from_rift` saved): home = the nearest standable stopped spot clear of the
-    rift's reach (`clearOfRift`: `StaticDeeps.zone` 0, outer zone included; search `SAFE_SEARCH` 96, every 2 blocks;
+  - A body from a static rift (`Remains.inStaticRift`: the core, or stopped land in the outer zone or a strata pocket in a rift
+    spell; `takeFromRift`, `from_rift` saved) always rises (nero 2026-11-27): home = the nearest standable stopped spot clear of the
+    rift's reach (`clearOfRift`: `StaticDeeps.zone` 0, outer zone included, and no strata; search `SAFE_SEARCH` 96, every 2 blocks, near its height, then on the ground;
     fallback the old `outsideRift` 32), and no "lost its owner" give-up while it is still in that reach (λ-Nero
     2026-11-13: the point is to walk the gear out of the rift).
   - The owner's recovery compass follows the body: `StasisNet.sendDeathPoint` every 2 s while it hunts (when it moved),
@@ -100,7 +101,7 @@ Plan and decisions: `/var/lib/mclab/agent/notes/fauna/` (PLAN.md, OPTIONS.md). P
 `fauna_fades_without_dread`, `fauna_spawner_caps` (isolated; `FaunaSpawner.testSpot` puts the tries on the test floor),
 `static_drains_suits`, `puppeteer_pours_into_a_frozen_mob`, `possessed_mob_stutters_and_lets_go`,
 `possessed_mob_keeps_out_of_fields`, `possessed_mob_field_grows_over_it`, `possessed_mob_leaves_a_fresh_statue`,
-`possessed_statue_taken`, `possessed_statue_damage_and_death`, `possessed_statue_owner_leaves`,
+`possessed_statue_taken`, `rift_body_always_possessed*`, `rift_zone_body_in_a_field_stays`, `possessed_statue_damage_and_death`, `possessed_statue_owner_leaves`,
 `possessed_statue_owner_dies_home|hunt`, `possessed_statue_field_grows_over_it`, `possessed_statue_save_load`,
 `possessed_statue_climbs_out`, `possessed_statue_keeps_out_of_fields`, `fauna_death_advancements`, `askew_held_by_a_stare`, `askew_displaces` (all isolated; every possessed-statue test ends
 with `gearAccountedFor`: exactly one holder of the owner's gear, every item and the xp), `fauna_field_is_a_wall` (isolated: a freeze in a neighbouring test dissolves fauna within 48 blocks), `fauna_press_on_the_shield`, `fauna_leave_a_fresh_statue`.

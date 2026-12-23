@@ -51,7 +51,7 @@ import java.util.WeakHashMap;
  *   <li>Owner offline, in another dimension, or unreachable for {@link #LOST_TICKS} of chasing: it goes home (teleports
  *       to where it was taken) and stands again as a statue there. Owner dies: 50 % it hunts them at their respawn (a
  *       field's edge stops it), else home (Baughn).</li>
- *   <li>A body from a rift's core (takeFromRift): its home is the nearest spot clear of the rift's reach (outer zone
+ *   <li>A body from a static rift (takeFromRift): its home is the nearest spot clear of the rift's reach (outer zone
  *       included), and it doesn't give up the hunt while still in that reach (λ-Nero 2026-11-13).</li>
  *   <li>The owner's recovery compass follows it (every 2 s) and points where it stands again ({@link #pointCompass};
  *       an absent owner gets that at login).</li>
@@ -76,7 +76,7 @@ public class PossessedStatue extends PathfinderMob {
     private float homeYaw;
     /** Going home (the owner died and the roll said so): saved. */
     private boolean homeward;
-    /** Its owner died in a rift's core (takeFromRift): it doesn't give up the hunt while it is still in the rift's
+    /** Its owner died in a static rift (takeFromRift): it doesn't give up the hunt while it is still in the rift's
      *  reach, and its home is clear of it (λ-Nero 2026-11-13). Saved. */
     private boolean fromRift;
 
@@ -171,13 +171,16 @@ public class PossessedStatue extends PathfinderMob {
 
     /**
      * A body left inside a rift is always taken (Baughn 2026-11-10: nothing protects in a rift's core, so it could never
-     * be reached legitimately). Its home, where it stands again as a statue when it gives up the hunt, is the nearest
+     * be reached legitimately; nero 2026-11-27: anywhere in a static rift, Remains.inStaticRift). Its home, where it stands again as a statue when it gives up the hunt, is the nearest
      * standable stopped spot outside the rift, so it never goes back in. Null if it couldn't be taken.
      */
     public static PossessedStatue takeFromRift(ServerLevel level, Statue s) {
         BlockPos at = s.blockPosition();
         PossessedStatue p = take(level, s);
-        if (p == null) return null;
+        if (p == null) {
+            StasisDelvers.LOG.error("{}'s body in the rift at {} could not be taken: it stays a statue", s.ownerName(), at.toShortString());
+            return null;
+        }
         p.fromRift = true;
         BlockPos out = safeHome(level, at, SAFE_SEARCH);
         if (out == null) out = outsideRift(level, at, 32);
@@ -191,11 +194,17 @@ public class PossessedStatue extends PathfinderMob {
     static final int SAFE_SEARCH = 96;
 
     /**
-     * Clear of a rift's reach: outside both the core and the rift's outer zone (StaticDeeps.zone 0), so a player can come
-     * for the body (λ-Nero 2026-11-13: a body left a few blocks under the core was as good as lost). The GameTests'
-     * stand-in rift: no core block within 8 horizontally.
+     * Clear of a rift's reach: outside the core, the rift's outer zone and its strata (whose weather brings rift spells, so
+     * a home in a calm pocket is no home), so a player can come for the body (λ-Nero 2026-11-13: a body left a few blocks
+     * under the core was as good as lost).
      */
     static boolean clearOfRift(ServerLevel level, BlockPos q) {
+        return clearOfZone(level, q) && Pockets.at(level, q.getX(), q.getY(), q.getZ()) == null;
+    }
+
+    /** Outside both the core and the outer zone (StaticDeeps.zone 0). The GameTests' stand-in rift: no core block within 8
+     *  horizontally. */
+    static boolean clearOfZone(ServerLevel level, BlockPos q) {
         if (Remains.testRift != null) {
             for (int[] d : new int[][]{{0, 0}, {8, 0}, {-8, 0}, {0, 8}, {0, -8}, {6, 6}, {-6, 6}, {6, -6}, {-6, -6}})
                 if (Remains.inRiftCore(level, q.offset(d[0], 0, d[1]))) return false;
@@ -208,8 +217,16 @@ public class PossessedStatue extends PathfinderMob {
         return clearOfRift(level, q);
     }
 
-    /** The nearest standable, stopped, loaded spot clear of any rift's reach within r blocks (by shells, every 2), or null. */
+    /** The nearest standable, stopped, loaded spot clear of any rift's reach within r blocks (by shells, every 2): near its
+     *  height, else on the ground above or below (a large rift's strata can be wider than any cave beside them), or null. */
     static BlockPos safeHome(ServerLevel level, BlockPos at, int r) {
+        BlockPos home = safeHome(level, at, r, false);
+        return home != null ? home : safeHome(level, at, r, true);
+    }
+
+    private static final int[] NEAR = {0, 1, -1, 2, -2, 3, -3, 4, -4, 6, -6, 8, -8, 12, -12, 16, -16}, GROUND = {0};
+
+    private static BlockPos safeHome(ServerLevel level, BlockPos at, int r, boolean ground) {
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
         for (int d = 2; d <= r; d += 2)
             for (int dx = -d; dx <= d; dx += 2)
@@ -217,8 +234,9 @@ public class PossessedStatue extends PathfinderMob {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != d) continue;   // (the shell only)
                     int x = at.getX() + dx, z = at.getZ() + dz;
                     if (!level.hasChunkAt(q.set(x, at.getY(), z))) continue;
-                    for (int dy : new int[]{0, 1, -1, 2, -2, 3, -3, 4, -4, 6, -6, 8, -8, 12, -12, 16, -16}) {
-                        q.set(x, at.getY() + dy, z);
+                    int y = ground ? level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) : at.getY();
+                    for (int dy : ground ? GROUND : NEAR) {
+                        q.set(x, y + dy, z);
                         if (!FaunaSpawner.standable(level, q) || !RiftFauna.inStopped(level, q) || !clearOfRift(level, q)) continue;
                         return q.immutable();
                     }

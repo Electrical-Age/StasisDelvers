@@ -101,8 +101,9 @@ public final class Remains {
             StasisDelvers.LOG.info("{} died at {}: remains with {} stacks, {} xp", p.getName().getString(),
                 statue.blockPosition().toShortString(), statue.items().size(), statue.xp());
         }
-        // a body inside a rift's core is always taken (Baughn): it walks out after its owner
-        if (inRiftCore(level, statue.blockPosition()) && PossessedStatue.takeFromRift(level, statue) != null) {
+        // a body in a static rift is always taken (Baughn: the core; nero 2026-11-27: anywhere in one): it walks out after
+        // its owner
+        if (inStaticRift(level, statue.blockPosition()) && PossessedStatue.takeFromRift(level, statue) != null) {
             RIFT_TAKEN.add(p.getUUID());
             return;
         }
@@ -112,6 +113,16 @@ public final class Remains {
     /** Inside a rift's core (StaticDeeps.inRift), or the GameTests' stand-in rift. */
     static boolean inRiftCore(ServerLevel level, net.minecraft.core.BlockPos p) {
         return testRift != null ? testRift.test(p) : StaticDeeps.inRift(level, p.getX(), p.getY(), p.getZ());
+    }
+
+    /** Anywhere in a static rift, as Freezing.hazard: its core, and where the land is stopped (a body in a working field is
+     *  within reach, and a possessed one couldn't stand there) its outer zone or a strata pocket in a rift spell. */
+    static boolean inStaticRift(ServerLevel level, net.minecraft.core.BlockPos p) {
+        if (inRiftCore(level, p)) return true;
+        if (!RiftFauna.inStopped(level, p)) return false;
+        if (!PossessedStatue.clearOfZone(level, p)) return true;
+        Pockets.Weather w = Pockets.at(level, p.getX(), p.getY(), p.getZ());
+        return w != null && w.state() == Pockets.State.RIFT;
     }
 
     /** GameTests: a stand-in for where a rift's core is (building a real rift there is a test of its own). */

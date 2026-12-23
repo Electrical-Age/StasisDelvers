@@ -155,12 +155,12 @@ Drain it from the tank's **underside port** before you use the oil.
 
 Two receivers, switching at 182 °C:
 
-* Run a **Signal Cable** from the pot's signal plate to two **OpAmps**. An OpAmp's output goes to 5 V when its first
+* Run a **Signal Cable** from the pot's signal plate to two **Op-Amps**. An Op-Amp's output goes to 5 V when its first
   input (the pin opposite the output) is above its second input (the side pin), and to 0 V otherwise.
 * Set a **Signal Source** to **1.82 V**.
-* **OpAmp 1:** Signal Source on the first input, pot on the second. Output to the Gasoline tank's Pipe Control Valve. It
+* **Op-Amp 1:** Signal Source on the first input, pot on the second. Output to the Gasoline tank's Pipe Control Valve. It
   is open below 182 °C.
-* **OpAmp 2:** pot on the first input, Signal Source on the second. Output to the next tank's valve. It is open above
+* **Op-Amp 2:** pot on the first input, Signal Source on the second. Output to the next tank's valve. It is open above
   182 °C.
 
 For more cuts use the Signal column of the table. Each middle valve must open only between its two thresholds.
