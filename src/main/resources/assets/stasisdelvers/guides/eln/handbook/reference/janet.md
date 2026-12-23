@@ -43,7 +43,7 @@ A process is a program with its own window, environment, and tasks. `startup.jan
 | `(proc/new-window name &opt geometry)` | empty window with its own process for custom UI drawing (`proc/new-tab` is its old name) |
 | `(proc/start-window name geometry f & args)` | as `proc/start`, in a window of that geometry: `[x y cw ch title flags]` |
 | `(spawn-in env f & args)` | spawns a task in another environment |
-| `(edit path)`, `(files &opt dir)`, `(inspect)` | opens the editor, file list, or inspector window |
+| `(edit path)`, `(files &opt dir)`, `(probe)` | opens the editor, file list, or Probe, the debugger |
 
 ## Drawing your own screen
 

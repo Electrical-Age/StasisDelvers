@@ -89,7 +89,7 @@ over the cells it is given.
 | `(icon w id x y "label" pic)` | an icon (a picture of 4 by 3 cells over its label), as on the desk: a double-click sends `open` |
 | `(menus w [["Project" ["Open" "o"] nil ["Save" "s" :save 4]]])` | its menus (`nil`: a line between items; `"o"`: Alt+O picks it). A third word is an **action** the screen does before sending the pick, on the editor named by the fourth: `:save` (save first), `:save-as` (send a `stash`), `:find`, `:find-next`, `:go-to-line`, `:name` (the keys go to the line asking a name). The label can be anything, in any language |
 | `(enable w "Project" "Open" false)` | greys a menu item out, or back with `true` |
-| `(ask w id "title" "body" ["OK" "Cancel"])`, `(unask w)` | a requester over the window, which takes nothing else until answered; and its removal |
+| `(ask w id "title" "body" ["OK" "Cancel"] :fault)`, `(unask w)` | a requester over the window, which takes nothing else until answered (`:fault`, optional: red, for a crash); and its removal |
 | `(clear w)`, `(remove w id)` | empties a window, or removes an element |
 | `(box w id x y cw ch colour)` | filled rectangle |
 | `(text w id x y colour "text" bg)` | line of text (`bg` optional) |
