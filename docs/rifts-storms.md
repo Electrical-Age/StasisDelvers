@@ -44,8 +44,11 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. Design notes: `/var/li
   - `sweep` runs on chunk load and every 30 s. `stageFor(e)` uses `crystalStageSeconds`. A bud grows only on its
     budding block (gone: the bud is forgotten; never a crystal on air), and beside a chunk that isn't loaded only once a
     sweep finds that chunk loaded, its exposure kept (the write's shape updates would load it, generating it; GameTest
-    `rift_crystals_wait_for_the_next_chunk`).
-  - SavedData `rift_crystals` (`buds[pos, dir, t, e, stage]`, `swept`).
+    `rift_crystals_wait_for_the_next_chunk`). A chunk's faces are registered once, at its first sweep; those that lie in
+    the chunks beside it once, at the first sweep that finds all four loaded (`sides`; GameTest `rift_crystals_next_door_faces`).
+    Sweeps ask `Crystals.loaded`/`sidesLoaded` (`getChunkNow`), never `hasChunkAt`: that is true of a chunk still being
+    generated, and reading a block there holds the server (GameTest `rift_crystals_dont_wait_for_generation`).
+  - SavedData `rift_crystals` (`buds[pos, dir, t, e, stage]`, `swept`, `sides`; without `sides`, as in older saves, each chunk's side faces are looked at once more).
   - Drops: small crystal 1 rift dust, medium 1-2 dust, large 1 shard, cluster 2-4 shards. With silk touch each crystal and the cluster
     drop themselves (the trainmod catenary/signal recipes take them), and the budding block drops nothing, as amethyst
     (nero 2026-12-08). An EA macerator grinds a
@@ -53,6 +56,8 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. Design notes: `/var/li
 - `StormCrystals.java`: while a storm runs, clusters form on open ground under storm rift, one per 32x32 cell,
   checked every 5 s within 128 blocks of a player, never in running land; round each running field they gather on the
   ground just outside its edge where storm rift presses on it (`edges`; λ-Nero: like snow at a closed door). They are removed after the storm, in chunks loaded later too.
+  Both only where the chunks beside are loaded (`Crystals.sidesLoaded`); else a formation waits, whole, and a crystal to remove stays
+  recorded, tried every 5 s (GameTests `storm_crystals_*_with_the_next_chunk`).
   SavedData `storm_crystals`.
 - `Eddies.java`: drifting stopped pockets in weak fields (see time-stop.md). It has its own float clock
   `Eddies.time`, which wraps.

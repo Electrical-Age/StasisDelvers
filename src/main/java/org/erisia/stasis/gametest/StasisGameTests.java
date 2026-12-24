@@ -72,6 +72,37 @@ public final class StasisGameTests {
 
     static final Map<String, Spec> CASES = new LinkedHashMap<>();
 
+    /** Block changes that tell no neighbour, so load no chunk beside. */
+    static final int QUIET = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
+
+    interface RimCase {
+        /** (ex, fz): a chunk loaded in full whose neighbour east isn't; y: a height above the tests. */
+        void run(ServerLevel level, int ex, int fz, int y);
+    }
+
+    /** Run r at the rim of a chunk forced alone, off chunks east of the tests (each test its own): ex is even. */
+    static void rim(net.minecraft.gametest.framework.GameTestHelper h, int off, RimCase r) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(BlockPos.ZERO);
+        // (loaded in full up to 2 chunks round the forced one, partial past that)
+        int ex = (o.getX() >> 4) + off & ~1, fz = (o.getZ() >> 4) + 60;
+        level.setChunkForced(ex - 2, fz, true);
+        try {
+            level.getChunk(ex, fz);
+            level.getChunk(ex, fz - 1);
+            level.getChunk(ex, fz + 1);
+            r.run(level, ex, fz, o.getY() + 20);
+        } finally {
+            level.setChunkForced(ex - 2, fz, false);
+        }
+    }
+
+    /** Take these blocks away, where they are loaded. */
+    static void clear(ServerLevel level, BlockPos... at) {
+        for (BlockPos p : at)
+            if (level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) != null) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), QUIET);
+    }
+
     static {
         // Nero: every item has a name (the riftstone door showed its key): each of our items' and blocks' names is in en_us
         CASES.put("every_item_has_a_name", new Spec(1, (h, c) -> () -> {
@@ -3361,6 +3392,137 @@ public final class StasisGameTests {
                 level.setChunkForced(fx, fz, false);
             }
         }, false));
+        // a budding block at its chunk's edge: the bud on the face lying in the next chunk is registered once that is loaded
+        // (the chunk's only stamping skipped it for good), and only once
+        CASES.put("rift_crystals_next_door_faces", new Spec(1, (h, c) -> () -> rim(h, 90, (level, ex, fz, y) -> {
+            var src = level.getChunkSource();
+            BlockPos base = new BlockPos((ex << 4) + 15, y, (fz << 4) + 8), next = base.east(), inside = base.west();
+            var cp = net.minecraft.world.level.ChunkPos.containing(base);
+            var box = new AABB(base).inflate(3);
+            org.erisia.stasis.Pockets.TEST_STRATA.put(box, 4242);
+            org.erisia.stasis.Crystals.FACE_SHARE = 1f;
+            try {
+                level.setBlock(inside, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), QUIET);
+                level.setBlock(base, org.erisia.stasis.StasisRegistry.BUDDING_RIFT_CRYSTAL.get().defaultBlockState(), QUIET);
+                org.erisia.stasis.Crystals.testForget(level, cp);
+                org.erisia.stasis.Crystals.sweep(level, cp);
+                c.check("the face inside the chunk is registered", org.erisia.stasis.Crystals.testExposure(level, inside, 0) == 0);
+                c.check("the next chunk isn't loaded by it", src.getChunkNow(ex + 1, fz) == null && !src.hasChunk(ex + 1, fz));
+                level.getChunk(ex + 1, fz);
+                level.setBlock(next, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), QUIET);
+                org.erisia.stasis.Crystals.sweep(level, cp);
+                double e = org.erisia.stasis.Crystals.testExposure(level, next, 10000);
+                c.check("with the next chunk loaded, the face there is registered", e == 0, e + " s");
+                org.erisia.stasis.Crystals.sweep(level, cp);   // (would start it over if it stamped again)
+                org.erisia.stasis.Crystals.sweep(level, net.minecraft.world.level.ChunkPos.containing(next));
+                e = org.erisia.stasis.Crystals.testExposure(level, next, 0);
+                c.check("it grows like any other", e > 5000, e + " s");
+                c.check("and to a cluster", level.getBlockState(next).is(org.erisia.stasis.StasisRegistry.RIFT_CRYSTAL_CLUSTER.get()), level.getBlockState(next).toString());
+            } finally {
+                org.erisia.stasis.Crystals.FACE_SHARE = 0.6f;
+                org.erisia.stasis.Pockets.TEST_STRATA.remove(box);
+                clear(level, next, inside, base);
+                org.erisia.stasis.Crystals.testForget(level, cp);
+                org.erisia.stasis.Crystals.testForget(level, net.minecraft.world.level.ChunkPos.containing(next));
+            }
+        }), false));
+        // a sweep beside a chunk still being generated doesn't wait for it (hasChunkAt is true of it already, and reading a
+        // block there held the server until it was done)
+        CASES.put("rift_crystals_dont_wait_for_generation", new Spec(40, (h, c) -> {
+            var level = h.getLevel();
+            var src = level.getChunkSource();
+            var at = net.minecraft.world.level.ChunkPos.containing(h.absolutePos(BlockPos.ZERO));
+            int az = at.z() + 60, y = h.absolutePos(BlockPos.ZERO).getY() + 20;
+            int[] beside = {0, 0};   // (the chunk asked for, and how many were)
+            boolean[] seen = {false};
+            h.onEachTick(() -> {
+                if (seen[0]) return;
+                int bx = beside[0];
+                if (beside[1] == 0 || !src.hasChunk(bx, az) || src.getChunkNow(bx, az) != null || src.getChunkNow(bx - 1, az) == null) {
+                    // (not caught between: another test that loads chunks this tick may have had it finished; the next one,
+                    // asked for without waiting, as when a player comes near)
+                    bx = beside[0] = at.x() + 220 + 8 * beside[1]++;
+                    for (int x = bx - 1; x <= bx; x++) {
+                        src.addTicketWithRadius(net.minecraft.server.level.TicketType.PORTAL, new net.minecraft.world.level.ChunkPos(x, az), 0);
+                        if (x < bx) level.getChunk(x, az);
+                    }
+                    return;
+                }
+                seen[0] = true;
+                BlockPos base = new BlockPos((bx << 4) - 1, y, (az << 4) + 8), bud = base.above(4);
+                var cp = net.minecraft.world.level.ChunkPos.containing(base);
+                try {
+                    level.setBlock(base, org.erisia.stasis.StasisRegistry.BUDDING_RIFT_CRYSTAL.get().defaultBlockState(), QUIET);
+                    org.erisia.stasis.Crystals.testForget(level, cp);
+                    org.erisia.stasis.Crystals.sweep(level, cp);
+                    c.check("the first sweep didn't wait for the chunk beside", src.getChunkNow(bx, az) == null);
+                } finally {
+                    clear(level, base);
+                    org.erisia.stasis.Crystals.testForget(level, cp);
+                }
+                try {
+                    org.erisia.stasis.Crystals.sweep(level, cp);
+                    org.erisia.stasis.Crystals.testRegister(level, bud, net.minecraft.core.Direction.WEST);
+                    org.erisia.stasis.Crystals.sweep(level, cp);
+                    c.check("nor for a bud whose budding block lies there, which is kept", src.getChunkNow(bx, az) == null
+                        && org.erisia.stasis.Crystals.testExposure(level, bud, 0) == 0);
+                } finally {
+                    org.erisia.stasis.Crystals.testForget(level, cp);
+                }
+            });
+            return () -> c.check("a chunk was seen while it was being generated", seen[0], beside[1] + " asked for");
+        }, false));
+        // the storm over, a crystal beside a chunk that isn't loaded stays, recorded, until it is, then goes
+        CASES.put("storm_crystals_evaporate_with_the_next_chunk", new Spec(1, (h, c) -> () -> rim(h, 150, (level, ex, fz, y) -> {
+            var src = level.getChunkSource();
+            BlockPos at = new BlockPos((ex << 4) + 15, y, (fz << 4) + 8);
+            try {
+                level.setBlock(at.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), QUIET);
+                level.setBlock(at, org.erisia.stasis.StasisRegistry.RIFT_CRYSTAL_CLUSTER.get().defaultBlockState(), QUIET);
+                org.erisia.stasis.StormCrystals.testRecord(level, at);
+                org.erisia.stasis.StormCrystals.testSweep(level);
+                c.check("the next chunk isn't loaded by it", src.getChunkNow(ex + 1, fz) == null && !src.hasChunk(ex + 1, fz));
+                c.check("the crystal waits, still recorded", !level.getBlockState(at).isAir() && org.erisia.stasis.StormCrystals.testRecorded(level, at));
+                level.getChunk(ex + 1, fz);
+                org.erisia.stasis.StormCrystals.testSweep(level);
+                c.check("with the next chunk loaded it goes", level.getBlockState(at).isAir() && !org.erisia.stasis.StormCrystals.testRecorded(level, at),
+                    level.getBlockState(at).toString());
+            } finally {
+                clear(level, at, at.below());
+            }
+        }), false));
+        // a storm's formation reaching a chunk that isn't loaded waits for it, then comes whole
+        CASES.put("storm_crystals_form_with_the_next_chunk", new Spec(1, (h, c) -> () -> rim(h, 180, (level, ex, fz, y) -> {
+            var src = level.getChunkSource();
+            int cx = Math.floorDiv(ex << 4, 32), cz = Math.floorDiv(fz << 4, 32), seed = 1;
+            int[] s = null;
+            // (a deep seed that puts the cell's spot in this chunk's last column but one, away from its other sides)
+            for (; seed < 200000; seed++) {
+                s = org.erisia.stasis.StormCrystals.testSpot(seed, cx, cz);
+                if (s != null && s[0] == (ex << 4) + 14 && s[1] >> 4 == fz && (s[1] & 15) >= 4 && (s[1] & 15) <= 11) break;
+                s = null;
+            }
+            c.check("a spot by the edge", s != null);
+            if (s == null) return;
+            int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, s[0], s[1]);
+            BlockPos at = new BlockPos(s[0], top + 1, s[1]);
+            var box = new AABB(at).inflate(8, 60, 8);
+            org.erisia.stasis.Storms.TEST.put(box, 2);
+            try {
+                level.setBlock(at.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), QUIET);
+                org.erisia.stasis.StormCrystals.testFormation(level, seed, cx, cz);
+                c.check("the next chunk isn't loaded by it", src.getChunkNow(ex + 1, fz) == null && !src.hasChunk(ex + 1, fz));
+                c.check("nothing stands there yet", level.getBlockState(at).isAir() && !org.erisia.stasis.StormCrystals.testRecorded(level, at));
+                level.getChunk(ex + 1, fz);
+                org.erisia.stasis.StormCrystals.testFormation(level, seed, cx, cz);
+                c.check("with the next chunk loaded the formation comes", level.getBlockState(at).is(org.erisia.stasis.StasisRegistry.RIFT_CRYSTAL_CLUSTER.get())
+                    && org.erisia.stasis.StormCrystals.testRecorded(level, at), level.getBlockState(at).toString());
+            } finally {
+                org.erisia.stasis.Storms.TEST.remove(box);
+                org.erisia.stasis.StormCrystals.testSweep(level);
+                clear(level, at, at.below());
+            }
+        }), false));
         // grades: a cluster broken in a violet pocket gives charged shards, otherwise shards; small buds give dust; with
         // silk touch every crystal drops itself (in a violet pocket too), the budding block nothing
         CASES.put("rift_crystal_grades", new Spec(1, (h, c) -> () -> {

@@ -91,7 +91,8 @@ public final class Crystals {
 
         static final Codec<Data> CODEC = RecordCodecBuilder.create(i -> i.group(
             Entry.CODEC.listOf().fieldOf("buds").forGetter(Data::entries),
-            Codec.LONG.listOf().fieldOf("swept").forGetter(d -> new ArrayList<>(d.swept))
+            Codec.LONG.listOf().fieldOf("swept").forGetter(d -> new ArrayList<>(d.swept)),
+            Codec.LONG.listOf().optionalFieldOf("sides", List.of()).forGetter(d -> new ArrayList<>(d.sides))
         ).apply(i, Data::new));
 
         static final SavedDataType<Data> TYPE = new SavedDataType<>(
@@ -99,16 +100,19 @@ public final class Crystals {
 
         /** chunk -> bud position -> bud */
         final Map<Long, Map<Long, Bud>> buds = new HashMap<>();
-        /** chunks whose generated buds have been stamped */
+        /** chunks whose generated buds have been stamped, on the faces inside the chunk */
         final Set<Long> swept = new HashSet<>();
+        /** ... on the faces that lie in the four chunks beside it too (absent in older saves: looked at once more) */
+        final Set<Long> sides = new HashSet<>();
 
         public Data() {
         }
 
-        private Data(List<Entry> entries, List<Long> swept) {
+        private Data(List<Entry> entries, List<Long> swept, List<Long> sides) {
             for (Entry e : entries)
                 buds.computeIfAbsent(ChunkPos.pack(BlockPos.of(e.pos())), k -> new HashMap<>()).put(e.pos(), new Bud(e.dir(), e.t(), e.e(), e.stage()));
             this.swept.addAll(swept);
+            this.sides.addAll(sides);
         }
 
         List<Entry> entries() {
@@ -183,7 +187,13 @@ public final class Crystals {
         long key = cp.pack();
         double t = Deeps.realTime(level);
         if (data.swept.add(key)) {
-            stamp(level, chunk, data, t);
+            stamp(level, chunk, data, t, false);
+            data.setDirty();
+        }
+        // (the faces lying next door, once, when all four chunks beside are loaded: at the rim of the loaded land they wait)
+        if (!data.sides.contains(key) && loadedRound(level, cp)) {
+            data.sides.add(key);
+            stamp(level, chunk, data, t, true);
             data.setDirty();
         }
         Map<Long, Bud> buds = data.buds.computeIfAbsent(key, k -> new HashMap<>());
@@ -201,7 +211,7 @@ public final class Crystals {
             Bud b = en.getValue();
             Direction dir = Direction.from3DDataValue(b.dir);
             m.setWithOffset(pos, dir.getOpposite());
-            if (!level.hasChunkAt(m)) continue;   // (its budding block's chunk isn't loaded: later)
+            if (!loaded(level, m)) continue;   // (its budding block's chunk isn't loaded: later)
             if (!level.getBlockState(m).is(budding)) {
                 it.remove();   // the budding block is gone
                 data.setDirty();
@@ -236,10 +246,23 @@ public final class Crystals {
         }
     }
 
-    /** Are the chunks of the blocks round pos loaded in full now? (Asks without loading any.) */
-    private static boolean sidesLoaded(ServerLevel level, BlockPos pos) {
+    /** Is pos's chunk loaded in full now? Asks without loading or waiting: hasChunkAt is true as soon as a chunk is wanted,
+     *  and reading a block of one still being generated holds the server until it is done. */
+    static boolean loaded(ServerLevel level, BlockPos pos) {
+        return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
+    }
+
+    /** Are the chunks of pos and the blocks round it loaded in full now? A block set there without UPDATE_KNOWN_SHAPE reads
+     *  all of them. */
+    static boolean sidesLoaded(ServerLevel level, BlockPos pos) {
+        for (Direction d : Direction.Plane.HORIZONTAL) if (!loaded(level, pos.relative(d))) return false;
+        return true;
+    }
+
+    /** Are the four chunks beside cp loaded in full now? */
+    private static boolean loadedRound(ServerLevel level, ChunkPos cp) {
         for (Direction d : Direction.Plane.HORIZONTAL)
-            if (level.getChunkSource().getChunkNow(pos.getX() + d.getStepX() >> 4, pos.getZ() + d.getStepZ() >> 4) == null) return false;
+            if (level.getChunkSource().getChunkNow(cp.x() + d.getStepX(), cp.z() + d.getStepZ()) == null) return false;
         return true;
     }
 
@@ -272,6 +295,7 @@ public final class Crystals {
     public static void testForget(ServerLevel level, ChunkPos cp) {
         Data d = Data.get(level);
         d.swept.remove(cp.pack());
+        d.sides.remove(cp.pack());
         d.buds.remove(cp.pack());
     }
 
@@ -284,8 +308,15 @@ public final class Crystals {
         return b.e;
     }
 
-    /** A chunk's first sweep: every budding block's open faces (a hashed 60%) and generated buds get an entry. */
-    private static void stamp(ServerLevel level, LevelChunk chunk, Data data, double t) {
+    /** Tests: register a bud with no exposure at pos, growing toward dir. */
+    public static void testRegister(ServerLevel level, BlockPos pos, Direction dir) {
+        Data.get(level).buds.computeIfAbsent(ChunkPos.containing(pos).pack(), k -> new HashMap<>())
+            .put(pos.asLong(), new Bud(dir.get3DDataValue(), Deeps.realTime(level), 0, -1));
+    }
+
+    /** A chunk's first sweep: every budding block's open faces (a hashed 60%) and generated buds get an entry: the faces in
+     *  the chunk itself, or (sides) those in the chunks beside it, which must be loaded. */
+    private static void stamp(ServerLevel level, LevelChunk chunk, Data data, double t, boolean sides) {
         Block budding = StasisRegistry.BUDDING_RIFT_CRYSTAL.get();
         LevelChunkSection[] sections = chunk.getSections();
         int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
@@ -297,11 +328,11 @@ public final class Crystals {
             for (int ly = 0; ly < 16; ly++)
                 for (int lz = 0; lz < 16; lz++)
                     for (int lx = 0; lx < 16; lx++) {
-                        if (!s.getBlockState(lx, ly, lz).is(budding)) continue;
+                        if (sides && lx > 0 && lx < 15 && lz > 0 && lz < 15 || !s.getBlockState(lx, ly, lz).is(budding)) continue;
                         BlockPos bp = new BlockPos(x0 + lx, y0 + ly, z0 + lz);
                         for (Direction dir : Direction.values()) {
                             m.setWithOffset(bp, dir);
-                            if (!level.hasChunkAt(m)) continue;
+                            if ((m.getX() >> 4 != chunk.getPos().x() || m.getZ() >> 4 != chunk.getPos().z()) != sides) continue;
                             BlockState n = level.getBlockState(m);
                             int st = stageOf(n, dir);
                             long k = m.asLong();
