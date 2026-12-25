@@ -160,6 +160,16 @@ public final class StilledLiquids {
             && !st.getFluidState().isEmpty();
     }
 
+    /** Is there a stilled block of this liquid: water and lava, not Electrical Age's crude, fuels and latex. */
+    public static boolean stills(net.minecraft.world.level.material.FluidState f) {
+        return f.is(net.minecraft.tags.FluidTags.LAVA) || f.is(net.minecraft.tags.FluidTags.WATER);
+    }
+
+    /** What Jade says of a stopped liquid (a lang key): a shovel digs it, or only clears it away. */
+    public static String hint(BlockState st) {
+        return stills(st.getFluidState()) ? "jade.stasisdelvers.stilled_liquid" : "jade.stasisdelvers.stopped_liquid";
+    }
+
     public static boolean take(ServerPlayer p, ServerLevel level, BlockPos pos, ItemStack tool, net.minecraft.world.InteractionHand hand) {
         BlockState st = level.getBlockState(pos);
         if (!isLiquidCell(st) || Stasis.isRunning(level, pos)) return false;
@@ -170,8 +180,7 @@ public final class StilledLiquids {
         // Every stopped liquid cell is solid, so every one can be dug (nero 2026-11-10: a flowing edge walled players in),
         // but only sources, falling columns and bubble columns give a block (no flowing-edge farming).
         boolean whole = fs.isSource() || (st.getBlock() instanceof LiquidBlock && st.getValue(LiquidBlock.LEVEL) >= 8);
-        // (Electrical Age's crude, fuels and latex have no stilled block: dug, they are gone)
-        ItemStack got = whole && (lava || fs.is(net.minecraft.tags.FluidTags.WATER)) ? new ItemStack(lava ? StasisRegistry.STILLED_LAVA.get() : StasisRegistry.STILLED_WATER.get()) : ItemStack.EMPTY;
+        ItemStack got = whole && stills(fs) ? new ItemStack(lava ? StasisRegistry.STILLED_LAVA.get() : StasisRegistry.STILLED_WATER.get()) : ItemStack.EMPTY;
         if (!got.isEmpty() && !p.getInventory().add(got))
             level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, p.getX(), p.getY(), p.getZ(), got));
         tool.hurtAndBreak(1, p, hand);

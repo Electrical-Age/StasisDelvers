@@ -15,7 +15,7 @@ import snownee.jade.api.WailaPlugin;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
- * Jade (optional; only Jade loads this class): stopped water and lava say they're dug with a shovel. Jade's own tool
+ * Jade (optional; only Jade loads this class): stopped water and lava say they're dug with a shovel, other liquids that it only clears them. Jade's own tool
  * hint goes by the block's mineable tags, and the liquid itself isn't shovel-mineable: only its stilled item block is,
  * and tagging all water would claim running water too (nero 2026-11-10: no shovel hint on stilled water).
  */
@@ -35,10 +35,14 @@ public final class StasisJadePlugin implements IWailaPlugin {
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             if (!StilledLiquids.isLiquidCell(accessor.getBlockState()) || Stasis.isRunning(accessor.getLevel(), accessor.getPosition())) return;
+            var line = Component.translatable(StilledLiquids.hint(accessor.getBlockState())).withStyle(ChatFormatting.GRAY);
+            // (no tick for a liquid that is only lost by digging)
+            if (!StilledLiquids.stills(accessor.getBlockState().getFluidState())) {
+                tooltip.add(line);
+                return;
+            }
             boolean ok = StilledLiquids.isTool(accessor.getPlayer().getMainHandItem());
-            tooltip.add(Component.translatable("jade.stasisdelvers.stilled_liquid")
-                .withStyle(ChatFormatting.GRAY)
-                .append(Component.literal(ok ? " ✔" : " ✕").withStyle(ok ? ChatFormatting.GREEN : ChatFormatting.RED)));
+            tooltip.add(line.append(Component.literal(ok ? " ✔" : " ✕").withStyle(ok ? ChatFormatting.GREEN : ChatFormatting.RED)));
         }
 
         @Override

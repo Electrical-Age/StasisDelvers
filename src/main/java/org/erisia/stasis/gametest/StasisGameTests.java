@@ -3797,6 +3797,8 @@ public final class StasisGameTests {
             level.setBlock(water, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
             var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
             c.check("crude is a liquid cell", org.erisia.stasis.StilledLiquids.isLiquidCell(level.getBlockState(src)), "" + level.getBlockState(src));
+            String wet = org.erisia.stasis.StilledLiquids.hint(level.getBlockState(water)), oily = org.erisia.stasis.StilledLiquids.hint(level.getBlockState(src));
+            c.check("Jade says so", wet.equals("jade.stasisdelvers.stilled_liquid") && oily.equals("jade.stasisdelvers.stopped_liquid"), wet + ", " + oily);
             c.check("crude and a fall of it are dug", org.erisia.stasis.StilledLiquids.take(player, level, src, shovel, hand)
                 && org.erisia.stasis.StilledLiquids.take(player, level, fall, shovel, hand) && level.getBlockState(src).isAir() && level.getBlockState(fall).isAir());
             c.check("... and give nothing", player.getInventory().isEmpty(), "" + player.getInventory().getItem(0));
