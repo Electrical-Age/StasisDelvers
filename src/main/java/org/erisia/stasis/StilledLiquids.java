@@ -24,6 +24,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * one as "stilled water" or "stilled lava"; a bucket can't (buckets are for liquids). Placed where time runs, it turns
  * back into its liquid in a moment; in stopped land it stays a solid block until a field arrives. Stilled lava stacks
  * only to 4 (it's very portable heat). Only source blocks and falling columns give one (no flowing-edge farming).
+ * Other mods' liquids are solid and dug away too, but give nothing.
  */
 public final class StilledLiquids {
     private StilledLiquids() {
@@ -150,7 +151,7 @@ public final class StilledLiquids {
     }
 
     /**
-     * A cell that is only liquid: water or lava (source, falling or flowing) and bubble columns (nero 2026-11-10: they
+     * A cell that is only liquid: water, lava or another mod's (source, falling or flowing) and bubble columns (nero 2026-11-10: they
      * were solid but couldn't be dug). Plants in water (kelp, seagrass) break as plants; waterlogged blocks and EA
      * reservoir cells aren't liquid cells.
      */
@@ -169,7 +170,8 @@ public final class StilledLiquids {
         // Every stopped liquid cell is solid, so every one can be dug (nero 2026-11-10: a flowing edge walled players in),
         // but only sources, falling columns and bubble columns give a block (no flowing-edge farming).
         boolean whole = fs.isSource() || (st.getBlock() instanceof LiquidBlock && st.getValue(LiquidBlock.LEVEL) >= 8);
-        ItemStack got = whole ? new ItemStack(lava ? StasisRegistry.STILLED_LAVA.get() : StasisRegistry.STILLED_WATER.get()) : ItemStack.EMPTY;
+        // (Electrical Age's crude, fuels and latex have no stilled block: dug, they are gone)
+        ItemStack got = whole && (lava || fs.is(net.minecraft.tags.FluidTags.WATER)) ? new ItemStack(lava ? StasisRegistry.STILLED_LAVA.get() : StasisRegistry.STILLED_WATER.get()) : ItemStack.EMPTY;
         if (!got.isEmpty() && !p.getInventory().add(got))
             level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, p.getX(), p.getY(), p.getZ(), got));
         tool.hurtAndBreak(1, p, hand);

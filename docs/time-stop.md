@@ -68,7 +68,8 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
 - `Flames.java`: flames tagged `#stasisdelvers:flames` are dark in stopped land and gutter where time runs.
   Light comes from `BlockMixin` merging `getLightEmission(state, getter, pos)`. Gutters are saved
   (`stasisdelvers:gutters`) and synced (`Gutters`).
-- `StilledLiquids.java`: stopped water and lava are solid. A shovel takes them as stilled blocks.
+- `StilledLiquids.java`: stopped water and lava are solid. A shovel takes them as stilled blocks. Other
+  mods' liquids (Electrical Age's crude, fuels, latex) are solid too; a shovel clears them and gives nothing.
 - `StasisEvents.java`: the event-driven part:
   - entity tick cancel and the `FROZEN` attachment
   - spawn vetoes, pickup delay, leash drag

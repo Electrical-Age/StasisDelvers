@@ -3782,6 +3782,28 @@ public final class StasisGameTests {
             c.check("kelp isn't a liquid cell", !org.erisia.stasis.StilledLiquids.isLiquidCell(net.minecraft.world.level.block.Blocks.KELP.defaultBlockState()));
             player.getInventory().clearContent();
         }, false));
+        // Electrical Age's crude, fuels and latex are stopped liquids too, but there is no stilled block of them: a shovel
+        // clears them away and gives nothing (they gave stilled water, which thaws into water)
+        CASES.put("other_stopped_liquids_give_nothing", new Spec(1, (h, c) -> () -> {
+            var level = h.getLevel();
+            var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+            player.getInventory().clearContent();
+            ItemStack shovel = new ItemStack(net.minecraft.world.item.Items.IRON_SHOVEL);
+            net.minecraft.world.level.block.state.BlockState crude = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("eln:crude_oil")).defaultBlockState();
+            BlockPos src = h.absolutePos(new BlockPos(12, 3, 9)), fall = h.absolutePos(new BlockPos(13, 3, 9)), water = h.absolutePos(new BlockPos(17, 3, 13));
+            c.check("the spot is stopped", !Stasis.isRunning(level, src));
+            level.setBlock(src, crude, 2);
+            level.setBlock(fall, crude.setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 8), 2);
+            level.setBlock(water, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            c.check("crude is a liquid cell", org.erisia.stasis.StilledLiquids.isLiquidCell(level.getBlockState(src)), "" + level.getBlockState(src));
+            c.check("crude and a fall of it are dug", org.erisia.stasis.StilledLiquids.take(player, level, src, shovel, hand)
+                && org.erisia.stasis.StilledLiquids.take(player, level, fall, shovel, hand) && level.getBlockState(src).isAir() && level.getBlockState(fall).isAir());
+            c.check("... and give nothing", player.getInventory().isEmpty(), "" + player.getInventory().getItem(0));
+            c.check("water still gives stilled water", org.erisia.stasis.StilledLiquids.take(player, level, water, shovel, hand)
+                && player.getInventory().countItem(org.erisia.stasis.StasisRegistry.STILLED_WATER.get()) == 1);
+            player.getInventory().clearContent();
+        }, false));
         // crafting a stasis-suit piece from a charged Delver piece keeps the charge
         CASES.put("suit_craft_keeps_charge", new Spec(1, (h, c) -> () -> {
             var level = h.getLevel();
