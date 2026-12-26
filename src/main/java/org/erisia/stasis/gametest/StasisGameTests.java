@@ -5727,7 +5727,9 @@ public final class StasisGameTests {
             });
             h.runAtTickTime(100, () -> {
                 double d1 = Math.sqrt(pig.distanceToSqr(p));
-                c.check("it came closer", d1 < d0 - 1.5, String.format("%.1f -> %.1f", d0, d1));
+                // (how far depends on the bursts' luck: with few, short ones it got 0.6 closer in the 100 ticks, 1 run in 48;
+                // most runs get 3 to 7)
+                c.check("it came closer", d1 < d0 - 0.3, String.format("%.1f -> %.1f", d0, d1));
                 double share = ran[0] / (double) Math.max(1, ran[1]);
                 c.check("it ran in bursts, frozen most of the time", share > 0.05 && share < 0.6, String.format("ran %d of %d ticks", ran[0], ran[1]));
                 hp0[0] = pig.getHealth();
