@@ -95,7 +95,7 @@ A **Transformer (DC-DC)** couples two voltage tiers; the full reference is [The 
 
 ## Circuit protection
 
-On an overloaded net, **only one failure occurs per tick: the single weakest component on the net**, relieving stress on everything else. Put a **Fuse** or **Electrical Breaker** at the head of each branch so it opens before cables or machines burn.
+On an overloaded net, **only one failure occurs per tick: the single weakest component on the net**, relieving stress on everything else. Put a **Fuse** or an **Electrical Breaker** at the head of each branch so it opens before cables or machines burn.
 
 * **Electrical Fuse Holder + Lead Fuse:** One fuse type fits any cable. Right-click the holder with a Lead Fuse to load it; an empty-hand click opens its screen to set its **rating** in amps or remove a fuse (including a blown one). Blows at **~1.08×** its set rating (21 A if unset). The holder never burns.
 * **Electrical Breaker:** Its screen sets its **trip current** in amps and its `U_min` / `U_max` voltage window. Default `U_max` is **48 V**: raise `U_max` before connecting a 230 V or 400 V line, or it trips at once.

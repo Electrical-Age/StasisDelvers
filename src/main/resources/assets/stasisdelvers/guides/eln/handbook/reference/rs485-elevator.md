@@ -55,7 +55,7 @@ Packets sent in one tick arrive on the next, sorted by sender. A bus carries **6
 * **Addressable Button:** Click sends `press` from its address; its lamp responds to `power`. Sneak-click to set its address.
 * **Addressable Light:** Brightness matches the last `power` sent to it.
 * **Floor Sensor:** Placed on a landing beside the elevator shaft. Register `0` reads `1` while the car stands level with its floor, and it broadcasts `arrive` when the car stops there.
-* **Linear Servo Drive:** Addressed device; click to set its address.
+* **230 V Linear Servo Drive:** Addressed device; click to set its address.
 * **Ground Radar:** Addressed device (bus port on its back); set its address in its screen.
 
 ## Linear Servo Drive and Elevator

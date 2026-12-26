@@ -57,7 +57,7 @@ Energy stored in any capacitor is `E = 0.5 × C × U²`. Only the share between 
 
 * **Ratings:** **1.44 F**, rated **500 V**, ESR **0.1 Ω**.
 * **Limits and repair:** Explodes above **650 V** or above **75 K** over ambient temperature. Under defaults it leaves an unrepairable wreck (break for scrap); if explosions are disabled it burns out instead and repairs with a **Dielectric**.
-* **Polar:** As you face the front, the **`+`** plate (red band) is low on the left side and the **`−`** plate (blue band) low on the right. Run **`−`** to a **Ground Cable**.
+* **Polar:** As you face the front, the **`+`** plate (red band) is low on the left flank and the **`−`** plate (blue band) low on the right. Run **`−`** to a **Ground Cable**.
 * **Inrush:** Has no internal current limit: an empty bank connected straight to a stiff line acts as a dead short and burns cables. Charging through a series resistance turns roughly as much energy into heat in the resistor as ends up stored in the bank. A **Rheostat** with nothing on its control pin sits at full resistance; at 0 V on the pin it drops to **1 %** of it.
 * **Self-discharge:** RC time constant of **1800 s**, a leak of about **1.25 kΩ** (~128 W at 400 V); roughly 2 % remains after an hour. Because of this leak, too much series charging resistance forms a voltage divider and caps the steady voltage the bank can reach.
 
