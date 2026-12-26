@@ -9,7 +9,7 @@ Stasis Delvers is a NeoForge mod for Minecraft 26.3 and a companion to Electrica
   (`timestop/`, `rifts/`, `bugreport/`, `quality/`).
 
 ## Build and test
-- Use the wrapper: `/var/lib/mclab/agent/tools/stasis-build.sh [task...]`.
+- Use the wrapper: `/var/lib/mclab/agent/tools/stasis-build.sh <checkout> [task...]`.
   - It sets JDK 25 and `GRADLE_USER_HOME=/var/lib/mclab/agent/mods/gradle-home`.
   - It logs to `/var/lib/mclab/agent/stasis-build.log` and prints only the exit code.
 - Common tasks:

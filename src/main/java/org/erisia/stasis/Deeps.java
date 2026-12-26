@@ -264,7 +264,7 @@ public final class Deeps {
 
     /** Is (x, y) within the drifting deeps' height band at this column (surface - 6 .. surface + 64)? */
     public static boolean inBand(Level level, int x, int y, int z) {
-        if (!level.hasChunkAt(new net.minecraft.core.BlockPos(x, 0, z))) return false;
+        if (!Stasis.loaded(level, x, z)) return false;
         int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         return y >= surface - 6 && y <= surface + 64;
     }

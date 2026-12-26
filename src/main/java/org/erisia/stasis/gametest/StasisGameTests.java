@@ -3372,22 +3372,15 @@ public final class StasisGameTests {
             }, inField));
         // a bud owed a stage beside a chunk that isn't loaded waits (#671: its shape updates loaded the partial chunk there,
         // generating it), and grows, telling the block beside it, once that chunk is loaded
-        CASES.put("rift_crystals_wait_for_the_next_chunk", new Spec(1, (h, c) -> () -> {
-            var level = h.getLevel();
+        CASES.put("rift_crystals_wait_for_the_next_chunk", new Spec(1, (h, c) -> () -> rim(h, 60, (level, ex, fz, y) -> {
             var src = level.getChunkSource();
-            var at = net.minecraft.world.level.ChunkPos.containing(h.absolutePos(BlockPos.ZERO));
-            // a chunk forced alone, far from the tests: loaded in full up to 2 chunks round it, partial past that
-            int fx = at.x() + 60, fz = at.z() + 60, ex = fx + 2;
-            int flags = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
-            BlockPos bud = new BlockPos((ex << 4) + 15, h.absolutePos(BlockPos.ZERO).getY() + 20, (fz << 4) + 8), base = bud.below(), beside = bud.east();
+            BlockPos bud = new BlockPos((ex << 4) + 15, y, (fz << 4) + 8), base = bud.below(), beside = bud.east();
             var box = new AABB(bud).inflate(3);
             var cp = net.minecraft.world.level.ChunkPos.containing(bud);
             org.erisia.stasis.Pockets.TEST_STRATA.put(box, 4242);
-            level.setChunkForced(fx, fz, true);
             try {
-                level.getChunk(ex, fz);
-                level.setBlock(base, org.erisia.stasis.StasisRegistry.BUDDING_RIFT_CRYSTAL.get().defaultBlockState(), flags);
-                level.setBlock(bud, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), flags);
+                level.setBlock(base, org.erisia.stasis.StasisRegistry.BUDDING_RIFT_CRYSTAL.get().defaultBlockState(), QUIET);
+                level.setBlock(bud, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), QUIET);
                 org.erisia.stasis.Crystals.testForget(level, cp);
                 org.erisia.stasis.Crystals.FACE_SHARE = 1f;
                 try {
@@ -3403,7 +3396,7 @@ public final class StasisGameTests {
                 c.check("its exposure counts while it waits", e > 5000 && level.getBlockState(bud).isAir(), e + " s, " + level.getBlockState(bud));
                 level.getChunk(ex + 1, fz);
                 level.setBlock(beside, net.minecraft.world.level.block.Blocks.OBSERVER.defaultBlockState()
-                    .setValue(net.minecraft.world.level.block.ObserverBlock.FACING, net.minecraft.core.Direction.WEST), flags);
+                    .setValue(net.minecraft.world.level.block.ObserverBlock.FACING, net.minecraft.core.Direction.WEST), QUIET);
                 c.check("the observer beside it is idle", !level.getBlockTicks().hasScheduledTick(beside, net.minecraft.world.level.block.Blocks.OBSERVER));
                 org.erisia.stasis.Crystals.sweep(level, cp);
                 c.check("with the next chunk loaded it grows to a cluster", level.getBlockState(bud).is(org.erisia.stasis.StasisRegistry.RIFT_CRYSTAL_CLUSTER.get()),
@@ -3411,12 +3404,10 @@ public final class StasisGameTests {
                 c.check("the observer beside it saw it grow", level.getBlockTicks().hasScheduledTick(beside, net.minecraft.world.level.block.Blocks.OBSERVER));
             } finally {
                 org.erisia.stasis.Pockets.TEST_STRATA.remove(box);
-                for (BlockPos p : new BlockPos[]{beside, bud, base})
-                    if (src.getChunkNow(p.getX() >> 4, p.getZ() >> 4) != null) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), flags);
+                clear(level, beside, bud, base);
                 org.erisia.stasis.Crystals.testForget(level, cp);
-                level.setChunkForced(fx, fz, false);
             }
-        }, false));
+        }), false));
         // a budding block at its chunk's edge: the bud on the face lying in the next chunk is registered once that is loaded
         // (the chunk's only stamping skipped it for good), and only once
         CASES.put("rift_crystals_next_door_faces", new Spec(1, (h, c) -> () -> rim(h, 90, (level, ex, fz, y) -> {
@@ -3475,6 +3466,9 @@ public final class StasisGameTests {
                 }
                 seen[0] = true;
                 BlockPos base = new BlockPos((bx << 4) - 1, y, (az << 4) + 8), bud = base.above(4);
+                // (nor does asking whether weather's height band covers a block in it)
+                org.erisia.stasis.Deeps.inBand(level, (bx << 4) + 8, y, (az << 4) + 8);
+                c.check("the weather's height band didn't wait for it", src.getChunkNow(bx, az) == null && !Stasis.loaded(level, bx << 4, az << 4));
                 var cp = net.minecraft.world.level.ChunkPos.containing(base);
                 try {
                     level.setBlock(base, org.erisia.stasis.StasisRegistry.BUDDING_RIFT_CRYSTAL.get().defaultBlockState(), QUIET);

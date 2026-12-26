@@ -90,8 +90,7 @@ public final class StormCrystals {
             for (int oz : new int[]{-SPREAD, SPREAD}) if (!Crystals.sidesLoaded(level, new BlockPos(s[0] + ox, 0, s[1] + oz))) return;
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, s[0], s[1]);
         BlockPos at = new BlockPos(s[0], y, s[1]);
-        if (d.placed.contains(at.asLong()) || !level.getBlockState(at).isAir()
-            || !level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)) return;
+        if (!free(level, d, at)) return;
         if (Storms.at(level, at.getX(), at.getY(), at.getZ()) != 2) return;
         if (Stasis.isRunning(level, at)) return;   // (none inside a field: they pile up at its edge, edges())
         // a little formation, not a lone cluster (one was hard to see from more than ~4 blocks:
@@ -102,13 +101,18 @@ public final class StormCrystals {
             int ox = k == 0 ? 0 : (int) (Noise.hash32(cx, cz, 95 + k, seed) * side) - SPREAD, oz = k == 0 ? 0 : (int) (Noise.hash32(cx, cz, 105 + k, seed) * side) - SPREAD;
             int px = s[0] + ox, pz = s[1] + oz;
             BlockPos q = new BlockPos(px, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz), pz);
-            if (d.placed.contains(q.asLong()) || !level.getBlockState(q).isAir()
-                || !level.getBlockState(q.below()).isFaceSturdy(level, q.below(), Direction.UP)) continue;
+            if (!free(level, d, q)) continue;
             Block b = k % 3 == 2 ? StasisRegistry.RIFT_CRYSTAL_LARGE.get() : cluster;
             level.setBlock(q, b.defaultBlockState().setValue(AmethystClusterBlock.FACING, Direction.UP), Block.UPDATE_CLIENTS);
             d.placed.add(q.asLong());
         }
         d.setDirty();
+    }
+
+    /** Can a crystal come at q: none of ours there yet, and air on solid ground? */
+    private static boolean free(ServerLevel level, Data d, BlockPos q) {
+        return !d.placed.contains(q.asLong()) && level.getBlockState(q).isAir()
+            && level.getBlockState(q.below()).isFaceSturdy(level, q.below(), Direction.UP);
     }
 
     /** Edge points tried per field: one every ARC blocks round it, at most MAX_EDGE. */
@@ -147,8 +151,7 @@ public final class StormCrystals {
                 int x = (int) Math.floor(f.x() + cx * (hi + 0.5)), z = (int) Math.floor(f.z() + cz * (hi + 0.5));
                 if (Noise.hash32(x, z, 97, seed) >= 0.5 || !Crystals.sidesLoaded(level, new BlockPos(x, 0, z))) continue;
                 BlockPos q = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
-                if (d.placed.contains(q.asLong()) || Stasis.isRunning(level, q) || !level.getBlockState(q).isAir()
-                    || !level.getBlockState(q.below()).isFaceSturdy(level, q.below(), Direction.UP)) continue;
+                if (!free(level, d, q) || Stasis.isRunning(level, q)) continue;
                 if (Storms.at(level, q.getX(), q.getY(), q.getZ()) != 2) continue;
                 Block b = Noise.hash32(x, z, 98, seed) < 0.3 ? StasisRegistry.RIFT_CRYSTAL_LARGE.get() : cluster;
                 level.setBlock(q, b.defaultBlockState().setValue(AmethystClusterBlock.FACING, Direction.UP), Block.UPDATE_CLIENTS);
@@ -161,7 +164,7 @@ public final class StormCrystals {
     /** Is the ground at (x, z) inside the field (its top block, as the crystals would stand on it)? */
     static boolean inside(ServerLevel level, Field f, double x, double z) {
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
-        if (!Crystals.loaded(level, new BlockPos(bx, 0, bz))) return false;
+        if (!Stasis.loaded(level, bx, bz)) return false;
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
         return f.containsBlock(bx, y, bz);
     }

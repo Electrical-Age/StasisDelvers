@@ -3,15 +3,16 @@
 There are three layers. All of them run through Gradle; the wrapper script below sets the JDK and the Gradle home.
 
 ## Running
-- Wrapper: `/var/lib/mclab/agent/tools/stasis-build.sh [gradle task...]` (default `build`).
+- Wrapper: `/var/lib/mclab/agent/tools/stasis-build.sh <checkout> [gradle task...]` (default `build`).
+  - `<checkout>` is the directory to build; it has no default.
   - It sets `JAVA_HOME` (JDK 25 from the nix store) and `GRADLE_USER_HOME=/var/lib/mclab/agent/mods/gradle-home`.
   - It writes the whole log to `/var/lib/mclab/agent/stasis-build.log` and prints only `exit N; log: ...`.
     Read the log for failures.
-- `stasis-build.sh build`: compiles, runs the unit tests (`test`) and `:towergen:test`, and builds the jar in
+- `stasis-build.sh <checkout> build`: compiles, runs the unit tests (`test`) and `:towergen:test`, and builds the jar in
   `build/libs/`.
-- `stasis-build.sh test`: unit and property tests of the mod only.
-- `stasis-build.sh :towergen:test`, and `./gradlew :towergen:slowTest [-Dtowergen.random=N -Dtowergen.seed=S]`.
-- `stasis-build.sh runGameTestServer`: every GameTest, headless. It exits non-zero if a required test fails.
+- `stasis-build.sh <checkout> test`: unit and property tests of the mod only.
+- `stasis-build.sh <checkout> :towergen:test`, and `./gradlew :towergen:slowTest [-Dtowergen.random=N -Dtowergen.seed=S]`.
+- `stasis-build.sh <checkout> runGameTestServer`: every GameTest, headless. It exits non-zero if a required test fails.
   The results are at the end of `run/logs/latest.log` ("All N required tests passed"; 254 registered).
 - One GameTest by hand: `./gradlew runServer` (or `runClient`), then `/test run stasisdelvers:<name>`.
   `neoforge.enabledGameTestNamespaces` is set for every run config.

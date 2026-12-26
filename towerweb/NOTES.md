@@ -6,7 +6,7 @@ visual.json and solver.json, a q slider, the 7 golden layouts, a random-layout b
 and warnings, and a store-only zip download of the three JSON files. Edits stay in `localStorage`; nothing goes to a server.
 
 ## Build and deploy
-- `tools/stasis-build.sh :towerweb:dist` -> `towerweb/dist/` (git-ignored). Copy the directory to the web root.
+- `tools/stasis-build.sh <checkout> :towerweb:dist` -> `towerweb/dist/` (git-ignored). Copy the directory to the web root.
   No server code, no symlinks. Any static server works.
 - `dist` pulls in: `generateJavaScript` (TeaVM 0.16.0, JS target, ES2015 module, obfuscated) -> `js/towergen.js`;
   `:towergen:libraryBin` -> `data/towerlib.bin` (gzipped TGLB1); `genCodec` -> `data/visual-defaults.json`,

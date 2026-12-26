@@ -46,7 +46,7 @@ Paths are relative to `src/main/java/org/erisia/stasis/`. Design notes: `/var/li
     sweep finds that chunk loaded, its exposure kept (the write's shape updates would load it, generating it; GameTest
     `rift_crystals_wait_for_the_next_chunk`). A chunk's faces are registered once, at its first sweep; those that lie in
     the chunks beside it once, at the first sweep that finds all four loaded (`sides`; GameTest `rift_crystals_next_door_faces`).
-    Sweeps ask `Crystals.loaded`/`sidesLoaded` (`getChunkNow`), never `hasChunkAt`: that is true of a chunk still being
+    Sweeps ask `Stasis.loaded`/`sidesLoaded` (`getChunkNow`), never `hasChunkAt`: that is true of a chunk still being
     generated, and reading a block there holds the server (GameTest `rift_crystals_dont_wait_for_generation`).
   - SavedData `rift_crystals` (`buds[pos, dir, t, e, stage]`, `swept`, `sides`; without `sides`, as in older saves, each chunk's side faces are looked at once more).
   - Drops: small crystal 1 rift dust, medium 1-2 dust, large 1 shard, cluster 2-4 shards. With silk touch each crystal and the cluster

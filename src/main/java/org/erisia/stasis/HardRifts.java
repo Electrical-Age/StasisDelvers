@@ -206,7 +206,7 @@ public final class HardRifts {
             for (Iterator<Long> it = en.getValue().iterator(); it.hasNext() && budget > 0; ) {
                 long k = it.next();
                 int cx = ChunkPos.getX(k), cz = ChunkPos.getZ(k);
-                if (!level.hasChunk(cx, cz)) {   // unloaded meanwhile: it comes back on its next load
+                if (!level.hasChunk(cx, cz)) {   // unloaded meanwhile: it comes back on its next load (not Stasis.loaded: one still on its way must stay queued)
                     it.remove();
                     continue;
                 }

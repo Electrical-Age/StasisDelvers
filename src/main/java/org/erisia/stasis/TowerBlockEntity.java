@@ -780,7 +780,7 @@ public class TowerBlockEntity extends BlockEntity {
         double top = worldPosition.getY() + TowerBlock.HEIGHT + segments + 0.5;
         double sx = Math.cos(a) >= 0 ? stretch.e() : stretch.w(), sz = Math.sin(a) >= 0 ? stretch.s() : stretch.n();
         int tx = (int) Math.floor(cx + Math.cos(a) * r * sx), tz = (int) Math.floor(cz + Math.sin(a) * r * sz);
-        double ty = sl.hasChunkAt(new BlockPos(tx, 0, tz))
+        double ty = Stasis.loaded(sl, tx, tz)
             ? sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, tx, tz) : worldPosition.getY();
         return new StasisNet.Bolt(cx, top, cz, tx + 0.5, ty, tz + 0.5, rnd.nextInt(), hush);
     }

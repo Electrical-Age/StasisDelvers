@@ -16,6 +16,7 @@ Kept current by the weekly consolidation (first: 2026-11-21).
 | FE per J (EA's ratio, 4/3) | `TowerBlockEntity.FE_PER_J` | a block entity's own `4.0 / 3.0` literal |
 | A block entity's FE store | extend `BlockEntityStore` (insert-only, marks the block entity changed) | another `SimpleEnergyHandler` inner class |
 | Energy and power text on consoles | EA's `mods.eln.api.Meters` (`watts`, `joules`) | hand-formatted kW/kJ strings |
+| Is this chunk loaded (before reading a block or height)? | `Stasis.loaded` (never loads or waits); `Crystals.sidesLoaded` before a `setBlock` that updates its neighbours | `hasChunk`, `hasChunkAt` or `isLoaded` on the server thread: true as soon as a chunk is wanted, and the read then waits for its generation (on purpose: HardRifts, to tell unloaded from still on its way; the room machines, whose rooms must not switch off because a wall's chunk is late) |
 | Clamp | `Math.clamp` (throws if min > max or a bound is NaN; a NaN value stays NaN), or `Mth.clamp` (never throws: needed where the bounds can cross). towergen has no Minecraft: `Math.clamp` | a private `clamp`, or `Math.max(lo, Math.min(hi, v))` in new code |
 | Chunk column keys | `ChunkPos.pack` / `getX` / `getZ` for a set or map of chunks. `SpreadTiles.key` is the near-copy (x in the high half, where `ChunkPos` has z: don't mix the two; `StasisPost.surface` packs its columns inline the same way). `Strata.key` (3D cells) and `EndRift.key` (part and chunk) pack other things and are not copies | another hand-packed (x, z) long |
 | Lerp | `Mth.lerp` | a private `lerp` |

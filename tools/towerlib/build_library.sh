@@ -7,7 +7,7 @@
 # OUT/p3a_goldens.json.gz -> towergen/src/test/resources/ (goldens, full), and runs :towergen:libraryBin (TGLB1 for
 # towerweb) and :towergen:test. Review `git diff --stat` before committing.
 # Env: TOWERLIB_CACHE, TOWERLIB_OUT (see paths.py), P3A_PROCS, GRADLE (default: ./gradlew; on the lab box
-# GRADLE=/var/lib/mclab/agent/tools/stasis-build.sh), NO_INSTALL=1 (build only).
+# GRADLE="/var/lib/mclab/agent/tools/stasis-build.sh <checkout>"), NO_INSTALL=1 (build only).
 # Python deps (numpy, scipy >= 1.6 for HiGHS) come from nixpkgs:
 #   nix-shell -p 'python3.withPackages(p: [p.numpy p.scipy])'
 set -e

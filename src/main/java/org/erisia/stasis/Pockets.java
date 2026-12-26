@@ -134,7 +134,7 @@ public final class Pockets {
         int seed = Deeps.seed(level);
         if (seed == 0) return null;
         // not above the ground: a sky rift's strata "cavities" are open sky (they showed as black blobs: AdventurAgent)
-        if (level.hasChunkAt(new net.minecraft.core.BlockPos(x, 0, z))
+        if (Stasis.loaded(level, x, z)
             && y > level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1) return null;
         return strataAt(seed, x, y, z);
     }

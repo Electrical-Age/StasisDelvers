@@ -279,7 +279,7 @@ public class LanceBlockEntity extends BlockEntity {
         if (tip != null && Storms.at(sl, tip.getX(), tip.getY(), tip.getZ()) > 0) return true;
         float[] c = StaticDeeps.core(g.deep());
         int x = (int) Math.floor(c[0]), z = (int) Math.floor(c[2]);
-        if (!sl.hasChunkAt(new BlockPos(x, 0, z))) return false;
+        if (!Stasis.loaded(sl, x, z)) return false;
         int y = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         return Storms.at(sl, x, y, z) > 0;
     }

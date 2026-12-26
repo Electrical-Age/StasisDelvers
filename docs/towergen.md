@@ -82,10 +82,10 @@
   `build`, `positions`, `normals`, `parts`, `randomLayout`).
 - `towerweb/src/gen/java/org/erisia/stasis/towerweb/GenCodec.java`: runs at build time and generates
   `VisualParamsCodec`/`SolverParamsCodec`, the defaults and the key docs. TeaVM has no record reflection.
-- `/var/lib/mclab/agent/tools/stasis-build.sh :towerweb:dist` builds `towerweb/dist/` (git-ignored); copy it to the web root.
+- `/var/lib/mclab/agent/tools/stasis-build.sh <checkout> :towerweb:dist` builds `towerweb/dist/` (git-ignored); copy it to the web root.
   The root `build` compiles towerweb's Java but doesn't run TeaVM.
 
 ## Tests and commands
-- `/var/lib/mclab/agent/tools/stasis-build.sh :towergen:test`: fast; excludes the `slow` tag; part of the root `build`.
+- `/var/lib/mclab/agent/tools/stasis-build.sh <checkout> :towergen:test`: fast; excludes the `slow` tag; part of the root `build`.
 - `./gradlew :towergen:slowTest -Dtowergen.random=N -Dtowergen.seed=S`: timings and random layouts.
 - After changing the library or `Consts`, regenerate the goldens with `tools/towerlib` (see towergen/NOTES.md).

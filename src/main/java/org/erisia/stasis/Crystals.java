@@ -211,7 +211,7 @@ public final class Crystals {
             Bud b = en.getValue();
             Direction dir = Direction.from3DDataValue(b.dir);
             m.setWithOffset(pos, dir.getOpposite());
-            if (!loaded(level, m)) continue;   // (its budding block's chunk isn't loaded: later)
+            if (!Stasis.loaded(level, m.getX(), m.getZ())) continue;   // (its budding block's chunk isn't loaded: later)
             if (!level.getBlockState(m).is(budding)) {
                 it.remove();   // the budding block is gone
                 data.setDirty();
@@ -246,16 +246,10 @@ public final class Crystals {
         }
     }
 
-    /** Is pos's chunk loaded in full now? Asks without loading or waiting: hasChunkAt is true as soon as a chunk is wanted,
-     *  and reading a block of one still being generated holds the server until it is done. */
-    static boolean loaded(ServerLevel level, BlockPos pos) {
-        return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
-    }
-
     /** Are the chunks of pos and the blocks round it loaded in full now? A block set there without UPDATE_KNOWN_SHAPE reads
      *  all of them. */
     static boolean sidesLoaded(ServerLevel level, BlockPos pos) {
-        for (Direction d : Direction.Plane.HORIZONTAL) if (!loaded(level, pos.relative(d))) return false;
+        for (Direction d : Direction.Plane.HORIZONTAL) if (!Stasis.loaded(level, pos.getX() + d.getStepX(), pos.getZ() + d.getStepZ())) return false;
         return true;
     }
 

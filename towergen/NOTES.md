@@ -31,7 +31,7 @@ mesh. `towergen` has no Minecraft or NeoForge dependency (and no third-party dep
 - `towerview/`: the viewer (`Main` CLI, `Raster` software renderer, `Interactive` LWJGL window), `shell.nix`, `run.sh`.
 
 ## Running
-- Tests: `tools/stasis-build.sh :towergen:test` (goldens, mesh determinism, last-resort layouts; ~5 s, part of the
+- Tests: `tools/stasis-build.sh <checkout> :towergen:test` (goldens, mesh determinism, last-resort layouts; ~5 s, part of the
   root `build`). Slow tests: `./gradlew :towergen:slowTest [-Dtowergen.random=400 -Dtowergen.seed=7]` (timings, random
   layouts).
 - Viewer: `towerview/run.sh render ../towergen/layouts/H64max.json --q 1.0 --out /tmp/tv [--shots a215,close]

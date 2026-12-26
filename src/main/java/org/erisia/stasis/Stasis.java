@@ -155,6 +155,16 @@ public final class Stasis {
         return StasisConfig.enabled && (stops(level) || Rooms.anySlow(level));
     }
 
+    /**
+     * Is the chunk of block column (x, z) loaded in full now? Asks without loading or waiting: on the server, hasChunk and
+     * hasChunkAt are true as soon as a chunk is wanted, and reading a block or height of one still being generated holds
+     * the server until it is done. (Off the server thread, where getChunkNow has no answer, it is hasChunk.)
+     */
+    public static boolean loaded(Level level, int x, int z) {
+        if (level instanceof ServerLevel sl && sl.getServer().isSameThread()) return sl.getChunkSource().getChunkNow(x >> 4, z >> 4) != null;
+        return level.hasChunk(x >> 4, z >> 4);
+    }
+
     private static boolean inSpawn(Level level, int cx, int cz) {
         int r = StasisConfig.spawnRadius;
         if (r < 0) return false;

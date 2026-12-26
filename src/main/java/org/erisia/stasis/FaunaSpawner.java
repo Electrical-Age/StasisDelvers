@@ -93,7 +93,7 @@ public final class FaunaSpawner {
         var r = level.getRandom();
         double ang = r.nextDouble() * Math.PI * 2, dist = 16 + r.nextDouble() * 32;
         int x = p.getBlockX() + (int) Math.round(Math.cos(ang) * dist), z = p.getBlockZ() + (int) Math.round(Math.sin(ang) * dist);
-        if (!level.hasChunkAt(new BlockPos(x, 0, z))) return null;
+        if (!Stasis.loaded(level, x, z)) return null;
         for (int y = p.getBlockY() + 8; y >= p.getBlockY() - 16; y--) {
             BlockPos q = new BlockPos(x, y, z);
             if (standable(level, q)) return RiftFauna.inStopped(level, q) && !Stasis.isRunning(level, q) ? q : null;

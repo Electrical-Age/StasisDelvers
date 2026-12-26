@@ -46,7 +46,7 @@ tools/towerlib/build_library.sh goldens   # 7 test layouts (solves missing keys)
 tools/towerlib/build_library.sh full      # everything: ~30 min wall on 8 processes from an empty cache
 ```
 Env: `TOWERLIB_CACHE` (default `tools/towerlib/cache`, git-ignored), `TOWERLIB_OUT` (default `tools/towerlib/out`),
-`P3A_PROCS` (8), `GRADLE` (default `./gradlew`; lab box: `/var/lib/mclab/agent/tools/stasis-build.sh`),
+`P3A_PROCS` (8), `GRADLE` (default `./gradlew`; lab box: `"/var/lib/mclab/agent/tools/stasis-build.sh <checkout>"`),
 `NO_INSTALL=1`, `TOWERLIB_DATE` (fixed provenance date). `P3A_STRENGTH` (default 1.4 in `fem.py`, 1.0 before 2026-10-17): a factor on
 every allowable stress (`SIG_T`, `SIG_C0`, `SIG_CAB`; not E); the library is built with it, so the cache is only valid
 for one value (use a new `TOWERLIB_CACHE` per value). The complete solve cache of the shipped library (strength x1.4, 2026-10-17) is

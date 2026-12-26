@@ -233,7 +233,7 @@ public class PossessedStatue extends PathfinderMob {
                 for (int dz = -d; dz <= d; dz += 2) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != d) continue;   // (the shell only)
                     int x = at.getX() + dx, z = at.getZ() + dz;
-                    if (!level.hasChunkAt(q.set(x, at.getY(), z))) continue;
+                    if (!Stasis.loaded(level, x, z)) continue;
                     int y = ground ? level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) : at.getY();
                     for (int dy : ground ? GROUND : NEAR) {
                         q.set(x, y + dy, z);
@@ -252,7 +252,7 @@ public class PossessedStatue extends PathfinderMob {
                 for (int dz = -d; dz <= d; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != d) continue;   // (the shell only)
                     int x = at.getX() + dx, z = at.getZ() + dz;
-                    if (!level.hasChunkAt(q.set(x, at.getY(), z))) continue;
+                    if (!Stasis.loaded(level, x, z)) continue;
                     for (int dy : new int[]{0, 1, -1, 2, -2, 3, -3, 4, -4, 6, -6, 8, -8}) {
                         q.set(x, at.getY() + dy, z);
                         if (Remains.inRiftCore(level, q) || !FaunaSpawner.standable(level, q) || !RiftFauna.inStopped(level, q)) continue;
