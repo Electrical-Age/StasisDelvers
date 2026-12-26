@@ -51,7 +51,7 @@ item_ids:
   * **Current-Oriented:** 48 V, 40 kJ, 1000 W (40 s at rated load), for heavy short bursts.
   * **Voltage-Oriented:** 230 V, 60 kJ, 250 W. **Life-Oriented:** as Cost-Oriented, but wears 8× slower.
 * **Low Voltage Switch:** Connects at its front and back edges.
-* **Lamp sockets and early bulbs:** Simple Lamp Socket and Wall Lamp Socket are placed in wireless `Powered by Lamp Supply` mode. Right-click and switch the button to `Powered by cable` before wiring; a cable kit refuses to connect until you do. Early 48 V bulbs are the **Small 48 V Carbon** (15 W) and the **48 V Carbon** (25 W). Bulbs return internally to 0 V, so the circuit only closes through the battery's grounded minus. A lamp at too low a voltage stays dark.
+* **Lamp sockets and early bulbs:** Simple Lamp Socket and Wall Lamp Socket are placed in wireless `Powered by Lamp Supply` mode. Right-click and switch the button to `Powered by cable` before wiring; a cable kit refuses to connect until you do. Early 48 V bulbs are the **Small 48 V Carbon Incandescent Light Bulb** (15 W) and the **48 V Carbon Incandescent Light Bulb** (25 W). Bulbs return internally to 0 V, so the circuit only closes through the battery's grounded minus. A lamp at too low a voltage stays dark.
 * **Rubber and resin:** A **Tree Resin Collector** works on any trunk with at least 4 leaves within 2 blocks. Yield is 0.75 resin per hour per trunk log, or 2.25 on Rubber Fig, split among collectors on the same face. A pot holds 2 resin; anything past that is lost, and collection stops while the chunk is unloaded. Smelt **Tree Resin → Raw Rubber → Rubber** in a furnace.
 
 ## Voltage tiers and cables
@@ -95,7 +95,7 @@ A **Transformer (DC-DC)** couples two voltage tiers; the full reference is [The 
 
 ## Circuit protection
 
-On an overloaded net, **only one failure occurs per tick: the single weakest component on the net**, relieving stress on everything else. Put a **Fuse** or **Breaker** at the head of each branch so it opens before cables or machines burn.
+On an overloaded net, **only one failure occurs per tick: the single weakest component on the net**, relieving stress on everything else. Put a **Fuse** or **Electrical Breaker** at the head of each branch so it opens before cables or machines burn.
 
 * **Electrical Fuse Holder + Lead Fuse:** One fuse type fits any cable. Right-click the holder with a Lead Fuse to load it; an empty-hand click opens its screen to set its **rating** in amps or remove a fuse (including a blown one). Blows at **~1.08×** its set rating (21 A if unset). The holder never burns.
 * **Electrical Breaker:** Its screen sets its **trip current** in amps and its `U_min` / `U_max` voltage window. Default `U_max` is **48 V**: raise `U_max` before connecting a 230 V or 400 V line, or it trips at once.

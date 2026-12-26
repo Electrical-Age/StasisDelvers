@@ -72,7 +72,7 @@ Fault codes: `1` obstruction, `2` overheated, `3` rail missing or broken, `4` li
 
 ### Building the elevator
 
-1. **Drive and shaft:** Place the **Linear Servo Drive** at the foot of the shaft with a **Servo Rail** mast of 2 to 32 blocks on top and **230 V on its back**. The **3 × 3 × 3** cabin rides in front of the drive (open at the front); keep that 3 × 3 shaft clear up to 3 blocks above the top stop.
+1. **Drive and shaft:** Place the **230 V Linear Servo Drive** at the foot of the shaft with a **Servo Rail** mast of 2 to 32 blocks on top and **230 V on its back**. The **3 × 3 × 3** cabin rides in front of the drive (open at the front); keep that 3 × 3 shaft clear up to 3 blocks above the top stop.
 2. **Drive pins:** All six pins sit along the floor edges of the two flanks (three per flank, listed left-to-right when facing each flank):
    * **Left flank** (the flank on your left when standing in the car shaft facing the drive): in-position, **setpoint** (middle), position.
    * **Right flank** (opposite): fault, **enable** (middle), violet **bus** pin.
@@ -81,7 +81,7 @@ Fault codes: `1` obstruction, `2` overheated, `3` rail missing or broken, `4` li
 4. **Car panel:** Twelve slots (3 across × 4 down) on the cabin's back wall. Right-click a slot with an Addressable Button or Light to install it; sneak-click with an empty hand to remove it. **"Car panel from"** in the drive's screen sets the first slot's address, incrementing left-to-right, top-to-bottom. The panel rides on the drive's own bus and needs no extra cable.
 5. **Landings:** Place an Addressable Button by each door on the shaft bus, and a Floor Sensor at each landing if your controller discovers floors automatically.
 
-A [Computer](computer.md#the-elevator-floppy) with the **Elevator floppy** provides a ready-made controller.
+A [48 V Computer](computer.md#the-elevator-floppy) with the **Elevator floppy** provides a ready-made controller.
 
 ### Level runs
 

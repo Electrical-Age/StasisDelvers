@@ -35,7 +35,7 @@ Gather four parts before you touch the wall:
 * **Single-Use Battery:** it comes off the bench full at **48 V**, rated **500 W**, holding **120 kJ**. Never try to recharge it when it runs dry; pushing current back into it only cooks it until it burns. Inspect its opposite side faces along the bottom edge to find the **+** and **−** plugs.
 * **Ground Cable:** it mounts on a block face and offers one pin.
 * **Low Voltage Switch:** it connects at its front and back edges.
-* **Lamp Socket and bulb:** a **Simple Lamp Socket** or **Wall Lamp Socket**, and either a **Small 48 V Carbon** bulb at 15 W or a **48 V Carbon** bulb at 25 W.
+* **Lamp Socket and bulb:** a **Simple Lamp Socket** or **Wall Lamp Socket**, and either a **Small 48 V Carbon Incandescent Light Bulb** at 15 W or a **48 V Carbon Incandescent Light Bulb** at 25 W.
 
 Set the battery down with both plugged faces reachable, then place the switch, the socket, and the Ground Cable nearby.
 
