@@ -1283,6 +1283,31 @@ public final class StasisGameTests {
                 remove(h, p);
             };
         }));
+        // the stasis suit's tooltip says why the armour bar is empty (lashtear), and that is true: no armour points, and a
+        // charged piece absorbs a share of a hit, an empty one nothing; the Delver suit has armour points and no such line
+        CASES.put("stasis_armor_tooltip", new Spec(1, (h, c) -> () -> {
+            for (var i : java.util.List.of(org.erisia.stasis.StasisRegistry.STASIS_HELMET.get(), org.erisia.stasis.StasisRegistry.STASIS_CHEST.get(),
+                org.erisia.stasis.StasisRegistry.STASIS_LEGS.get(), org.erisia.stasis.StasisRegistry.STASIS_BOOTS.get(),
+                org.erisia.stasis.StasisRegistry.DELVER_CHEST.get())) {
+                boolean stasis = i instanceof org.erisia.stasis.StasisArmorItem;
+                var s = new net.minecraft.world.item.ItemStack(i);
+                var lines = new java.util.ArrayList<String>();
+                i.appendHoverText(s, net.minecraft.world.item.Item.TooltipContext.EMPTY, net.minecraft.world.item.component.TooltipDisplay.DEFAULT,
+                    t -> lines.add(t.getString()), net.minecraft.world.item.TooltipFlag.NORMAL);
+                String all = String.join(" | ", lines);
+                c.check(i + ": says it has no armour points only if it is the stasis suit", all.contains("No armour points") == stasis, all);
+                double[] points = {0};
+                s.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY)
+                    .modifiers().forEach(m -> { if (m.attribute().is(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR)) points[0] += m.modifier().amount(); });
+                c.check(i + ": armour points " + points[0], points[0] > 0 != stasis, all);
+                if (i instanceof org.erisia.stasis.StasisArmorItem a) {
+                    double empty = a.absorbRatio(s);
+                    a.setEnergy(s, a.getEnergyMax(s));
+                    double full = a.absorbRatio(s);
+                    c.check(i + ": empty absorbs nothing, charged a share", empty == 0 && full > 0 && full < 1, empty + ", " + full);
+                }
+            }
+        }));
         // towers: height sets the radius; half a store starts the field; an empty store collapses it over 15 s
         // survey poles extend like scaffolding: the mast from anywhere on it, booms outward, sneaking starts a boom
         CASES.put("poles_extend_like_scaffolding", new Spec(25, (h, c) -> {

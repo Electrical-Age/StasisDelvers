@@ -58,8 +58,8 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
   - `protect(p, factor)`, `delverOnly`, `protectsWithoutDraw`
 - `TimeSuit.java`: the interface with `stasisDraw` (W). Energy lives in item custom data `stasisdelvers_energy`,
   so EA chargers (`IItemEnergyBattery`) and the suit share one number.
-- `DelverSuitItem.java`: a cheap suit with no armour, draw 10 W per piece (`StasisRegistry`).
-  `StasisArmorItem.java`: EA E-Coal armour (`ElectricalArmor`) that also protects.
+- `DelverSuitItem.java`: a cheap suit with leather's armour points, draw 10 W per piece (`StasisRegistry`).
+  `StasisArmorItem.java`: EA E-Coal armour (`ElectricalArmor`: no armour points, its charge absorbs a share of each hit; the tooltip says so) that also protects.
   `SuitUpgradeRecipe.java`: Delver to stasis piece, keeping the charge (recipe type `stasisdelvers:suit_upgrade`).
 - `Capacitors.java` / `CapacitorItem.java`: rift capacitors absorb the mist surcharge and the Delver creep
   (`absorb`, `drawFactor`). A raw shard takes half and crumbles after `SHARD_SECONDS`. EA chargers vent them.
