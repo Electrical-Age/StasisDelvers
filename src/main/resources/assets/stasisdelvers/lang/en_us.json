@@ -144,7 +144,7 @@
   "jade.stasisdelvers.stilled_liquid": "Stopped: dig with a shovel",
   "jade.stasisdelvers.stopped_liquid": "Stopped: a shovel clears it away, but gives nothing",
   "config.jade.plugin_stasisdelvers.stilled_liquid": "Stilled liquid shovel hint",
-  "item.stasisdelvers.stasis_armor.tooltip": "No armour points: its charge absorbs part of each hit instead.",
+  "item.stasisdelvers.stasis_armor.tooltip": "No base armour: protects only while charged.",
   "item.stasisdelvers.charge": "Charge: %s %% (%s of %s)",
   "item.stasisdelvers.rift_pendant.tooltip": "Holds off the stillness: %s:%s left",
   "message.stasisdelvers.pendant_crumbled": "The crystal on your pendant crumbles to dust",

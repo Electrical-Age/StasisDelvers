@@ -1295,7 +1295,7 @@ public final class StasisGameTests {
                 i.appendHoverText(s, net.minecraft.world.item.Item.TooltipContext.EMPTY, net.minecraft.world.item.component.TooltipDisplay.DEFAULT,
                     t -> lines.add(t.getString()), net.minecraft.world.item.TooltipFlag.NORMAL);
                 String all = String.join(" | ", lines);
-                c.check(i + ": says it has no armour points only if it is the stasis suit", all.contains("No armour points") == stasis, all);
+                c.check(i + ": says it has no armour points only if it is the stasis suit", all.contains("No base armour") == stasis, all);
                 double[] points = {0};
                 s.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY)
                     .modifiers().forEach(m -> { if (m.attribute().is(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR)) points[0] += m.modifier().amount(); });
