@@ -65,7 +65,7 @@ The computer needs an address of its own (`17` to `255`) too. These wait until t
 | `(bot/turn address way)` | turns it `:left`, `:right` or `:around` |
 | `(bot/goto address station)` | sends it to a station |
 | `(bot/stop address)` | stops it at the next rail |
-| `(bot/describe address)` | returns `{:pos [x y z] :facing :north :state :idle :supply 1 :stations ["dock"]}`; raises an error if it doesn't answer |
+| `(bot/describe address)` | returns `{:pos [x y z] :facing :north :state :idle :supply 1 :modules [] :stations ["dock"]}`; when stopped, `:state` is `:fault` and `:fault` says why; raises an error if it doesn't answer |
 
 `# there and back`\
 `(forever`\
@@ -81,6 +81,8 @@ Two at once: start each with `spawn`, then `join` both.
 `(def b (spawn bot/goto`\
 `  71 "dock"))`\
 `[(join a) (join b)]`
+
+The Shell is busy until a call returns. To be able to type `(bot/stop 70)` meanwhile, start the drive with `spawn`: `(spawn bot/goto 70 "mine")`.
 
 ---
 
