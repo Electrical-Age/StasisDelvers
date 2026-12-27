@@ -17,11 +17,11 @@ A robot runs on rails, takes its power from them, and does as it is told: by han
 
 ## Rails
 
-**Robot Rail** goes on a floor, a wall or a ceiling. Placed against another rail in open air, it becomes a freestanding cage for vertical shafts or spans. Two rails connect where both have an arm towards the other. Placing a rail joins it to the one you click (rails never bend on their own); a **wrench** toggles the arm you point at.
+**Robot Rail** goes on a floor, a wall or a ceiling. Placed against another rail in open air, it becomes a freestanding cage for vertical shafts or spans. Two rails connect where both have an arm towards the other. A new rail joins the one you click, any rail whose arm points at it, and the end of a line it points at; a row it only runs past stays as it is. A **wrench** toggles the arm you point at, also one that is off.
 
 ## Power
 
-A **Rail Feeder** stands beside any rail, facing it. It takes **400 V** (up to 10 kW) at its back and powers every rail connected to that one. Its right flank (as you face the front) has a violet bus pin: one bus cable there reaches every robot on the network. Several feeders on one network share the load, and their grids stay apart. Too high a voltage trips the feeder, not the robots.
+A **Rail Feeder** stands beside any rail, facing it: placed beside a rail it turns to it, and a wrench turns it further. It takes **400 V** (up to 10 kW) at its back and powers every rail connected to that one. Its right flank (as you face the front) has a violet bus pin: one bus cable there reaches every robot on the network. Several feeders on one network share the load, and their grids stay apart. Too high a voltage trips the feeder, not the robots.
 
 Without power, a robot stops. If the power stays off for 5 seconds its order ends; once it returns, send the order again.
 
@@ -31,7 +31,7 @@ Place a **Robot Bogie** on a rail; it faces the way you look (rename it on an an
 
 It stops at the last rail before anything solid, another robot, the end of the loaded area, or stopped time. In an unloaded chunk it waits where it is; a chunk loader keeps it going.
 
-Right-click it for its controls: move it 1, 5 or 25 blocks, turn it, stop it, or send it to a station. Its lamp is green when idle, amber at work, red when something stopped it.
+Right-click it for its controls: move it 1, 5 or 25 blocks, turn it, stop it, or send it to a station. The screen stays open while it drives, up to 128 blocks away. Its lamp is green when idle, amber at work, red when something stopped it.
 
 ## The pendant
 
