@@ -112,7 +112,7 @@ Addresses: `0` broadcast, `17` to `255` devices. Colour channels are `:white` â€
 
 | call | does |
 |---|---|
-| `(bus/send target type index value)` | sends from this computer's address (`type`: `:signal`, `:press`, `:power`, `:write`, `:read`, `:reply`, `:fault`, `:arrive`, `:data`, or a number) |
+| `(bus/send target type index value)` | sends from this computer's address (`type`: `:signal`, `:press`, `:power`, `:write`, `:read`, `:reply`, `:fault`, `:data`, or a number) |
 | `(bus/raw-send target source type index value)` | sends with an explicit source address |
 | `(bus/level ch)` | colour channel level (`0..1`) |
 | `(bus/set ch level)` | sets a colour channel until overwritten |
@@ -135,8 +135,6 @@ Computers exchange `:data` packets carrying a user-chosen `index` and up to 64 b
 | `(light/set address level)` | sets a light or button lamp brightness (`0..1`) |
 | `(device/write address reg value)` | writes a device register |
 | `(device/read address reg)` | reads a device register (errors if no reply within 1 s) |
-| `(drive/move address height &opt timeout)` | moves a Linear Servo Drive to `height` and waits (errors on fault or after `timeout` s, default 60) |
-| `(drive/position address)`, `(drive/state address)` | car height, and `:idle`, `:in-position`, `:moving`, or `:fault` (`:unknown` for any other value; `drive/states` maps them) |
 
 ## Floppies
 

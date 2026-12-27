@@ -9,7 +9,6 @@ item_ids:
   - eln:ram_chip
   - eln:boot_rom_chip
   - eln:floppy_disk
-  - eln:elevator_disk
   - eln:applications_disk
 ---
 
@@ -20,7 +19,7 @@ A RISC-V machine in a cabinet: eight chip slots, two floppy drives, a terminal s
 ## Setting it up
 
 * **Power:** 48 V on the back. Draws 2 W idle and up to 60 W under load. On a brownout it **pauses**, keeping its RAM intact, and resumes when power returns.
-* **Bus pin:** On the floor edge of the right flank, at its right end (as you face that flank), matching the Linear Servo Drive. Set an address (`17` to `255`) in its screen for outgoing packets.
+* **Bus pin:** On the floor edge of the right flank, at its right end (as you face that flank). Set an address (`17` to `255`) in its screen for outgoing packets.
 * **Chips:** Slot 1 holds the boot ROM; RAM chips go in the slots after it.
   * **ROM Chip: Janet** needs RAM chips in slots 2 and 3 at least (2 MB). More slots add more RAM.
   * **ROM Chip: Floppy Boot** loads drive A's first sector into slot 2's RAM and executes it (see [Your own system](#your-own-system) below).
@@ -94,19 +93,6 @@ the choice is kept as Prefs keeps it).
 * **Gorillas:** For two players at computers on the same bus (each with an address set). Take turns throwing bananas by entering an angle (degrees up towards the other gorilla) and speed; account for wind.
 
 Click a game's field before playing so it receives keyboard focus.
-
-## The Elevator floppy
-
-A ready-made controller for the elevator on the [RS485 page](rs485-elevator.md). Place it in drive A, then:
-
-1. Run `(edit "a:/main.janet")` and adjust `settings` at the top:
-   * the drive's address,
-   * floor heights in blocks above the drive's foot, lowest first,
-   * each floor's landing button address and car panel button (`nil` if none),
-   * door wait time at each floor.
-2. Press Ctrl+S, then Reset.
-
-Pressed buttons light until the car arrives. The car continues in its current direction while calls remain ahead, then reverses. Faults or stalls appear in its window before retrying.
 
 ## Your own system
 

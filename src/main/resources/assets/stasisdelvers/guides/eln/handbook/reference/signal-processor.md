@@ -21,7 +21,7 @@ item_ids:
   * **Back, blue cap:** Input `B`.
   * **Left, green cap:** Input `C`.
   * **Always connected:** All three inputs connect to adjacent Signal Cables whether your program reads them or not.
-  * **Field-bus pin:** Sits beside the output. Use `bus.<dye>` to read or write a bus channel; see [the RS485 bus](rs485-elevator.md#the-bus).
+  * **Field-bus pin:** Sits beside the output. Use `bus.<dye>` to read or write a bus channel; see [the RS485 bus](rs485.md#the-bus).
 * **The 0..1 voltage scale:**
   * Each input reads `voltage / 5 V`, clamped to `0..1`. So 2.5 V is `0.5`, 1 V is `0.2`, and 4 V is `0.8`.
   * An unconnected input reads `0`, unless a line with a plain number sets a default, such as `A = 0.5`.
