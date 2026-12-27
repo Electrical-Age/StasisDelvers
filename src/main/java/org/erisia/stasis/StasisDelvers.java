@@ -33,11 +33,13 @@ public final class StasisDelvers {
             LOG.info("This EA has no handbook (the Ledger); its pages stay unused");
         }
         // EA's robots stop before stopped time (steady: an eddy passing over only holds one still for a while)
-        try {
-            mods.eln.robotics.bogie.RobotBogie.timeStops = (level, pos) -> !Stasis.isRunningSteady(level, pos);
-        } catch (NoClassDefFoundError e) {
-            LOG.info("This EA has no robots");
-        }
+        modBus.addListener(net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent.class, e -> e.enqueueWork(() -> {
+            try {
+                mods.eln.robotics.bogie.RobotBogie.timeStops = (level, pos) -> !Stasis.isRunningSteady(level, pos);
+            } catch (NoClassDefFoundError none) {
+                LOG.info("This EA has no robots");
+            }
+        }));
         // (only our synced config: the client config's Loading came first on clients and crashed refresh, AdventurAgent)
         modBus.addListener(ModConfigEvent.Loading.class, e -> {
             if (e.getConfig().getSpec() == StasisConfig.SPEC) StasisConfig.refresh();

@@ -51,12 +51,13 @@ Give the robot an address (`17` to `255`) on its screen, which offers a free one
 | 6 | supply: its feeders' share of full voltage (`0..1`) |
 | 7 | last stop reason (results below), `0` if none |
 | 8, 9 | sequence number and result of the last finished request |
+| 10 | sequence number of the request under way, `0` if none |
 
 Results: `0` ok, `1` blocked, `2` no rail, `3` low power, `6` edge of the loaded area, `7` stopped time, `8` invalid (or no such station), `9` busy, `10` stopped by order.
 
 ## Programs
 
-These wait until the robot finishes and return `:ok` or a reason it stopped: `:blocked`, `:no-rail`, `:low-power`, `:unloaded-edge`, `:stasis`, `:busy`, `:stopped`, `:invalid`, or `:no-reply` if it doesn't answer.
+The computer needs an address of its own (`17` to `255`) too. These wait until the robot finishes and return `:ok` or a reason it stopped: `:blocked`, `:no-rail`, `:low-power`, `:unloaded-edge`, `:stasis`, `:busy`, `:stopped`, `:invalid`, or `:no-reply` if it doesn't answer.
 
 | call | does |
 |---|---|
