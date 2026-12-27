@@ -102,12 +102,12 @@ public final class StasisEvents {
     /**
      * The client's half (as ClientLevelFastMixin): what the client moves itself (items, falling blocks, arrows) skips
      * the same ticks, or it would run ahead and be pulled back at every sync. Interpolated entities (mobs) follow the
-     * server; EA's robots, whose handler is a no-op of their own, run on the client's ticks too. The rate is over the client's own tick rate: a slowed player's client already runs at the field's pace.
+     * server. The rate is over the client's own tick rate: a slowed player's client already runs at the field's pace.
      */
     static boolean clientSlowSkips(net.minecraft.world.entity.Entity en) {
         var level = en.level();
         if (en instanceof net.minecraft.world.entity.player.Player || en.typeHolder().is(Stasis.UNBOUND) || en.isPassenger()
-            || !(en.getInterpolation() instanceof net.minecraft.world.entity.InterpolationHandler.NoOpInterpolationHandler) || !Stasis.gated(level)) return false;
+            || en.getInterpolation() != net.minecraft.world.entity.InterpolationHandler.NO_OP || !Stasis.gated(level)) return false;
         double rate = Stasis.rateAt(level, en.blockPosition());
         Boolean launch = Launches.ticksNow(en, rate, level.getGameTime());
         if (launch != null) return !launch;
