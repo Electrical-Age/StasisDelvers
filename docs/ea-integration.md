@@ -23,6 +23,9 @@ locally at `/var/lib/mclab/agent/eln/develop` (EA `develop`).
   `Stasis.speedAt` at the node, so EA's processing machines (`ElectricalMachineElement`) in an acceleration field draw
   that much more power and finish that much sooner (λ-Nero). EA's block entities are never multi-ticked
   (`Stasis.multiTickExempt`). Test: `ea_time_scale_hook` (and EA's own macerator test).
+- `mods.eln.robotics.bogie.RobotBogie.timeStops`: has time stopped at a block? A robot won't go in (`StasisDelvers` sets it
+  to the steady rule: an eddy passing over only holds a robot still for a while, as any entity). Test:
+  `ea_robot_stops_before_stopped_land`.
 - Lamp beams (flashlights, headlamp, bike lamp): EA draws them itself (`mods.eln.client.LampBeam`, off under Iris)
   and lights only the holder's block. `StasisReport` reads its beam count and `shaderPackInUse()`.
 

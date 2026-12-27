@@ -4377,6 +4377,29 @@ public final class StasisGameTests {
             return () -> c.check("EA nodes: time scale 3 in a 3x field, 1 in a normal one",
                 fast.sixNode.timeScale() == 3.0 && normal.sixNode.timeScale() == 1.0, fast.sixNode.timeScale() + " / " + normal.sixNode.timeScale());
         }));
+        // EA's robots stop before stopped land (RobotBogie.timeStops, set in StasisDelvers)
+        CASES.put("ea_robot_stops_before_stopped_land", new Spec(1, (h, c) -> {
+            var rail = mods.eln.robotics.Robotics.ROBOT_RAIL.get();
+            int arms = mods.eln.robotics.rail.RailGraph.bit(net.minecraft.core.Direction.WEST) | mods.eln.robotics.rail.RailGraph.bit(net.minecraft.core.Direction.EAST);
+            for (int x = 1; x <= 15; x++) h.setBlock(new BlockPos(x, 1, 4), rail.state(net.minecraft.core.Direction.DOWN, arms));
+            var robot = mods.eln.robotics.Robotics.ROBOT_BOGIE.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            robot.standOn(h.absolutePos(new BlockPos(1, 1, 4)), net.minecraft.core.Direction.EAST);
+            h.getLevel().addFreshEntity(robot);
+            return () -> {
+                StringBuilder wrong = new StringBuilder();
+                int runs = 0, stopped = 0;
+                for (int x = 1; x < 15; x++) {
+                    BlockPos at = h.absolutePos(new BlockPos(x, 1, 4));
+                    var r = robot.next(at, net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.EAST);
+                    boolean time = Stasis.isRunningSteady(h.getLevel(), at.east());
+                    if (time) runs++;
+                    else stopped++;
+                    if (r != (time ? mods.eln.robotics.bogie.Protocol.Result.OK : mods.eln.robotics.bogie.Protocol.Result.STASIS)) wrong.append(" x=").append(x).append(": ").append(r);
+                }
+                robot.discard();
+                c.check("a robot goes on where time runs, and not into stopped land", wrong.isEmpty() && runs > 0 && stopped > 0, runs + " run, " + stopped + " stopped;" + wrong);
+            };
+        }, true, true));
         // frozen cables still show their connections (Baughn: they looked cut), while staying out of the simulation
         CASES.put("ea_frozen_cables_look_connected", new Spec(20, (h, c) -> {
             var a = eaSix(h, new BlockPos(12, 1, 2), 4 + (32 << 6));

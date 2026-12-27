@@ -19,6 +19,7 @@ A program is a set of cooperative tasks. While every task waits, the computer id
 | call | does |
 |---|---|
 | `(spawn f & args)` | runs `(f ;args)` as its own task |
+| `(join task)` | waits for a task (what `spawn` returned) to end; returns its result, or raises its error |
 | `(sleep s)` | waits `s` seconds of computer time (other tasks run meanwhile) |
 | `(now)`, `(ticks)` | computer clock in seconds or ticks (20 per second while running) |
 | `(world-time)` | the world's time: `{:day :hour :minute :ticks}`, as the menu bar shows it; it jumps when players sleep |
@@ -126,7 +127,7 @@ Addresses: `0` broadcast, `17` to `255` devices. Colour channels are `:white` â€
 
 Packets are structs: `{:target :source :type :index :value}`. A computer can send at most 16 packets per tick.
 
-Computers exchange `:data` packets carrying a user-chosen `index` and up to 64 bytes (`(bus/send 42 :data 1 "hello")`, or target `0` to broadcast). Devices ignore `:data` packets.
+Computers exchange `:data` packets carrying a user-chosen `index` and up to 64 bytes (`(bus/send 42 :data 1 "hello")`, or target `0` to broadcast). Devices ignore `:data` packets, except [robots](robots.md).
 
 ## Devices
 
@@ -135,6 +136,8 @@ Computers exchange `:data` packets carrying a user-chosen `index` and up to 64 b
 | `(light/set address level)` | sets a light or button lamp brightness (`0..1`) |
 | `(device/write address reg value)` | writes a device register |
 | `(device/read address reg)` | reads a device register (errors if no reply within 1 s) |
+
+Robots have calls of their own: see [Robots](robots.md#programs).
 
 ## Floppies
 
