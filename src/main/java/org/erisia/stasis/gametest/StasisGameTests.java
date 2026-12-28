@@ -7396,9 +7396,9 @@ public final class StasisGameTests {
             int[] hollowAir = new int[2];
             boolean[] sentinelKept = new boolean[1];
             BlockPos sentinel = ea.above(2);
-            // (the test server ticks unthrottled, and a chunk near the room waits for its entities to load from disk:
-            // look each tick until every chunk is done, for at most 1200 ticks: unthrottled, 420 ticks were sometimes too few
-            // real seconds for one chunk's entities to load, "loaded no entities ticking")
+            // (the test server ticks unthrottled, and a chunk near the room waits for its neighbours to be made and its
+            // entities to load, which takes real time: look each tick until every chunk is done, for at most 1200 ticks,
+            // the later ones slowed. 420 and 1200 unthrottled ticks were sometimes over first: "no entities, not ticking")
             boolean[] phase2 = new boolean[1];
             Runnable second = () -> {
                 var r = org.erisia.stasis.PendingGates.testRoom(level, centre);
@@ -7415,6 +7415,7 @@ public final class StasisGameTests {
                 // dripstone grown into it, which DeepFeature.speleothem no longer does; that has a check of its own. Any
                 // dripstone here is the mod's: the test server's world is superflat without decoration, and the rock is
                 // filled in by the test, so vanilla's dripstone caves never reach it)
+                // (the hollow's size goes by the place: 29 to 104 blocks in 61 logged runs)
                 List<String> leftover = new ArrayList<>();
                 int dripstone = 0;
                 for (BlockPos q : BlockPos.betweenClosed(centre.offset(-6, -6, -6), centre.offset(6, 6, 6))) {
@@ -7428,7 +7429,7 @@ public final class StasisGameTests {
                             + String.format(" s %.2f", s));
                     }
                 }
-                c.check("the rift's core is carved hollow", hollowAir[1] > 30 && hollowAir[0] >= hollowAir[1] * 0.95,
+                c.check("the rift's core is carved hollow", hollowAir[1] >= 20 && hollowAir[0] >= hollowAir[1] * 0.95,
                     hollowAir[0] + " of " + hollowAir[1] + (leftover.isEmpty() ? "" : "; left (from the centre): " + leftover));
                 c.check("no dripstone grew into the hollow (it stops at the edge, StaticDeeps.HOLLOW)", dripstone == 0, leftover.toString());
                 c.check("the EA node went with its block", mods.eln.node.NodeManager.instance.getNodeFromCoordonate(eaAt) == null
@@ -7458,10 +7459,14 @@ public final class StasisGameTests {
             };
             for (int t = 1; t <= 1200; t++) {
                 boolean last = t == 1200;
+                int late = t;
                 h.runAfterDelay(t, () -> {
                     if (phase2[0]) return;
                     var r = org.erisia.stasis.PendingGates.testRoom(level, centre);
-                    if (!last && (r == null || !r.carved().containsAll(chunks) || !r.shattered().containsAll(chunks))) return;
+                    if (!last && (r == null || !r.carved().containsAll(chunks) || !r.shattered().containsAll(chunks))) {
+                        if (late > 200) java.util.concurrent.locks.LockSupport.parkNanos(10_000_000);   // (making and loading chunks needs time, not ticks: up to 10 s more)
+                        return;
+                    }
                     phase2[0] = true;
                     second.run();
                 });
