@@ -55,6 +55,8 @@ The robot's screen has buttons for the mast and the saw.
 
 One use of the saw takes the whole tree from the height of the blade up: leaves first, then the trunk. Each block is paid for from the rail. The harvest goes into the robot's crates, or to the ground if there is no room.
 
+Plant trees at least 5 blocks apart: 4 apart, the neighbour loses many of its leaves, and 3 apart it is felled as well.
+
 At the screen or with a pendant, the saw cuts in **your** name. From a computer it cuts in the name of whoever placed the robot. Land claims apply to that player; what they may not break stays.
 
 ## The dock
