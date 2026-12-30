@@ -478,7 +478,7 @@ public final class StasisGameTests {
                 w.discard();
             };
         }));
-        // trainmod's trackside equipment: only Rift types work in stopped land (Baughn and jrddunbr 2026-12-29). Signals
+        // trainmod's signals: only Rift types work in stopped land (Baughn and jrddunbr 2026-12-29). They are
         // made from the crafted kits; a running one's tick puts a wrong aspect (Clear) back to Stop (it has no dispatcher)
         CASES.put("trackside_signals", new Spec(12, (h, c) -> {
             ServerLevel level = h.getLevel();
@@ -531,67 +531,35 @@ public final class StasisGameTests {
                 remove(h, p);
             };
         }));
-        // a click, redstone and the dispatcher move points in stopped land only by a Rift stand; a plain stand's click
-        // waits for time and then throws once
-        CASES.put("trackside_stands", new Spec(40, (h, c) -> {
+        // every switch stand works in stopped land, by hand and by redstone (Baughn 2026-12-30, 1587708061970079805)
+        CASES.put("trackside_stands", new Spec(8, (h, c) -> {
             ServerLevel level = h.getLevel();
             ServerPlayer p = survivalPlayer(h, new Vec3(9.5, 1.0, 0.5), true);
             var wye = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("trainmod", "wye_rail")).defaultBlockState();
-            // rows of stand, points (and redstone): clicked plain, clicked Rift, powered plain, powered Rift
-            BlockPos[] points = new BlockPos[4], stands = new BlockPos[4];
-            for (int i = 0; i < 4; i++) {
-                points[i] = h.absolutePos(new BlockPos(12, 1, 2 * i));
+            // two sets of points, each with a stand: one clicked, one powered
+            BlockPos[] points = new BlockPos[2], stands = new BlockPos[2];
+            for (int i = 0; i < 2; i++) {
+                points[i] = h.absolutePos(new BlockPos(12, 1, 2 + 3 * i));
                 stands[i] = points[i].west();
                 level.setBlock(points[i], wye, 3);
-                placeOn(p, stands[i].below(), i % 2 == 0 ? new ItemStack(trainmodItem("switch_stand")) : trackside(level, "rift_switch_stand"));
+                placeOn(p, stands[i].below(), new ItemStack(trainmodItem("switch_stand")));
             }
-            c.check("the rails are points", level.getBlockEntity(points[0]) != null, "" + level.getBlockState(points[0]));
-            c.check("they stand in stopped land", !Stasis.isRunning(level, points[0]) && !Stasis.isRunning(level, points[3]), "");
+            c.check("they stand in stopped land", !Stasis.isRunning(level, points[0]) && !Stasis.isRunning(level, points[1]), "");
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            for (int i = 0; i < 2; i++)
-                p.gameMode.useItemOn(p, level, ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND,
-                    new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(stands[i]), net.minecraft.core.Direction.UP, stands[i], false));
-            for (int i = 2; i < 4; i++) level.setBlock(points[i].east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
-            boolean[] vetoed = new boolean[2];
-            for (int i = 0; i < 2; i++) {
-                vetoed[i] = Dispatch.refused(level, points[i], java.util.Optional.of(stands[i]));
-            }
-            c.check("the dispatcher may throw the Rift stand's points, not the plain one's", vetoed[0] && !vetoed[1], vetoed[0] + " " + vetoed[1]);
-            c.check("nor points with no stand", Dispatch.refused(level, points[0], java.util.Optional.empty()), "");
+            p.gameMode.useItemOn(p, level, ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(stands[0]), net.minecraft.core.Direction.UP, stands[0], false));
+            level.setBlock(points[1].east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
             java.util.function.IntPredicate thrown = i -> level.getBlockState(points[i]).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED);
-            java.util.function.IntPredicate waits = i -> org.erisia.stasis.compat.trainmod.Trackside.pending(level.getBlockState(stands[i]));
-            int[] changes = {0};
-            h.runAfterDelay(8, () -> {
-                c.check("the plain stand's click waits", !thrown.test(0) && waits.test(0), thrown.test(0) + " " + waits.test(0));
-                c.check("the Rift stand's click throws the points", thrown.test(1) && !waits.test(1), thrown.test(1) + " " + waits.test(1));
-                c.check("redstone throws no points of a plain stand", !thrown.test(2), "");
-                c.check("redstone throws a Rift stand's", thrown.test(3), "");
-                Vec3 at = h.absoluteVec(new Vec3(12.5, 2.5, 4.5));
-                Field f = FieldData.get(level).add(level, at.x, at.y, at.z, 8);
-                c.cleanup.add(() -> FieldData.get(level).remove(level, f.id()));
-            });
-            boolean[] was = {false};
-            for (int t = 1; t < 38; t++) h.runAfterDelay(t, () -> {
-                if (thrown.test(0) != was[0]) changes[0]++;
-                was[0] = thrown.test(0);
-            });
             return () -> {
-                c.check("time runs: the plain stand's click throws, once", thrown.test(0) && !waits.test(0) && changes[0] == 1, thrown.test(0) + " " + waits.test(0) + " " + changes[0]);
-                c.check("and the redstone's", thrown.test(2), "");
-                c.check("the Rift ones stay thrown", thrown.test(1) && thrown.test(3), "");
+                c.check("a click throws the points", thrown.test(0), "");
+                c.check("redstone throws them", thrown.test(1), "");
                 remove(h, p);
             };
         }));
-        // a Rift detector's block entity ticks in stopped land; each Rift kit is made of its plain one and a crystal, and
-        // only of the plain one; the catenary still takes a crystal, the plain searchlight none
-        CASES.put("trackside_detector_and_recipes", new Spec(1, (h, c) -> () -> {
+        // each Rift signal is made of its plain kit and a crystal, and only of the plain one; the catenary still takes a
+        // crystal, the plain searchlight none
+        CASES.put("trackside_recipes", new Spec(1, (h, c) -> () -> {
             ServerLevel level = h.getLevel();
-            BlockPos at = h.absolutePos(new BlockPos(12, 1, 4));
-            level.setBlock(at, BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("trainmod", "defect_detector")).defaultBlockState(), 2);
-            c.check("a plain detector is held in stopped land", !Stasis.isRunning(level, at) && !Stasis.exemptBlockEntity(level, at), "");
-            level.getBlockEntity(at).applyComponentsFromItemStack(trackside(level, "rift_defect_detector"));
-            c.check("a Rift one ticks", Stasis.exemptBlockEntity(level, at), "" + org.ja4.trainmod.api.TracksideEquipment.DEFECT_DETECTOR.type(level, at));
-            level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
             ItemStack crystal = new ItemStack(org.erisia.stasis.StasisRegistry.RIFT_CRYSTAL_SMALL.get());
             for (String n : StasisGameTests.RIFT_KITS.keySet()) {
                 ItemStack kit = trackside(level, n);
@@ -8468,19 +8436,9 @@ public final class StasisGameTests {
         return (org.erisia.stasis.TowerBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(base));
     }
 
-    /** trainmod's dispatcher wants these points thrown. A class of its own: verifying the event's use loads it, and
-     *  StasisGameTests is loaded without trainmod too. */
-    static final class Dispatch {
-        static boolean refused(ServerLevel level, BlockPos points, java.util.Optional<BlockPos> stand) {
-            return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new org.ja4.trainmod.api.AutomaticPointThrowEvent(level, points, stand,
-                stand.flatMap(s -> org.ja4.trainmod.api.TracksideEquipment.SWITCH_MOTOR.type(level, s)), true,
-                org.ja4.trainmod.api.AutomaticPointThrowEvent.Source.AUTOMATIC_DISPATCH)).isCanceled();
-        }
-    }
-
-    /** Our Rift trackside kits and the trainmod item each is made from. */
+    /** Our Rift signal kits and the trainmod item each is made from. */
     static final Map<String, String> RIFT_KITS = Map.of("rift_searchlight", "searchlight_signal", "rift_color_position_light", "color_position_signal",
-        "rift_semaphore", "signal_kit", "rift_switch_stand", "switch_stand", "rift_defect_detector", "defect_detector");
+        "rift_semaphore", "signal_kit");
 
     static net.minecraft.world.item.Item trainmodItem(String name) {
         return BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("trainmod", name));

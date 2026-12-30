@@ -1,6 +1,10 @@
 {
   "values": [
     {
+      "id": "trainmod:switch_stand",
+      "required": false
+    },
+    {
       "id": "trainmod:turnout_45_rail",
       "required": false
     },

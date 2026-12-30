@@ -20,9 +20,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Blocks whose scheduled ticks run in stopped land too: every block of `#stasisdelvers:unbound_ticks` (data), and
- * jrddunbr's trainmod signals and switch stands of a Rift type (compat/trainmod/Trackside: the plain ones wait like any
- * other block; Baughn and jrddunbr 2026-12-29, Discord 1587440853989855353).
+ * Blocks whose scheduled ticks run in stopped land too: every block of `#stasisdelvers:unbound_ticks` (data: jrddunbr's
+ * trainmod's switch stands and turnouts), and trainmod's signals of a Rift type (compat/trainmod/Trackside: a plain one
+ * waits like any other block; Baughn 2026-12-30, Discord 1587708061970079805).
  *
  * <p>Only the tick is exempt, not the place: other blocks in the same column stay held (ServerLevelMixin judges each
  * block). The column gate lets a column through while an unbound tick waits in it: each is noted as it is scheduled (or
@@ -35,12 +35,8 @@ public final class UnboundTicks {
 
     public static final TagKey<Block> TAG = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "unbound_ticks"));
 
-    /** trainmod's equipment blocks (its own tags: empty without it, so nothing here then loads its classes). */
-    private static final TagKey<Block> SIGNALS = trainmod("signals"), SWITCH_MOTORS = trainmod("switch_motors"), DETECTORS = trainmod("defect_detectors");
-
-    private static TagKey<Block> trainmod(String name) {
-        return TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("trainmod", name));
-    }
+    /** trainmod's signal blocks (its own tag: empty without it, so nothing here then loads its classes). */
+    private static final TagKey<Block> SIGNALS = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("trainmod", "signals"));
 
     private record Waiting(long pos, Block block) {
     }
@@ -52,12 +48,7 @@ public final class UnboundTicks {
     public static boolean runs(ServerLevel level, BlockPos pos, Object type) {
         if (!(type instanceof Block b)) return false;
         BlockState s = b.defaultBlockState();
-        return s.is(TAG) || s.is(SIGNALS) && Trackside.riftSignal(level, pos) || s.is(SWITCH_MOTORS) && Trackside.riftMotor(level, pos);
-    }
-
-    /** Is this block entity's block a detector that runs in stopped land (Stasis.exemptBlockEntity: it ticks as one)? */
-    static boolean detector(ServerLevel level, BlockPos pos, BlockState state) {
-        return state.is(DETECTORS) && Trackside.riftDetector(level, pos);
+        return s.is(TAG) || s.is(SIGNALS) && Trackside.riftSignal(level, pos);
     }
 
     /** An unbound tick was scheduled at pos: its column may tick. */
