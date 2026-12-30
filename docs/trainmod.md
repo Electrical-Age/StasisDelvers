@@ -5,7 +5,7 @@ Baughn 2026-12-06 (board #89): the field wagon is the only way a train runs thro
 - **Build:** compileOnly on trainmod's public API jar (`jrddunbr:trainmod:<v>-mc26.3:api`, from its GitHub release assets
   through an ivy repository in build.gradle); the full jar goes into run/mods for the GameTests. NeoForge .119
   (trainmod needs .115+). The mod's dependency on trainmod is optional, ordered after it.
-- **No trainmod class loads without trainmod.** `compat/trainmod/Trains.isCar` compares the class name; `Consists`
+- **No trainmod class loads without trainmod.** `compat/trainmod/Trains.isCar` compares the class name; `Consists`,
   `FieldWagon` and `Trackside`
   (the only users of the API) are touched only for its cars, behind `ModList.isLoaded` or for blocks of its own tags.
 - **One body** (`Trains.state`, once a tick per consist per level): trainmod moves a whole consist from one car's tick,
