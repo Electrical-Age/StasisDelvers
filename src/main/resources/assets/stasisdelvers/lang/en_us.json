@@ -143,7 +143,7 @@
   "message.stasisdelvers.stasis_rig.no_power": "No engine power",
   "message.stasisdelvers.stasis_rig.field": "Field up",
   "message.stasisdelvers.stasis_rig.low_fuel": "Field up, fuel nearly gone",
-  "message.stasisdelvers.stasis_rig.warning": "The Quad Bike is almost out of fuel. Its field is about to fail.",
+  "message.stasisdelvers.stasis_rig.warning": "Quad Bike almost out of fuel: field about to fail",
   "message.stasisdelvers.stasis_rig.rift": "No field can hold in a rift",
   "message.stasisdelvers.stasis_rig.running": "Waiting: time runs here",
   "message.stasisdelvers.stasis_rig.settling": "Field starting",
