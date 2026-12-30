@@ -67,11 +67,13 @@ public class StasisRigItem extends Item implements VehicleModule {
         if (!(bike.level() instanceof ServerLevel level)) return false;
         if (away(bike, data)) {
             takeDown(level, bike);
-            data.putDouble("x", bike.getX());
-            data.putDouble("y", bike.getY());
-            data.putDouble("z", bike.getZ());
+            here(bike, data);
             data.putInt("stood", 0);
-        } else if (bike.parked() && !settled(bike, data)) data.putInt("stood", data.getIntOr("stood", 0) + 1);
+        } else if (bike.parked() && !settled(bike, data)) {
+            int stood = data.getIntOr("stood", 0);
+            if (stood == 0) here(bike, data);   // (where it came to rest, not where it last counted as moving)
+            data.putInt("stood", stood + 1);
+        }
         boolean up = powered && bike.switchedOn(Place.FRAME) && bike.hasUsableFuel() && settled(bike, data) && wanted(level, bike);
         if (up) {
             FieldData.get(level).lease(level, bike.getUUID(), LEASE, data.getDoubleOr("x", 0), Math.floor(data.getDoubleOr("y", 0)) + HEIGHT, data.getDoubleOr("z", 0),
@@ -97,6 +99,12 @@ public class StasisRigItem extends Item implements VehicleModule {
             : !wanted(level, bike) ? "running"
             : bike.parked() ? "settling" : "holding";
         return Component.translatable("message.stasisdelvers.stasis_rig." + s);
+    }
+
+    private static void here(QuadBike bike, CompoundTag data) {
+        data.putDouble("x", bike.getX());
+        data.putDouble("y", bike.getY());
+        data.putDouble("z", bike.getZ());
     }
 
     /** Has the bike moved off from where it last stood (or never stood yet)? Up or down into another block counts: its field is laid by that. */

@@ -4754,6 +4754,7 @@ public final class StasisGameTests {
             h.runAtTickTime(settle + 38, () -> c.check("moved off: the field goes, the bike runs on", rigFields(level, at) == 0 && !q.working(frame) && !Stasis.isFrozen(q), rigFields(level, at) + " fields"));
             // (kept from settling for longer than the engine runs on after its last need)
             h.runAtTickTime(settle + 100, () -> q.setPos(q.getX() + 1, q.getY(), q.getZ()));
+            h.runAtTickTime(settle + 102, () -> q.setPos(q.getX() + 0.4, q.getY(), q.getZ()));   // (rolling to a stop)
             h.runAtTickTime(settle + 170, () -> {
                 c.check("holding itself alone keeps the engine running", rigFields(level, q.blockPosition()) == 0 && q.engineRunning() && says(q, "settling"), q.status(frame).toString());
                 q.setSwitch(frame, false);
@@ -4764,6 +4765,7 @@ public final class StasisGameTests {
             });
             h.runAtTickTime(2 * settle + 185, () -> {
                 c.check("switched on and parked: a field again", rigFields(level, q.blockPosition()) == 1 && !Stasis.isFrozen(q) && q.engineRunning(), "");
+                c.check("its middle is where the bike came to rest", FieldData.get(level).leased(q.getUUID()) instanceof Field f && Math.abs(f.x() - q.getX()) < 1e-6, q.getX() + "");
                 q.setSwitch(frame, false);
             });
             h.runAtTickTime(2 * settle + 190, () -> {
