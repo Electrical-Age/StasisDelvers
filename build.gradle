@@ -56,6 +56,8 @@ neoForge {
             // only this mod's tests (Electrical Age's own tests are registered too, and can't run in stopped time)
             // -PstasisTests=stasisdelvers:<glob> runs a part of them (e.g. stasisdelvers:tower_*)
             programArguments.addAll '--tests', (project.findProperty('stasisTests') ?: project.mod_id + ':*')
+            // -PstasisShard=1/3 runs every third test, so the suite can run in parts side by side (each in its own checkout)
+            systemProperty 'stasisdelvers.testShard', (project.findProperty('stasisShard') ?: '1/1')
         }
         configureEach {
             logLevel = org.slf4j.event.Level.INFO

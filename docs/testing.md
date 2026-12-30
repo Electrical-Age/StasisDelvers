@@ -73,13 +73,15 @@ There are three layers. All of them run through Gradle; the wrapper script below
     with a player-free check (`fauna_failing_field_lets_in`, `fauna_press_on_the_shield`) run alone.
 - Harness: `run()` lays the floor and, unless `field` is false, adds the default field (`R` = 4.2 at local
   3.5, 2.5, 4.5). Local x 0..6 is inside; x ≥ 9 is outside. `Checks` logs PASS/FAIL lines and runs cleanups.
+  - What runs at a tick (`runAtTickTime`, `runAfterDelay`, `onEachTick`) must not schedule more: vanilla walks its schedule while
+    running it, and a change to it there crashes the server by chance.
   - Helpers: `survivalPlayer` (a real `ServerPlayer` on an EmbeddedChannel; `send` skips it), `wear`,
     `field`, `halfField`, `tower`, `eaSix`, `settledLight`.
 - The `runGameTestServer` config (`build.gradle`):
   - `stasisdelvers.noSpawnArea=true`: no spawn area, and `Deeps.seed` is 0 unless a test sets
     `Deeps.testDeeps`
   - `--tests stasisdelvers:*`, because EA's own GameTests can't run in stopped time; `-PstasisTests=stasisdelvers:tower_core_*`
-    runs a part of them (a glob over test ids)
+    runs a part of them (a glob over test ids), `-PstasisShard=1/3` every third one (for parts side by side, each in its own checkout)
 - Test hooks in production code: `Spread.testInstall`/`testReset`/`testClock`/`testClockRestore`/`testServerState`/`testSecondsUntilStill`,
   `HardMode.testReset`/`testFlashed`, `HardRifts.testQueued`/`testReload`/`testChunks`, `PendingGates.testRoom`/`testReload`/`testForget`, `Gates.testForget`/`gateForTest`/`testRegister`, `Lance.testCooldown`/`testForget`/`testPad`/`testSpeed`/`testDormancy`, `LanceBlockEntity.testSupplyW`/`testSpeed`/`testStorm`/`testTick`, `HardMode.evictsOnLogin`, `Freezing.inGrace`, `EndBarrier.check`, `StasisConfig.spreadHoursForTests`, `FrontWarnings.check`/`describe`, `SpawnMove.testArm`, `Spread.Clock.testSpawnMove`, `TowerStructure.syncBuild`, `Pockets.TEST`/`TEST_STRATA`, `Storms.TEST`,
   `Deeps.testDeeps`, `DeepFeature.oreForTest`, `Crystals.FACE_SHARE`, `FieldData.testDeepSeed`, `NewChunkGrace.testsStarted`, and

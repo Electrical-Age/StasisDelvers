@@ -8753,10 +8753,6 @@ public final class StasisGameTests {
         Vec3 a = h.absoluteVec(local);
         p.teleportTo(a.x, a.y, a.z);
         if (endGrace) Freezing.endGrace(p);
-        // the mock player's connection isn't ticked by the server, so no PlayerTickEvent: drive its freezing here
-        h.onEachTick(() -> {
-            if (p.isAlive() && !p.isRemoved()) Freezing.tick(p);
-        });
         return p;
     }
 
@@ -9039,6 +9035,11 @@ public final class StasisGameTests {
             Field field = FieldData.get(level).add(level, centre.x, centre.y, centre.z, R);
             c.cleanup.add(() -> FieldData.get(level).remove(level, field.id()));
         }
+        // the mock players' connections aren't ticked by the server, so no PlayerTickEvent: drive their freezing here (not from
+        // survivalPlayer: what runs at a tick must not schedule more, which breaks vanilla's walk over the schedule by chance)
+        h.onEachTick(() -> {
+            for (ServerPlayer p : PLAYERS.getOrDefault(h, List.of())) if (p.isAlive() && !p.isRemoved()) Freezing.tick(p);
+        });
         Runnable check;
         try {
             check = spec.body().build(h, c);
@@ -9069,7 +9070,11 @@ public final class StasisGameTests {
     static void registerTests(RegisterGameTestsEvent event) {
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(
             Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "default"), new TestEnvironmentDefinition.AllOf(List.of()));
+        // -PstasisShard=1/3: every third test only, so the suite can run in parts side by side
+        String[] shard = System.getProperty("stasisdelvers.testShard", "1/1").split("/");
+        int nth = 0;
         for (var e : CASES.entrySet()) {
+            if (nth++ % Integer.parseInt(shard[1]) != Integer.parseInt(shard[0]) - 1) continue;
             Identifier id = Identifier.fromNamespaceAndPath(StasisDelvers.MODID, e.getKey());
             // a test environment of its own puts an isolated test in a batch of its own
             Holder<TestEnvironmentDefinition<?>> testEnv = !e.getValue().isolated() ? env : event.registerEnvironment(
