@@ -612,7 +612,7 @@ public final class Stasis {
     private static boolean frozenByPlace(ServerLevel level, Entity e) {
         if (e.typeHolder().is(UNBOUND) || Possession.running(e) || PossessedStatue.running(e)) return false;   // (a Puppeteer's host: its bursts)
         if (isRunning(level, e.blockPosition()) || Launches.easing(e, level.getGameTime())) return false;   // (thrown: eases to a halt)
-        if (MiniTowerItem.holds(e)) return false;   // (a quad bike with a mini tower)
+        if (StasisRigItem.holds(e)) return false;   // (a quad bike with a stasis rig)
         return !QuernVehicles.carried(level, e);
     }
 }

@@ -14,7 +14,7 @@ import java.util.List;
 public final class FieldData extends SavedData {
     public static final Codec<FieldData> CODEC = RecordCodecBuilder.create(i -> i.group(
         Codec.INT.fieldOf("next_id").forGetter(d -> d.nextId),
-        Field.CODEC.listOf().fieldOf("fields").forGetter(d -> d.fields),
+        Field.CODEC.listOf().fieldOf("fields").forGetter(FieldData::kept),
         Codec.BOOL.optionalFieldOf("cottage", false).forGetter(d -> d.cottage),
         Codec.INT.optionalFieldOf("deep_seed", 0).forGetter(d -> d.deepSeed),
         Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).optionalFieldOf("clocks", java.util.Map.of()).forGetter(d -> {
@@ -135,6 +135,58 @@ public final class FieldData extends SavedData {
         return f;
     }
 
+    // ---- leased fields
+
+    /**
+     * Fields that stand only while their holder keeps asking for them (a quad bike's stasis rig): holder -> its field and when the
+     * lease runs out (game time). Neither the leases nor their fields are saved: a crash between saving the level and
+     * saving the holder's chunk would leave a field nobody owns. A loaded holder just asks again.
+     */
+    private final java.util.Map<java.util.UUID, Lease> leases = new java.util.HashMap<>();
+
+    private record Lease(int field, long until) {
+    }
+
+    /** The fields that are saved: all but the leased ones. */
+    private List<Field> kept() {
+        if (leases.isEmpty()) return fields;
+        java.util.Set<Integer> out = new java.util.HashSet<>();
+        for (Lease l : leases.values()) out.add(l.field());
+        return fields.stream().filter(f -> !out.contains(f.id())).toList();
+    }
+
+    /** The field this holder leases, or null. */
+    public @org.jspecify.annotations.Nullable Field leased(java.util.UUID holder) {
+        Lease l = leases.get(holder);
+        return l == null ? null : get(l.field()).orElse(null);
+    }
+
+    /** Keep the holder's field for `ticks` more; make it here if it has none. */
+    public void lease(ServerLevel level, java.util.UUID holder, int ticks, double x, double y, double z, double radius, Field.Stretch stretch, double rate) {
+        Field f = leased(holder);
+        if (f == null) {
+            f = new Field(nextId++, x, y, z, radius).withRate(rate).withSeed(level.getRandom().nextInt()).withStretch(stretch);
+            fields.add(f);
+            leases.put(holder, new Lease(f.id(), level.getGameTime() + ticks));   // (before changed, which may save)
+            changed(level);
+        } else leases.put(holder, new Lease(f.id(), level.getGameTime() + ticks));
+    }
+
+    /** The holder's field goes; grace: with the usual grace period for those it leaves in stopped land. */
+    public void endLease(ServerLevel level, java.util.UUID holder, boolean grace) {
+        Lease l = leases.remove(holder);
+        if (l != null) remove(level, l.field(), grace);
+    }
+
+    /** LevelTickEvent.Post (server): leases nobody renewed end (the holder stopped ticking: out of the simulated chunks, or nobody in the level). */
+    static void tickLeases(net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) {
+        if (!(e.getLevel() instanceof ServerLevel level)) return;
+        FieldData d = LOADED.get(level);
+        if (d == null || d.leases.isEmpty()) return;
+        long t = level.getGameTime();
+        for (var l : List.copyOf(d.leases.entrySet())) if (l.getValue().until() < t) d.endLease(level, l.getKey(), true);
+    }
+
     /** Replace field `id` (radius, failing, collapse, rate changes); no-op if it's gone. */
     public void update(ServerLevel level, int id, java.util.function.UnaryOperator<Field> change) {
         for (int i = 0; i < fields.size(); i++) {
@@ -234,13 +286,17 @@ public final class FieldData extends SavedData {
     }
 
     public boolean remove(ServerLevel level, int id) {
+        return remove(level, id, true);
+    }
+
+    private boolean remove(ServerLevel level, int id, boolean grace) {
         var safe = Freezing.running(level);
         for (Field f : fields) if (f.id() == id) LocalTime.fieldGone(level, f);
         boolean removed = fields.removeIf(f -> f.id() == id);
         bound.remove(id);
         if (removed) {
             changed(level);
-            Freezing.graceIfStopped(level, safe);
+            if (grace) Freezing.graceIfStopped(level, safe);
         }
         return removed;
     }

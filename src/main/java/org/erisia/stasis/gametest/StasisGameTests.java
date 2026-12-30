@@ -4716,29 +4716,30 @@ public final class StasisGameTests {
                     && !FieldData.get(level).bound().containsKey(fid[0]) && dropped == 1, "dropped " + dropped);
             };
         }, false, true));
-        // the mini tower on EA's quad bike (Baughn 2026-12-30): parked it makes a field 5 blocks out and 2 up and down, on the
+        // the stasis rig on EA's quad bike (Baughn 2026-12-30): parked it makes a field 5 blocks out and 2 up and down, on the
         // move it keeps the bike running (no gloves, nobody aboard), without fuel or switched off the bike stops with the land
-        CASES.put("mini_tower_on_a_quad_bike", new Spec(200, (h, c) -> {
+        CASES.put("stasis_rig_on_a_quad_bike", new Spec(420, (h, c) -> {
             ServerLevel level = h.getLevel();
             var frame = mods.eln.quadbike.VehicleModule.Place.FRAME;
-            var q = quadBike(h, new BlockPos(8, 1, 4), 2, true);
-            var bare = quadBike(h, new BlockPos(2, 1, 1), 2, false);
+            var q = quadBike(h, new BlockPos(6, 1, 4), 2, true);
+            var bare = quadBike(h, new BlockPos(1, 1, 1), 2, false);
             var dry = quadBike(h, new BlockPos(14, 1, 7), 0, true);
             BlockPos at = q.blockPosition();
+            int settle = org.erisia.stasis.StasisConfig.freezeTicks();
             double[] fuel = new double[2];
-            h.runAtTickTime(40, () -> {
+            h.runAtTickTime(settle - 10, () -> {
                 c.check("the module fits its place", q.has(frame), "");
-                c.check("not parked for 3 s yet: no field, but it runs", miniFields(level, at) == 0 && !Stasis.isFrozen(q), miniFields(level, at) + " fields");
+                c.check("not parked for long enough yet: no field, but it runs", rigFields(level, at) == 0 && !Stasis.isFrozen(q), rigFields(level, at) + " fields");
                 c.check("a bike without the module stands still", Stasis.isFrozen(bare), "");
-                c.check("so does one with it and no fuel", Stasis.isFrozen(dry) && !dry.working(frame), "");
+                c.check("so does one with it and no fuel, and its screen says why", Stasis.isFrozen(dry) && !dry.working(frame) && says(dry, "no_power"), dry.status(frame).toString());
                 fuel[0] = q.fuelMb();
             });
-            h.runAtTickTime(80, () -> {
+            h.runAtTickTime(settle + 30, () -> {
                 int running = 0;
                 for (BlockPos p : BlockPos.betweenClosed(at.offset(-7, -4, -7), at.offset(7, 5, 7))) if (Stasis.rateAt(level, p) > 0) running++;
-                c.check("parked: its field, 0.6 as a tower's, in the two layers over the ground", miniFields(level, at) == 1 && q.working(frame)
+                c.check("parked: its field, at a tower's rate, in the two layers over the ground", rigFields(level, at) == 1 && q.working(frame)
                     && Stasis.rateAt(level, at) == org.erisia.stasis.StasisConfig.towerFieldRate() && Stasis.isRunning(level, at.offset(3, 1, 0)) && Stasis.isRunning(level, at.offset(0, 0, -3))
-                    && !Stasis.isRunning(level, at.below()) && !Stasis.isRunning(level, at.above(2)) && !Stasis.isRunning(level, at.east(5)), miniFields(level, at) + " fields, working " + q.working(frame));
+                    && !Stasis.isRunning(level, at.below()) && !Stasis.isRunning(level, at.above(2)) && !Stasis.isRunning(level, at.east(5)), rigFields(level, at) + " fields, working " + q.working(frame));
                 c.check("90 blocks run", running == 90, running + "");
                 fuel[1] = q.fuelMb();
                 c.check("the engine pays for it", q.engineRunning() && fuel[1] < fuel[0], fuel[0] + " -> " + fuel[1]);
@@ -4746,36 +4747,68 @@ public final class StasisGameTests {
                 c.check("fuel poured into a bike that stands still frees it", !Stasis.isFrozen(dry), "");
                 q.setPos(q.getX() + 0.3, q.getY(), q.getZ());
             });
-            h.runAtTickTime(84, () -> {
-                c.check("a nudge leaves the field up", miniFields(level, at) == 1 && q.working(frame), "");
+            h.runAtTickTime(settle + 34, () -> {
+                c.check("a nudge leaves the field up", rigFields(level, at) == 1 && q.working(frame), "");
                 q.setPos(q.getX() + 2, q.getY(), q.getZ());
             });
-            h.runAtTickTime(88, () -> {
-                c.check("moved off: the field goes, the bike runs on", miniFields(level, at) == 0 && !q.working(frame) && !Stasis.isFrozen(q), miniFields(level, at) + " fields");
-                fuel[0] = q.fuelMb();
-            });
-            h.runAtTickTime(110, () -> c.check("holding itself burns fuel too", q.engineRunning() && q.fuelMb() < fuel[0], fuel[0] + " -> " + q.fuelMb()));
-            h.runAtTickTime(165, () -> {
-                c.check("parked again: a field again", miniFields(level, q.blockPosition()) == 1, "");
+            h.runAtTickTime(settle + 38, () -> c.check("moved off: the field goes, the bike runs on", rigFields(level, at) == 0 && !q.working(frame) && !Stasis.isFrozen(q), rigFields(level, at) + " fields"));
+            // (kept from settling for longer than the engine runs on after its last need)
+            h.runAtTickTime(settle + 100, () -> q.setPos(q.getX() + 1, q.getY(), q.getZ()));
+            h.runAtTickTime(settle + 170, () -> {
+                c.check("holding itself alone keeps the engine running", rigFields(level, q.blockPosition()) == 0 && q.engineRunning() && says(q, "settling"), q.status(frame).toString());
                 q.setSwitch(frame, false);
             });
-            h.runAtTickTime(172, () -> {
-                c.check("switched off: no field, and the bike stands still", miniFields(level, q.blockPosition()) == 0 && Stasis.isFrozen(q), "");
+            h.runAtTickTime(settle + 174, () -> {
+                c.check("switched off: the bike stands still, its engine off, and its screen says so", Stasis.isFrozen(q) && !q.engineRunning() && says(q, "off"), q.status(frame).toString());
                 q.setSwitch(frame, true);
             });
-            h.runAtTickTime(178, () -> {
-                c.check("switched on: the field is back at once", miniFields(level, q.blockPosition()) == 1 && !Stasis.isFrozen(q), "");
+            h.runAtTickTime(2 * settle + 185, () -> {
+                c.check("switched on and parked: a field again", rigFields(level, q.blockPosition()) == 1 && !Stasis.isFrozen(q) && q.engineRunning(), "");
+                q.setSwitch(frame, false);
+            });
+            h.runAtTickTime(2 * settle + 190, () -> {
+                c.check("switched off with its field up: no field, and it stands still", rigFields(level, q.blockPosition()) == 0 && Stasis.isFrozen(q), "");
+                q.setSwitch(frame, true);
+            });
+            h.runAtTickTime(2 * settle + 195, () -> {
+                c.check("switched on where it stood: the field is back at once", rigFields(level, q.blockPosition()) == 1 && !Stasis.isFrozen(q), "");
                 q.drain(1e6);
             });
             return () -> {
-                c.check("out of fuel: no field, and the bike stands still", miniFields(level, q.blockPosition()) == 0 && Stasis.isFrozen(q) && !q.working(frame), miniFields(level, q.blockPosition()) + " fields");
+                c.check("out of fuel: no field, and the bike stands still", rigFields(level, q.blockPosition()) == 0 && Stasis.isFrozen(q) && !q.working(frame), rigFields(level, q.blockPosition()) + " fields");
                 q.discard();
                 bare.discard();
                 dry.discard();
             };
         }, false, true));
+        // ... who has no suit still freezes on it: a field that goes as the bike drives off (or is switched off) gives no grace period, and
+        // it takes as long to come up as a freeze does; on a path (15/16 high) the field still covers who stands beside it
+        CASES.put("stasis_rig_is_no_suit", new Spec(180, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            for (int x = 3; x <= 13; x++) for (int z = 1; z <= 7; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.DIRT_PATH);
+            var frame = mods.eln.quadbike.VehicleModule.Place.FRAME;
+            var q = quadBike(h, new BlockPos(8, 1, 4), 1, true);
+            q.setPos(q.getX() + 0.4, q.getY() + 15 / 16.0, q.getZ() + 0.4);
+            BlockPos beside = q.blockPosition().east(3);
+            int settle = org.erisia.stasis.StasisConfig.freezeTicks();
+            ServerPlayer[] p = new ServerPlayer[1];
+            h.runAtTickTime(settle + 20, () -> {
+                c.check("on a path: the field holds the bike and who stands beside it", rigFields(level, q.blockPosition()) == 1 && Stasis.isRunning(level, q.blockPosition())
+                    && Stasis.isRunning(level, beside) && Stasis.isRunning(level, beside.above()), rigFields(level, q.blockPosition()) + " fields");
+                p[0] = survivalPlayer(h, new Vec3(11.5, 1.9375, 4.5), true);
+            });
+            h.runAtTickTime(settle + 25, () -> {
+                c.check("the player stands in it", Stasis.isRunning(level, p[0].blockPosition()), p[0].position().toString());
+                q.setSwitch(frame, false);
+            });
+            h.runAtTickTime(settle + 40, () -> c.check("the field gone: no grace period", rigFields(level, q.blockPosition()) == 0 && !Stasis.isRunning(level, p[0].blockPosition())
+                && !Freezing.inGrace(p[0]), ""));
+            return () -> {
+                q.discard();
+            };
+        }, false, true));
         // ... it leaves no field behind when the bike is unloaded, taken apart or sent to another level, and a loaded bike has its field at once
-        CASES.put("mini_tower_leaves_no_field_behind", new Spec(90, (h, c) -> {
+        CASES.put("stasis_rig_leaves_no_field_behind", new Spec(220, (h, c) -> {
             ServerLevel level = h.getLevel();
             ServerLevel end = level.getServer().getLevel(net.minecraft.world.level.Level.END);
             if (end == null) {
@@ -4792,12 +4825,12 @@ public final class StasisGameTests {
                 for (Entity e : copy) if (e != null) e.discard();
                 end.setChunkForced(300 >> 4, 0, false);
             });
-            h.runAtTickTime(70, () -> {
-                c.check("both have a field", miniFields(level, a) == 1 && miniFields(level, b) == 1, miniFields(level, a) + " " + miniFields(level, b));
+            h.runAtTickTime(110, () -> {
+                c.check("both have a field", rigFields(level, a) == 1 && rigFields(level, b) == 1, rigFields(level, a) + " " + rigFields(level, b));
                 var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess());
                 unloads.saveWithoutId(out);
                 unloads.setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
-                c.check("unloaded: its field goes", miniFields(level, a) == 0, "");
+                c.check("unloaded: its field goes", rigFields(level, a) == 0, "");
                 var back = unloads.getType().create(level, net.minecraft.world.entity.EntitySpawnReason.LOAD);
                 back.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), out.buildResult()));
                 back.setUUID(java.util.UUID.randomUUID());
@@ -4805,24 +4838,27 @@ public final class StasisGameTests {
                 copy[0] = back;
                 copy[1] = travels.teleport(new net.minecraft.world.level.portal.TeleportTransition(end, new Vec3(300.5, 4.0625, 0.5), Vec3.ZERO, 0, 0,
                     net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
-                c.check("sent to the End: its field goes", miniFields(level, b) == 0 && copy[1] != null, "");
+                c.check("sent to the End: its field goes", rigFields(level, b) == 0 && copy[1] != null, "");
             });
-            h.runAtTickTime(76, () -> {
-                c.check("loaded: its field is back at once", miniFields(level, a) == 1 && ((mods.eln.quadbike.QuadBike) copy[0]).working(frame), miniFields(level, a) + "");
+            h.runAtTickTime(116, () -> {
+                c.check("loaded: its field is back at once", rigFields(level, a) == 1 && ((mods.eln.quadbike.QuadBike) copy[0]).working(frame), rigFields(level, a) + "");
                 ((mods.eln.quadbike.QuadBike) copy[0]).trunk.setItem(mods.eln.quadbike.QuadBike.MODULES + frame.ordinal(), ItemStack.EMPTY);
-                c.check("the module taken out: its field goes", miniFields(level, a) == 0, "");
+                c.check("the module taken out: its field goes", rigFields(level, a) == 0, "");
+                FieldData.get(level).lease(level, java.util.UUID.randomUUID(), 20, a.getX() + 0.5, a.getY() + 1, a.getZ() + 0.5, org.erisia.stasis.StasisRigItem.RADIUS,
+                    new Field.Stretch(2.5, 2.5, 2.5, 2.5), 0.6);
+                c.check("a field on lease isn't saved", rigFields(level, a) == 1 && FieldData.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, FieldData.get(level)).getOrThrow()
+                    .toString().split("stretch").length - 1 == FieldData.get(level).fields().stream().filter(f -> !f.stretch().isOne()).count() - 1, "");
             });
-            return () -> {
-            };
+            return () -> c.check("a lease nobody renews ends", rigFields(level, a) == 0, "");
         }, false, true));
         // ... and where time runs it does nothing, and burns nothing
-        CASES.put("mini_tower_idle_where_time_runs", new Spec(90, (h, c) -> {
+        CASES.put("stasis_rig_idle_where_time_runs", new Spec(130, (h, c) -> {
             ServerLevel level = h.getLevel();
             var q = quadBike(h, new BlockPos(3, 2, 4), 1, true);
             double fuel = q.fuelMb();
             return () -> {
-                c.check("in a running field: none of its own, the engine off", miniFields(level, q.blockPosition()) == 0 && !q.engineRunning() && q.fuelMb() == fuel,
-                    miniFields(level, q.blockPosition()) + " fields, engine " + q.engineRunning() + ", " + fuel + " -> " + q.fuelMb());
+                c.check("in a running field: none of its own, the engine off", rigFields(level, q.blockPosition()) == 0 && !q.engineRunning() && q.fuelMb() == fuel,
+                    rigFields(level, q.blockPosition()) + " fields, engine " + q.engineRunning() + ", " + fuel + " -> " + q.fuelMb());
                 q.discard();
             };
         }));
@@ -8647,14 +8683,13 @@ public final class StasisGameTests {
             net.minecraft.world.entity.EntitySpawnReason.COMMAND, x -> x);
     }
 
-    /** A survival-mode player placed at a local position (the vanilla mock player is in creative). */
-    /** EA's quad bike at a block of the test, with this many buckets of gasoline, and a mini tower or not. */
+    /** EA's quad bike at a block of the test, with this many buckets of gasoline, and a stasis rig or not. */
     static mods.eln.quadbike.QuadBike quadBike(GameTestHelper h, BlockPos local, int buckets, boolean tower) {
         BlockPos at = h.absolutePos(local);
         var q = mods.eln.registry.ElnRegistry.QUAD_BIKE_ENTITY.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
         q.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         fill(q, buckets);
-        if (tower) q.trunk.setItem(mods.eln.quadbike.QuadBike.MODULES + mods.eln.quadbike.VehicleModule.Place.FRAME.ordinal(), new ItemStack(org.erisia.stasis.StasisRegistry.MINI_TOWER.get()));
+        if (tower) q.trunk.setItem(mods.eln.quadbike.QuadBike.MODULES + mods.eln.quadbike.VehicleModule.Place.FRAME.ordinal(), new ItemStack(org.erisia.stasis.StasisRegistry.STASIS_RIG.get()));
         h.getLevel().addFreshEntity(q);
         return q;
     }
@@ -8665,12 +8700,19 @@ public final class StasisGameTests {
         q.trunk.setItem(mods.eln.quadbike.QuadBike.POWER_SLOT, ItemStack.EMPTY);
     }
 
-    /** The mini towers' fields within 2 blocks of at. */
-    static int miniFields(ServerLevel level, BlockPos at) {
-        return (int) FieldData.get(level).fields().stream().filter(f -> f.radius() == org.erisia.stasis.MiniTowerItem.RADIUS
-            && f.stretch().e() == org.erisia.stasis.MiniTowerItem.STRETCH && Math.hypot(f.x() - at.getX() - 0.5, f.z() - at.getZ() - 0.5) < 2).count();
+    /** The stasis rigs' fields within 2 blocks of at. */
+    static int rigFields(ServerLevel level, BlockPos at) {
+        return (int) FieldData.get(level).fields().stream().filter(f -> f.radius() == org.erisia.stasis.StasisRigItem.RADIUS
+            && f.stretch().e() == org.erisia.stasis.StasisRigItem.STRETCH && Math.hypot(f.x() - at.getX() - 0.5, f.z() - at.getZ() - 0.5) < 2).count();
     }
 
+    /** Does the bike's screen say this of its stasis rig (message.stasisdelvers.stasis_rig.WHAT)? */
+    static boolean says(mods.eln.quadbike.QuadBike q, String what) {
+        return q.status(mods.eln.quadbike.VehicleModule.Place.FRAME).map(t -> t.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+            && tc.getKey().equals("message.stasisdelvers.stasis_rig." + what)).orElse(false);
+    }
+
+    /** A survival-mode player placed at a local position (the vanilla mock player is in creative). */
     static ServerPlayer survivalPlayer(GameTestHelper h, Vec3 local, boolean endGrace) {
         return survivalPlayer(h, local, endGrace, false);
     }

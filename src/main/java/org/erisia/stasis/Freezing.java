@@ -110,7 +110,7 @@ public final class Freezing {
 
     /**
      * The factor on what holding this vehicle in stopped land draws: a train car, for its field wagon, or a quad bike, for
-     * its mini tower (Baughn 2026-12-06: running through a hazard drains it faster, as a suit there drains: the static zone x3, a deep, mist or storm x2, each Static within reach adding the draw again). 1 where
+     * its stasis rig (Baughn 2026-12-06: running through a hazard drains it faster, as a suit there drains: the static zone x3, a deep, mist or storm x2, each Static within reach adding the draw again). 1 where
      * time runs or it meets no hazard. Judged once a second (the hazard lookups are too dear for every car every tick).
      */
     public static int holdDrain(ServerLevel level, net.minecraft.world.entity.Entity vehicle) {

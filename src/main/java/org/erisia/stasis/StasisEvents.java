@@ -62,6 +62,7 @@ public final class StasisEvents {
         if (frozen) {
             e.setCanceled(true);
             leashed(e.getEntity());
+            if (e.getEntity() instanceof mods.eln.quadbike.QuadBike q && !q.level().isClientSide()) q.standStill();   // (its engine off, and its screen up to date)
             FrozenExpiry.frozenTick(e.getEntity());   // (items and projectiles still go, in the end)
         } else if (slowSkips(e.getEntity())) {
             e.setCanceled(true);

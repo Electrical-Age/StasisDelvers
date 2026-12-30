@@ -31,7 +31,7 @@ public final class StasisClient {
         mods.eln.item.belt.BatteryBeltItem.hudAbove = SuitGauge::showing;
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerEntityRenderer(StasisRegistry.STATUE.get(), StatueRenderer::new));
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerBlockEntityRenderer(StasisRegistry.QUERN_ENTITY.get(), QuernRenderer::new));
-        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> mods.eln.client.entity.QuadBikeRenderer.register(StasisRegistry.MINI_TOWER.get(), new MiniTowerRenderer()));
+        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> mods.eln.client.entity.QuadBikeRenderer.register(StasisRegistry.STASIS_RIG.get(), new StasisRigRenderer()));
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerEntityRenderer(StasisRegistry.QUERN_MINECART_ENTITY.get(),
             c -> new net.minecraft.client.renderer.entity.MinecartRenderer(c, net.minecraft.client.model.geom.ModelLayers.FURNACE_MINECART)));
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> StasisRegistry.QUERN_BOAT_ENTITIES.forEach((wood, type) ->

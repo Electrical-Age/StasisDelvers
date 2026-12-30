@@ -4,11 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The mini tower's shape on the quad bike (Baughn 2026-12-30: "cables dragged round the bike"): a lattice mast a hand high on the
+ * The stasis rig's shape on the quad bike (Baughn 2026-12-30: "cables dragged round the bike"): a lattice mast a hand high on the
  * left of the front rack, and two loose turns of cable round the whole bike, held by copper-wound standoffs at the racks'
  * corners. Plain numbers, no game classes. In the bike's own frame: pixels, x to its right, y up from the ground, the front toward -z.
  */
-final class MiniTowerModel {
+final class StasisRigModel {
     /** What a face is made of. GLOW: the emitters, lit while the field is up. */
     enum Mat { CABLE, SLEEVE, COPPER, STEEL, GLOW }
 

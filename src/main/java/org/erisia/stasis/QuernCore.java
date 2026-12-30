@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * A rift quern's workings, wherever it sits (docs/quern.md): the shard it grinds, its queue, and its field. The block
  * (QuernBlockEntity) and the quern vehicles (λ-Nero 2026-11-09: QuernMinecart, QuernBoat) each hold one and tick it
- * with where they are; room for a mini-tower later. A vehicle's field is bound to it (FieldData.bind) and moves with it.
+ * with where they are. A vehicle's field is bound to it (FieldData.bind) and moves with it.
  */
 public final class QuernCore {
     /** Where the quern is, and what to tell when its state changes. */

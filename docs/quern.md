@@ -33,7 +33,7 @@ stopped land now that towers have no yard (Baughn 2026-10-21; ea-integration.md)
 - `QuernBlockEntity.clientTick`: falling amethyst dust, sparks and violet specks while it grinds.
 
 ## Quern vehicles (λ-Nero 2026-11-09; notes/quern-vehicles/PLAN.md)
-- The quern's state and rules live in `QuernCore`, shared by the block and the vehicles (and a mini-tower later). A
+- The quern's state and rules live in `QuernCore`, shared by the block and the vehicles. A
   `QuernCore.Host` says where it is and whether its field is bound to an entity.
 - **Quern Minecart** (`QuernMinecart`, item `quern_minecart`: a minecart + a rift quern): the quern block is its display
   block. It doesn't drive itself and isn't ridden (Nero: chain a quern cart, a minecart and a furnace cart). A shard
