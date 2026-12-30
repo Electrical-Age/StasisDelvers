@@ -2,7 +2,7 @@
 
 Baughn 2026-12-06 (board #89): the field wagon is the only way a train runs through stopped time.
 
-- **Build:** compileOnly on trainmod's public API jar (`jrddunbr:trainmod:<v>:api`, from its GitHub release assets
+- **Build:** compileOnly on trainmod's public API jar (`jrddunbr:trainmod:<v>-mc26.3:api`, from its GitHub release assets
   through an ivy repository in build.gradle); the full jar goes into run/mods for the GameTests. NeoForge .119
   (trainmod needs .115+). The mod's dependency on trainmod is optional, ordered after it.
 - **No trainmod class loads without trainmod.** `compat/trainmod/Trains.isCar` compares the class name; `Consists`
@@ -18,9 +18,20 @@ Baughn 2026-12-06 (board #89): the field wagon is the only way a train runs thro
   ×(1 + Static feeding)) while it holds; several wagons share the draw by charge. Warns riders below 10 %.
   **Field Wagon Dock**: FE store (insert-only, Energy.BLOCK), charges standing wagons within 3 blocks at 1.6 kW,
   counting its own ticks (slow fields: the field's share).
-- **Signal lamps** tick in stopped land: block tag `#stasisdelvers:unbound_ticks` (`UnboundTicks`: the tick, not
-  the place; the column gate lets through columns holding one). Signal and catenary recipes take a rift crystal
-  (`#stasisdelvers:rift_crystals`; overrides in data/trainmod/recipe with a mod_loaded condition). The catenary is
-  trainmod's own grid, so it powers trains through stopped land; the crystal pays for that.
+- **Trackside equipment** (signals, switch stands, defect detectors; Baughn and jrddunbr 2026-12-29): where time is
+  stopped only Rift types work, plain ones wait like any block. The types are data (`data/stasisdelvers/trainmod/*_type`,
+  copies of trainmod's own, the signals with a violet housing), each crafted from its plain kit and a rift crystal; the
+  tag `#stasisdelvers:rift` of each type registry says which run (`compat/trainmod/Trackside`). A recipe's result carries
+  the type's name as `item_name`, or crafted and picked-up kits don't stack.
+  - Signals and stands work by block ticks: `UnboundTicks.runs` asks for the type at the position. A column is let
+    through while an unbound tick waits in it, each noted by position (one lamp gone mustn't shut out another); ticks
+    saved with a chunk are noted as it starts ticking.
+  - Turnouts have no type. Their ticks run everywhere (`#stasisdelvers:unbound_ticks`; they only follow redstone and the
+    dispatcher), and `Trackside.points` cancels trainmod's `AutomaticPointThrowEvent` in stopped land unless a Rift stand
+    works the points. A turnout trainmod adds needs its id in that tag. A dispatcher's own lever command posts no event,
+    so it still moves plain points.
+  - Detectors tick as block entities: `Stasis.exemptBlockEntity`.
+- **Catenary** recipes take a rift crystal (`#stasisdelvers:rift_crystals`; overrides in data/trainmod/recipe with a
+  mod_loaded condition). It is trainmod's own grid, so it powers trains through stopped land; the crystal pays for that.
 - **Tests:** `train_consist_one_body`, `field_wagon_holds_train`, `field_wagon_rider_held`, `field_wagon_dock_charges`,
-  `train_signals_unbound`. Without trainmod in run/mods only these fail (trainmod missing).
+  `trackside_signals`, `trackside_stands`, `trackside_detector_and_recipes`. Without trainmod in run/mods only these fail (trainmod missing).

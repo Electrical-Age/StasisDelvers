@@ -50,6 +50,6 @@ config="${mod_id}.xaero.mixins.json"
 [[dependencies.${mod_id}]]
     modId="trainmod"
     type="optional"
-    versionRange="[0.8.4,)"
+    versionRange="[0.9.8,)"
     ordering="AFTER"
     side="BOTH"

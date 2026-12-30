@@ -76,5 +76,5 @@ Stasis Delvers is a NeoForge mod for Minecraft 26.3 and a companion to Electrica
 - `docs/bug-reports.md`: the F7 pipeline, `Redactor`, `ReportResponder`, retention.
 - `docs/gpu-profile.md`: `/stasisprofile`, the chunked upload (`ProfileUpload`) and the server's store (`ProfileStore`).
 - `docs/testing.md`: unit, property and GameTests, flaky and soft tests, gaps, how to run them.
-- `docs/trainmod.md`: jrddunbr's trainmod (optional): trains as one body, the field wagon and dock, unbound signal ticks.
+- `docs/trainmod.md`: jrddunbr's trainmod (optional): trains as one body, the field wagon and dock, Rift signals and stands.
 - `REVIEW.md`: canonical helpers and invariants a pre-push review checks; read it before adding a helper or a rate check.

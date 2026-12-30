@@ -189,5 +189,11 @@
   "entity.stasisdelvers.field_wagon": "Field Wagon",
   "block.stasisdelvers.field_wagon_dock": "Field Wagon Dock",
   "message.stasisdelvers.field_wagon.charge": "Field wagon: %1$s %% (%2$s of %3$s)",
-  "message.stasisdelvers.field_wagon.low": "Field wagon below 10 %: find a field or a dock"
+  "message.stasisdelvers.field_wagon.low": "Field wagon below 10 %: find a field or a dock",
+  "trackside.stasisdelvers.rift_searchlight": "Rift Searchlight Signal",
+  "trackside.stasisdelvers.rift_color_position_light": "Rift Color Position-Light Signal",
+  "trackside.stasisdelvers.rift_semaphore": "Rift Semaphore Signal",
+  "trackside.stasisdelvers.rift_switch_stand": "Rift Switch Stand",
+  "trackside.stasisdelvers.rift_defect_detector": "Rift Defect Detector",
+  "message.stasisdelvers.stand_waits": "Time stands still here: the points will throw when it runs again"
 }

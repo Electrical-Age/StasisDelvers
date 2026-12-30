@@ -1,6 +1,48 @@
 {
   "values": [
-    {"id": "trainmod:searchlight_signal", "required": false},
-    {"id": "trainmod:color_position_signal", "required": false}
+    {
+      "id": "trainmod:turnout_45_rail",
+      "required": false
+    },
+    {
+      "id": "trainmod:turnout_parallel_rail",
+      "required": false
+    },
+    {
+      "id": "trainmod:wye_rail",
+      "required": false
+    },
+    {
+      "id": "trainmod:turnout_parallel_long_rail",
+      "required": false
+    },
+    {
+      "id": "trainmod:scissors_rail",
+      "required": false
+    },
+    {
+      "id": "trainmod:wye_medium_rail",
+      "required": false
+    },
+    {
+      "id": "trainmod:turnout_45_medium_rail",
+      "required": false
+    },
+    {
+      "id": "trainmod:turnout_45_large_rail",
+      "required": false
+    },
+    {
+      "id": "trainmod:scissors_long_rail",
+      "required": false
+    },
+    {
+      "id": "trainmod:turnout_45_compact_rail",
+      "required": false
+    },
+    {
+      "id": "trainmod:scissors_extended_rail",
+      "required": false
+    }
   ]
 }

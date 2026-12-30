@@ -546,6 +546,8 @@ public final class Stasis {
         if (be instanceof RoomMachineBlockEntity) return true;
         // an End gateway's cooldown counts down in its tick: frozen, a gateway would work once (softlock audit 3)
         if (be instanceof net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity) return true;
+        // a trainmod defect detector of a Rift type watches its track in stopped land (compat/trainmod/Trackside)
+        if (be != null && UnboundTicks.detector(level, pos, be.getBlockState())) return true;
         // EA's light blocks (lamps, flashlights) time out in their tick: frozen, a flashlight sweep would leave its
         // light behind for good. Their sources refresh them only while they run, so stopped lamps go dark.
         return be instanceof mods.eln.sixnode.lampsocket.LightBlockEntity;

@@ -478,41 +478,140 @@ public final class StasisGameTests {
                 w.discard();
             };
         }));
-        // trainmod's signal lamps tick in stopped land (#stasisdelvers:unbound_ticks), and their recipe and the catenary's
-        // take a rift crystal (Baughn 2026-12-06, board #89); the wagon recipes load
-        CASES.put("train_signals_unbound", new Spec(4, (h, c) -> {
+        // trainmod's trackside equipment: only Rift types work in stopped land (Baughn and jrddunbr 2026-12-29). Signals
+        // made from the crafted kits; a running one's tick puts a wrong aspect (Clear) back to Stop (it has no dispatcher)
+        CASES.put("trackside_signals", new Spec(12, (h, c) -> {
             ServerLevel level = h.getLevel();
-            var sig = BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath("trainmod", "searchlight_signal"));
-            c.check("trainmod's searchlight signal exists", sig.isPresent(), "");
-            if (sig.isEmpty()) return () -> {};
-            BlockPos at = new BlockPos(12, 1, 4);
-            h.setBlock(at.below(), Blocks.STONE);
-            h.setBlock(at, sig.get().defaultBlockState());
-            // a lit redstone lamp with no power in the same column: its turn-off tick must stay held (stopped land)
-            BlockPos lampAt = new BlockPos(13, 1, 4);
+            ServerPlayer p = survivalPlayer(h, new Vec3(10.5, 1.0, 0.5), true);
+            // three signals and a lamp in one chunk column of the stopped end
+            int x0 = 9;
+            while ((h.absolutePos(new BlockPos(x0, 0, 0)).getX() >> 4) != (h.absolutePos(new BlockPos(x0 + 2, 0, 0)).getX() >> 4)) x0++;
+            int z0 = (h.absolutePos(new BlockPos(0, 0, 2)).getZ() >> 4) == (h.absolutePos(new BlockPos(0, 0, 4)).getZ() >> 4) ? 2 : 4;
+            BlockPos plain = new BlockPos(x0, 1, z0), rift = new BlockPos(x0 + 2, 1, z0), gone = new BlockPos(x0, 1, z0 + 2),
+                lampAt = new BlockPos(x0 + 2, 1, z0 + 2), field = new BlockPos(3, 1, 4);
+            ItemStack kit = trackside(level, "rift_searchlight");
+            ItemStack old = new ItemStack(trainmodItem("searchlight_signal"));
+            old.remove(BuiltInRegistries.DATA_COMPONENT_TYPE.getValue(Identifier.fromNamespaceAndPath("trainmod", "signal_type")));   // (a kit from before the types)
+            placeOn(p, h.absolutePos(plain).below(), old);
+            placeOn(p, h.absolutePos(rift).below(), kit.copy());
+            placeOn(p, h.absolutePos(gone).below(), trackside(level, "rift_semaphore"));
+            placeOn(p, h.absolutePos(field).below(), new ItemStack(trainmodItem("signal_kit")));
             h.setBlock(lampAt, Blocks.REDSTONE_LAMP.defaultBlockState().setValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT, true));
             level.scheduleTick(h.absolutePos(lampAt), Blocks.REDSTONE_LAMP, 1);
+            var signal = org.ja4.trainmod.api.TracksideEquipment.SIGNAL;
+            for (int up = 0; up <= 2; up++) {
+                BlockPos at = h.absolutePos(rift).above(up);
+                c.check("the Rift mast's part " + up + " has the Rift type", signal.type(level, at).equals(java.util.Optional.of(Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "rift_searchlight"))), "" + signal.type(level, at));
+                ItemStack pick = level.getBlockState(at).getCloneItemStack(at, level, false, p);
+                c.check("a Rift signal picked from part " + up + " stacks with a crafted one", ItemStack.isSameItemSameComponents(pick, kit), pick.getComponentsPatch() + " / " + kit.getComponentsPatch());
+            }
+            var drops = net.minecraft.world.level.block.Block.getDrops(level.getBlockState(h.absolutePos(rift)), level, h.absolutePos(rift), level.getBlockEntity(h.absolutePos(rift)));
+            c.check("a dropped one too", drops.size() == 1 && ItemStack.isSameItemSameComponents(drops.getFirst(), kit), "" + drops);
+            c.check("the plain and the Rift signals stand in stopped land", !Stasis.isRunning(level, h.absolutePos(plain)) && !Stasis.isRunning(level, h.absolutePos(rift)), "");
+            for (BlockPos b : List.of(plain, rift, gone, field)) wrongAspect(level, h.absolutePos(b));
+            int[] seen = {-1, -1, -1, -1};
+            h.runAfterDelay(5, () -> {
+                seen[0] = aspect(level, h.absolutePos(plain));
+                seen[1] = aspect(level, h.absolutePos(rift));
+                seen[2] = aspect(level, h.absolutePos(gone));
+                seen[3] = aspect(level, h.absolutePos(field));
+                level.destroyBlock(h.absolutePos(gone), false);
+                wrongAspect(level, h.absolutePos(rift));
+            });
             return () -> {
-                c.check("another block's tick in the signal's column stays held (the lamp stays lit)",
+                c.check("the plain signal in stopped land keeps its aspect", seen[0] == 3 && aspect(level, h.absolutePos(plain)) == 3, "" + seen[0]);
+                c.check("the Rift signals there follow at once, in the same column", seen[1] == 0 && seen[2] == 0, seen[1] + " " + seen[2]);
+                c.check("a plain signal in a field follows", seen[3] == 0, "" + seen[3]);
+                c.check("one Rift signal broken, the other in its column still follows", aspect(level, h.absolutePos(rift)) == 0, "" + aspect(level, h.absolutePos(rift)));
+                c.check("another block's tick in the column stays held (the lamp stays lit)",
                     h.getBlockState(lampAt).getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT), "");
-                BlockPos abs = h.absolutePos(at);
-                c.check("the signal stands in stopped land", !Stasis.isRunning(level, abs), "");
-                c.check("its block ticks are unbound (tag)", org.erisia.stasis.UnboundTicks.is(sig.get()), "");
-                c.check("its column lets ticks through", org.erisia.stasis.UnboundTicks.column(level, net.minecraft.world.level.ChunkPos.pack(abs.getX() >> 4, abs.getZ() >> 4)), "");
-                c.check("a plain block's ticks aren't", !org.erisia.stasis.UnboundTicks.is(Blocks.REPEATER), "");
-                var recipes = level.getServer().getRecipeManager();
-                java.util.List<String> bad = new java.util.ArrayList<>();
-                for (String n : java.util.List.of("searchlight_signal", "catenary_single", "catenary_double", "catenary_gantry")) {
-                    var r = recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath("trainmod", n)));
-                    boolean crystal = r.isPresent() && r.get().value().placementInfo().ingredients().stream()
-                        .anyMatch(i -> i.test(new ItemStack(org.erisia.stasis.StasisRegistry.RIFT_CRYSTAL_SMALL.get())));
-                    if (!crystal) bad.add(n);
-                }
-                c.check("signal and catenary recipes take a rift crystal", bad.isEmpty(), "without: " + bad);
-                for (String n : java.util.List.of("field_wagon", "field_wagon_dock"))
-                    if (recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath(StasisDelvers.MODID, n))).isEmpty()) bad.add(n);
-                c.check("the wagon and dock recipes load", bad.isEmpty(), "missing " + bad);
+                long key = net.minecraft.world.level.ChunkPos.pack(h.absolutePos(rift));
+                c.check("the column is open", org.erisia.stasis.UnboundTicks.column(level, key), "");
+                level.destroyBlock(h.absolutePos(rift), false);
+                remove(h, p);
             };
+        }));
+        // a click, redstone and the dispatcher move points in stopped land only by a Rift stand; a plain stand's click
+        // waits for time and then throws once
+        CASES.put("trackside_stands", new Spec(40, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            ServerPlayer p = survivalPlayer(h, new Vec3(9.5, 1.0, 0.5), true);
+            var wye = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("trainmod", "wye_rail")).defaultBlockState();
+            // rows of stand, points (and redstone): clicked plain, clicked Rift, powered plain, powered Rift
+            BlockPos[] points = new BlockPos[4], stands = new BlockPos[4];
+            for (int i = 0; i < 4; i++) {
+                points[i] = h.absolutePos(new BlockPos(12, 1, 2 * i));
+                stands[i] = points[i].west();
+                level.setBlock(points[i], wye, 3);
+                placeOn(p, stands[i].below(), i % 2 == 0 ? new ItemStack(trainmodItem("switch_stand")) : trackside(level, "rift_switch_stand"));
+            }
+            c.check("the rails are points", level.getBlockEntity(points[0]) != null, "" + level.getBlockState(points[0]));
+            c.check("they stand in stopped land", !Stasis.isRunning(level, points[0]) && !Stasis.isRunning(level, points[3]), "");
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            for (int i = 0; i < 2; i++)
+                p.gameMode.useItemOn(p, level, ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(stands[i]), net.minecraft.core.Direction.UP, stands[i], false));
+            for (int i = 2; i < 4; i++) level.setBlock(points[i].east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            boolean[] vetoed = new boolean[2];
+            for (int i = 0; i < 2; i++) {
+                var motor = org.ja4.trainmod.api.TracksideEquipment.SWITCH_MOTOR.type(level, stands[i]);
+                vetoed[i] = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new org.ja4.trainmod.api.AutomaticPointThrowEvent(level, points[i],
+                    java.util.Optional.of(stands[i]), motor, true, org.ja4.trainmod.api.AutomaticPointThrowEvent.Source.AUTOMATIC_DISPATCH)).isCanceled();
+            }
+            c.check("the dispatcher may throw the Rift stand's points, not the plain one's", vetoed[0] && !vetoed[1], vetoed[0] + " " + vetoed[1]);
+            c.check("nor points with no stand", net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new org.ja4.trainmod.api.AutomaticPointThrowEvent(level, points[0],
+                java.util.Optional.empty(), java.util.Optional.empty(), true, org.ja4.trainmod.api.AutomaticPointThrowEvent.Source.AUTOMATIC_DISPATCH)).isCanceled(), "");
+            java.util.function.IntPredicate thrown = i -> level.getBlockState(points[i]).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED);
+            java.util.function.IntPredicate waits = i -> org.erisia.stasis.compat.trainmod.Trackside.pending(level.getBlockState(stands[i]));
+            int[] changes = {0};
+            h.runAfterDelay(8, () -> {
+                c.check("the plain stand's click waits", !thrown.test(0) && waits.test(0), thrown.test(0) + " " + waits.test(0));
+                c.check("the Rift stand's click throws the points", thrown.test(1) && !waits.test(1), thrown.test(1) + " " + waits.test(1));
+                c.check("redstone throws no points of a plain stand", !thrown.test(2), "");
+                c.check("redstone throws a Rift stand's", thrown.test(3), "");
+                Vec3 at = h.absoluteVec(new Vec3(12.5, 2.5, 4.5));
+                Field f = FieldData.get(level).add(level, at.x, at.y, at.z, 8);
+                c.cleanup.add(() -> FieldData.get(level).remove(level, f.id()));
+            });
+            boolean[] was = {false};
+            for (int t = 1; t < 38; t++) h.runAfterDelay(t, () -> {
+                if (thrown.test(0) != was[0]) changes[0]++;
+                was[0] = thrown.test(0);
+            });
+            return () -> {
+                c.check("time runs: the plain stand's click throws, once", thrown.test(0) && !waits.test(0) && changes[0] == 1, thrown.test(0) + " " + waits.test(0) + " " + changes[0]);
+                c.check("and the redstone's", thrown.test(2), "");
+                c.check("the Rift ones stay thrown", thrown.test(1) && thrown.test(3), "");
+                remove(h, p);
+            };
+        }));
+        // a Rift detector's block entity ticks in stopped land; each Rift kit is made of its plain one and a crystal, and
+        // only of the plain one; the catenary still takes a crystal, the plain searchlight none
+        CASES.put("trackside_detector_and_recipes", new Spec(1, (h, c) -> () -> {
+            ServerLevel level = h.getLevel();
+            BlockPos at = h.absolutePos(new BlockPos(12, 1, 4));
+            level.setBlock(at, BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("trainmod", "defect_detector")).defaultBlockState(), 2);
+            c.check("a plain detector is held in stopped land", !Stasis.isRunning(level, at) && !Stasis.exemptBlockEntity(level, at), "");
+            level.getBlockEntity(at).applyComponentsFromItemStack(trackside(level, "rift_defect_detector"));
+            c.check("a Rift one ticks", Stasis.exemptBlockEntity(level, at), "" + org.ja4.trainmod.api.TracksideEquipment.DEFECT_DETECTOR.type(level, at));
+            level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+            ItemStack crystal = new ItemStack(org.erisia.stasis.StasisRegistry.RIFT_CRYSTAL_SMALL.get());
+            for (String n : StasisGameTests.RIFT_KITS.keySet()) {
+                ItemStack kit = trackside(level, n);
+                c.check(n + " can't be made from itself", !tracksideRecipe(level, n).matches(net.minecraft.world.item.crafting.CraftingInput.of(2, 1, List.of(kit, crystal)), level), "");
+                c.check(n + " is named", kit.getHoverName().getString().startsWith("Rift "), kit.getHoverName().getString());
+            }
+            var recipes = level.getServer().getRecipeManager();
+            List<String> bad = new ArrayList<>();
+            for (String n : List.of("searchlight_signal", "catenary_single", "catenary_double", "catenary_gantry")) {
+                var r = recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath("trainmod", n)));
+                boolean takes = r.isPresent() && r.get().value().placementInfo().ingredients().stream().anyMatch(i -> i.test(crystal));
+                if (r.isEmpty() || takes == n.equals("searchlight_signal")) bad.add(n);
+            }
+            c.check("the catenary takes a rift crystal, the plain searchlight none", bad.isEmpty(), "wrong: " + bad);
+            for (String n : List.of("field_wagon", "field_wagon_dock"))
+                if (recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath(StasisDelvers.MODID, n))).isEmpty()) bad.add(n);
+            c.check("the wagon and dock recipes load", bad.isEmpty(), "missing " + bad);
         }));
         // Baughn 2026-11-08: the wither isn't stopped by stasis, nor are its skulls
         CASES.put("wither_unbound", new Spec(10, (h, c) -> {
@@ -8370,6 +8469,51 @@ public final class StasisGameTests {
         for (int i = 1; i <= segments; i++) h.setBlock(base.above(1 + i), org.erisia.stasis.StasisRegistry.TOWER_SEGMENT.get());
         if (!org.erisia.stasis.TowerBlock.placeCore(h.getLevel(), h.absolutePos(base))) throw new IllegalStateException("no room for the core");
         return (org.erisia.stasis.TowerBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(base));
+    }
+
+    /** Our Rift trackside kits and the trainmod item each is made from. */
+    static final Map<String, String> RIFT_KITS = Map.of("rift_searchlight", "searchlight_signal", "rift_color_position_light", "color_position_signal",
+        "rift_semaphore", "signal_kit", "rift_switch_stand", "switch_stand", "rift_defect_detector", "defect_detector");
+
+    static net.minecraft.world.item.Item trainmodItem(String name) {
+        return BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("trainmod", name));
+    }
+
+    static net.minecraft.world.item.crafting.CraftingRecipe tracksideRecipe(ServerLevel level, String kit) {
+        return (net.minecraft.world.item.crafting.CraftingRecipe) level.getServer().getRecipeManager()
+            .byKey(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath(StasisDelvers.MODID, kit))).orElseThrow().value();
+    }
+
+    /** A Rift kit as crafted: the plain one and a small rift crystal. */
+    static ItemStack trackside(ServerLevel level, String kit) {
+        var in = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, List.of(new ItemStack(trainmodItem(RIFT_KITS.get(kit))),
+            new ItemStack(org.erisia.stasis.StasisRegistry.RIFT_CRYSTAL_SMALL.get())));
+        var recipe = tracksideRecipe(level, kit);
+        if (!recipe.matches(in, level)) throw new IllegalStateException(kit + ": its recipe doesn't take the plain kit and a crystal");
+        return recipe.assemble(in);
+    }
+
+    /** The player uses this item on the top of the block at ground (absolute). */
+    static void placeOn(ServerPlayer p, BlockPos ground, ItemStack stack) {
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+        p.gameMode.useItemOn(p, p.level(), stack, net.minecraft.world.InteractionHand.MAIN_HAND,
+            new net.minecraft.world.phys.BlockHitResult(Vec3.atBottomCenterOf(ground.above()), net.minecraft.core.Direction.UP, ground, false));
+    }
+
+    private static net.minecraft.world.level.block.state.properties.IntegerProperty aspectOf(net.minecraft.world.level.block.state.BlockState signal) {
+        return (net.minecraft.world.level.block.state.properties.IntegerProperty) signal.getBlock().getStateDefinition().getProperty("aspect");
+    }
+
+    /** The aspect a trainmod signal shows (0: Stop, 3: Clear). */
+    static int aspect(ServerLevel level, BlockPos at) {
+        var s = level.getBlockState(at);
+        return s.getValue(aspectOf(s));
+    }
+
+    /** Make a signal show Clear, which it isn't: its next tick puts it right. */
+    static void wrongAspect(ServerLevel level, BlockPos at) {
+        var s = level.getBlockState(at);
+        level.setBlock(at, s.setValue(aspectOf(s), 3), QUIET);
     }
 
     /** A trainmod car built from NBT (id: its entity type), coupled by UUID to front and rear (null: none). */

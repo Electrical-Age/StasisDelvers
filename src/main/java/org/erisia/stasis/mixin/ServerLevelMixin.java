@@ -38,7 +38,7 @@ public abstract class ServerLevelMixin {
     @Inject(method = "isPositionTickingWithEntitiesLoaded", at = @At("RETURN"), cancellable = true)
     private void stasis$columnTicks(long chunkKey, CallbackInfoReturnable<Boolean> cir) {
         if (cir.getReturnValueZ() && !Stasis.mayRunInColumn(self(), chunkKey) && !org.erisia.stasis.UnboundTicks.column(self(), chunkKey))
-            cir.setReturnValue(false);   // (a column with a signal lamp's tick in it: UnboundTicks; its other blocks wait below)
+            cir.setReturnValue(false);   // (a column where a Rift signal's tick waits: UnboundTicks; its other blocks wait below)
     }
 
     /**
@@ -57,8 +57,8 @@ public abstract class ServerLevelMixin {
 
     /** The due tick: by the place's running ticks (Stasis.dueTick), or vanilla's for an unbound tick (UnboundTicks). */
     private static long due(ServerLevel l, BlockPos pos, Object type, int tickDelay) {
-        if (org.erisia.stasis.UnboundTicks.is(type)) {
-            org.erisia.stasis.UnboundTicks.note(l, pos);
+        if (type instanceof Block b && org.erisia.stasis.UnboundTicks.runs(l, pos, b)) {
+            org.erisia.stasis.UnboundTicks.note(l, pos, b);
             return l.getGameTime() + tickDelay;
         }
         return Stasis.dueTick(l, pos, tickDelay);
@@ -71,10 +71,8 @@ public abstract class ServerLevelMixin {
      */
     @Inject(method = "tickBlock", at = @At("HEAD"), cancellable = true)
     private void stasis$tickBlock(BlockPos pos, Block type, CallbackInfo ci) {
-        if (org.erisia.stasis.UnboundTicks.is(type)) {   // (a signal lamp: runs; a lamp gone lets its column close)
-            if (!self().getBlockState(pos).is(type)) org.erisia.stasis.UnboundTicks.forget(self(), pos);
-            return;
-        }
+        org.erisia.stasis.UnboundTicks.cameUp(self(), pos, type);   // (a signal lamp notes its next tick as it schedules it)
+        if (org.erisia.stasis.UnboundTicks.runs(self(), pos, type)) return;
         if (!Stasis.ticksNow(self(), pos)) {
             self().scheduleTick(pos, type, 1);
             ci.cancel();
@@ -87,6 +85,12 @@ public abstract class ServerLevelMixin {
             self().scheduleTick(pos, type, 1);
             ci.cancel();
         }
+    }
+
+    /** A chunk's saved ticks join its queue: the unbound ones open its column (UnboundTicks). */
+    @Inject(method = "startTickingChunk", at = @At("RETURN"))
+    private void stasis$savedTicks(LevelChunk chunk, CallbackInfo ci) {
+        org.erisia.stasis.UnboundTicks.startTicking(self(), chunk);
     }
 
     /** Random ticks, snow and ice: nothing at all in a wholly stopped column (precipitation isn't rate-scaled). */

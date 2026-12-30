@@ -25,7 +25,10 @@ public final class StasisDelvers {
         // stopped land and fields on BlueMap's web map (λ-Nero; server side, optional)
         if (net.neoforged.fml.ModList.get().isLoaded("bluemap")) org.erisia.stasis.compat.bluemap.BlueMapOverlay.register();
         // jrddunbr's trainmod (optional): the field wagon and its dock (Baughn 2026-12-06); nothing else loads its classes
-        if (net.neoforged.fml.ModList.get().isLoaded("trainmod")) org.erisia.stasis.compat.trainmod.FieldWagon.register(modBus);
+        if (net.neoforged.fml.ModList.get().isLoaded("trainmod")) {
+            org.erisia.stasis.compat.trainmod.FieldWagon.register(modBus);
+            org.erisia.stasis.compat.trainmod.Trackside.register();   // (signals, stands, detectors: only Rift ones in stopped land)
+        }
         // EA's handbook, the Electrical Engineer's Ledger, opens on our contents page (pages: assets/stasisdelvers/guides/eln/handbook)
         try {
             mods.eln.handbook.Handbook.setStartPage(net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, "index.md"));
@@ -91,7 +94,6 @@ public final class StasisDelvers {
         NeoForge.EVENT_BUS.addListener(StasisEvents::levelLoad);
         NeoForge.EVENT_BUS.addListener(StasisEvents::levelUnload);
         NeoForge.EVENT_BUS.addListener(NewChunkGrace::chunkLoad);
-        NeoForge.EVENT_BUS.addListener(UnboundTicks::chunkLoad);
         NeoForge.EVENT_BUS.addListener(UnboundTicks::chunkUnload);
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, e -> StasisCommands.register(e.getDispatcher()));
         StasisRegistry.register(modBus);

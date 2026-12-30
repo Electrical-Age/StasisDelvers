@@ -1,0 +1,31 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "trainmod"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "neoforge:ingredient_type": "neoforge:components",
+      "items": "trainmod:signal_kit",
+      "components": {
+        "trainmod:signal_type": "trainmod:semaphore"
+      }
+    },
+    "#stasisdelvers:rift_crystals"
+  ],
+  "result": {
+    "id": "trainmod:signal_kit",
+    "count": 1,
+    "components": {
+      "trainmod:signal_type": "stasisdelvers:rift_semaphore",
+      "minecraft:item_name": {
+        "translate": "trackside.stasisdelvers.rift_semaphore",
+        "fallback": "Rift Semaphore Signal"
+      }
+    }
+  }
+}
