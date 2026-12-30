@@ -172,10 +172,10 @@ public final class FieldData extends SavedData {
         } else leases.put(holder, new Lease(f.id(), level.getGameTime() + ticks));
     }
 
-    /** The holder's field goes; grace: with the usual grace period for those it leaves in stopped land. */
-    public void endLease(ServerLevel level, java.util.UUID holder, boolean grace) {
+    /** The holder's field goes, with no grace period for those in it: a holder that comes and goes at will would give a new one each time. */
+    public void endLease(ServerLevel level, java.util.UUID holder) {
         Lease l = leases.remove(holder);
-        if (l != null) remove(level, l.field(), grace);
+        if (l != null) remove(level, l.field(), false);
     }
 
     /** LevelTickEvent.Post (server): leases nobody renewed end (the holder stopped ticking: out of the simulated chunks, or nobody in the level). */
@@ -184,7 +184,7 @@ public final class FieldData extends SavedData {
         FieldData d = LOADED.get(level);
         if (d == null || d.leases.isEmpty()) return;
         long t = level.getGameTime();
-        for (var l : List.copyOf(d.leases.entrySet())) if (l.getValue().until() < t) d.endLease(level, l.getKey(), true);
+        for (var l : List.copyOf(d.leases.entrySet())) if (l.getValue().until() < t) d.endLease(level, l.getKey());
     }
 
     /** Replace field `id` (radius, failing, collapse, rate changes); no-op if it's gone. */

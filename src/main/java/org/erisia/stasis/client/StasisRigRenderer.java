@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** the stasis rig on EA's quad bike (StasisRigModel); its emitters shine while its field is up. */
+/** The stasis rig on EA's quad bike (StasisRigModel); its emitters shine while its field is up. */
 final class StasisRigRenderer implements QuadBikeRenderer.ModuleRenderer {
     private record Skin(Identifier texture, int rgb) {
         Skin(String block, int rgb) {

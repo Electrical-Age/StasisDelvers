@@ -4781,9 +4781,9 @@ public final class StasisGameTests {
                 dry.discard();
             };
         }, false, true));
-        // ... who has no suit still freezes on it: a field that goes as the bike drives off (or is switched off) gives no grace period, and
+        // ... who has no suit still freezes on it: its field never gives a grace period as it goes, whatever took it down, and
         // it takes as long to come up as a freeze does; on a path (15/16 high) the field still covers who stands beside it
-        CASES.put("stasis_rig_is_no_suit", new Spec(180, (h, c) -> {
+        CASES.put("stasis_rig_is_no_suit", new Spec(260, (h, c) -> {
             ServerLevel level = h.getLevel();
             for (int x = 3; x <= 13; x++) for (int z = 1; z <= 7; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.DIRT_PATH);
             var frame = mods.eln.quadbike.VehicleModule.Place.FRAME;
@@ -4803,7 +4803,17 @@ public final class StasisGameTests {
             });
             h.runAtTickTime(settle + 40, () -> c.check("the field gone: no grace period", rigFields(level, q.blockPosition()) == 0 && !Stasis.isRunning(level, p[0].blockPosition())
                 && !Freezing.inGrace(p[0]), ""));
+            h.runAtTickTime(settle + 41, () -> {
+                q.drain(q.fuelMb() - 12);   // (half a minute or less)
+                q.setSwitch(frame, true);
+            });
+            h.runAtTickTime(settle + 75, () -> {
+                c.check("switched on where it stood: up again, and the screen warns of the fuel", Stasis.isRunning(level, p[0].blockPosition()) && says(q, "low_fuel"),
+                    q.status(frame) + ", " + q.secondsLeft() + " s left");
+                q.drain(q.fuelMb() - 0.5);   // (it burns the rest: about a second)
+            });
             return () -> {
+                c.check("run dry: no field, and no grace period either", rigFields(level, q.blockPosition()) == 0 && !Freezing.inGrace(p[0]), q.fuelMb() + " mB left");
                 q.discard();
             };
         }, false, true));
@@ -9072,9 +9082,10 @@ public final class StasisGameTests {
             Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "default"), new TestEnvironmentDefinition.AllOf(List.of()));
         // -PstasisShard=1/3: every third test only, so the suite can run in parts side by side
         String[] shard = System.getProperty("stasisdelvers.testShard", "1/1").split("/");
-        int nth = 0;
+        int part = Integer.parseInt(shard[0]), parts = Integer.parseInt(shard[1]), nth = 0;
+        if (part < 1 || part > parts) throw new IllegalArgumentException("no part " + part + " of " + parts);
         for (var e : CASES.entrySet()) {
-            if (nth++ % Integer.parseInt(shard[1]) != Integer.parseInt(shard[0]) - 1) continue;
+            if (nth++ % parts != part - 1) continue;
             Identifier id = Identifier.fromNamespaceAndPath(StasisDelvers.MODID, e.getKey());
             // a test environment of its own puts an isolated test in a batch of its own
             Holder<TestEnvironmentDefinition<?>> testEnv = !e.getValue().isolated() ? env : event.registerEnvironment(

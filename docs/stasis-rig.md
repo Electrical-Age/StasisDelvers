@@ -11,7 +11,7 @@ implements EA's `mods.eln.quadbike.VehicleModule`, place FRAME. EA's `docs/quadb
 | Power | From the bike's engine: 100 W with the field up; 20 W times `Freezing.holdDrain` (the factor a field wagon pays) without. Nothing where time runs. In its own field the bike runs at the field's rate as everything does (unless a player rides it), so by the world's clock it draws 60 W. |
 | Without power | No usable fuel, or switched off on the bike's screen: no field, and the bike stands still with the land. Its engine is off then, and its screen says why (`QuadBike.standStill`, called from `StasisEvents.entityTick`). Fuel poured in, or the switch, starts it again; a bike that hasn't moved has its field back at once. |
 | Rifts | No field holds there; the bike is still kept running. |
-| Grace | Only a field that goes because the fuel ran out gives those in it the grace period. Driving off or switching off doesn't: it could be repeated every few seconds. |
+| Grace | None: the field's going never gives the grace period, whether the bike drove off, was switched off, or its fuel ran out or was dumped. Any of these could be repeated every few seconds by someone without a suit. Instead, with under a minute of fuel left the screen says so and those in the field are warned every 5 s. |
 
 The field is **leased** (`FieldData.lease`): it stands only while the bike asks for it again within 5 s, and neither the lease nor
 the field is saved. So it goes when the bike no longer ticks (out of the simulated chunks), and a crash can't leave a field nobody
@@ -22,6 +22,7 @@ bike (`FieldData.bind`): it never moves, and a bound field's land isn't redrawn 
 Look: `client/StasisRigModel` (plain numbers: a mast on the front rack, standoffs on the racks' corners, two turns of cable) and
 `client/StasisRigRenderer`, registered with EA's `QuadBikeRenderer.register`. The emitters are full bright while the field is up.
 
-Known: a bike under more than 1.1 blocks of water can't run its engine, so in stopped land it stands still there until it is broken.
+Known: who stands lower than the bike's own block (a path beside a bike on full blocks) has their feet under the field.
+A bike under more than 1.1 blocks of water can't run its engine, so in stopped land it stands still there until it is broken.
 
 Tests: `stasis_rig_on_a_quad_bike`, `stasis_rig_is_no_suit`, `stasis_rig_leaves_no_field_behind`, `stasis_rig_idle_where_time_runs`.

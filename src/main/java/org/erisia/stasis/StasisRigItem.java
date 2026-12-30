@@ -31,6 +31,9 @@ public class StasisRigItem extends Item implements VehicleModule {
     static final double SHIFT = 0.5;
     /** How long its field outlives its last tick (the bike's: they are rarer in slow time). */
     static final int LEASE = 100;
+    /** With less fuel left than this (s), those in the field are warned, every WARN_EVERY ticks. */
+    static final float LOW_FUEL_S = 60;
+    static final int WARN_EVERY = 100;
 
     public StasisRigItem(Properties p) {
         super(p);
@@ -70,9 +73,12 @@ public class StasisRigItem extends Item implements VehicleModule {
             data.putInt("stood", 0);
         } else if (bike.parked() && !settled(bike, data)) data.putInt("stood", data.getIntOr("stood", 0) + 1);
         boolean up = powered && bike.switchedOn(Place.FRAME) && bike.hasUsableFuel() && settled(bike, data) && wanted(level, bike);
-        if (up) FieldData.get(level).lease(level, bike.getUUID(), LEASE, data.getDoubleOr("x", 0), Math.floor(data.getDoubleOr("y", 0)) + HEIGHT, data.getDoubleOr("z", 0),
-            RADIUS, new Field.Stretch(STRETCH, STRETCH, STRETCH, STRETCH), StasisConfig.towerFieldRate());
-        else takeDown(level, bike);
+        if (up) {
+            FieldData.get(level).lease(level, bike.getUUID(), LEASE, data.getDoubleOr("x", 0), Math.floor(data.getDoubleOr("y", 0)) + HEIGHT, data.getDoubleOr("z", 0),
+                RADIUS, new Field.Stretch(STRETCH, STRETCH, STRETCH, STRETCH), StasisConfig.towerFieldRate());
+            Field f = FieldData.get(level).leased(bike.getUUID());
+            if (f != null && lowFuel(bike) && bike.tickCount % WARN_EVERY == 0) warn(level, f);
+        } else takeDown(level, bike);
         return up;
     }
 
@@ -86,7 +92,7 @@ public class StasisRigItem extends Item implements VehicleModule {
         if (!(bike.level() instanceof ServerLevel level)) return null;
         String s = !bike.switchedOn(Place.FRAME) ? "off"
             : !bike.hasUsableFuel() ? "no_power"
-            : FieldData.get(level).leased(bike.getUUID()) != null ? "field"
+            : FieldData.get(level).leased(bike.getUUID()) != null ? lowFuel(bike) ? "low_fuel" : "field"
             : inRift(level, bike) ? "rift"
             : !wanted(level, bike) ? "running"
             : bike.parked() ? "settling" : "holding";
@@ -116,9 +122,20 @@ public class StasisRigItem extends Item implements VehicleModule {
         return StaticDeeps.inRift(level, bike.getBlockX(), bike.getBlockY(), bike.getBlockZ());
     }
 
-    /** The field goes. Only running dry earns those in it the grace period: else driving off, or the switch, would give a new one every few seconds. */
+    /** The field goes, without a grace period (FieldData.endLease): the switch, driving off or dumping the fuel would give a new one every few seconds. */
     private static void takeDown(ServerLevel level, QuadBike bike) {
-        FieldData.get(level).endLease(level, bike.getUUID(), !bike.hasUsableFuel());
+        FieldData.get(level).endLease(level, bike.getUUID());
+    }
+
+    /** Is the engine about to run dry? (0: it only just started, so how fast it burns isn't known yet.) */
+    private static boolean lowFuel(QuadBike bike) {
+        return bike.secondsLeft() > 0 && bike.secondsLeft() < LOW_FUEL_S;
+    }
+
+    /** Its field gives no grace period, so those in it are told in good time. */
+    private static void warn(ServerLevel level, Field f) {
+        for (var p : level.players()) if (f.containsBlock(p.getBlockX(), p.getBlockY(), p.getBlockZ()))
+            p.sendOverlayMessage(Component.translatable("message.stasisdelvers.stasis_rig.warning").withStyle(net.minecraft.ChatFormatting.RED));
     }
 
     @Override
