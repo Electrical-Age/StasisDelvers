@@ -158,7 +158,8 @@ Paths are relative to `src/main/java/org/erisia/stasis/`.
 - Scheduled ticks: `ServerLevelMixin.createTick` (two merged overrides of `LevelAccessor` defaults) sets the
   due tick to `Stasis.dueTick`, which is `delay` *running* ticks from now.
   - `tickBlock` / `tickFluid` give a tick that lands on a non-running tick back as delay 1.
-  - Wholly stopped columns keep their ticks queued (`isPositionTickingWithEntitiesLoaded` returns false).
+  - Wholly stopped columns keep their ticks queued (`isPositionTickingWithEntitiesLoaded` returns false),
+    except the ticks of `UnboundTicks` (trainmod's stands, turnouts and Rift signals): they open their column and run.
 - Random ticks run only when `ticksNow` says so. Snow and ice skip wholly stopped columns (`tickChunk` HEAD cancel).
 - A running random tick writes nothing into stopped land (rate 0): `ServerLevelMixin` brackets it (`Stasis.randomTicking`),
   `LevelMixin` refuses `setBlock` there (`Stasis.refusesWrite`), and `StasisEvents.cropGrow` denies `CropGrowEvent.Pre`

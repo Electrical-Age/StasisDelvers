@@ -38,7 +38,7 @@ public abstract class ServerLevelMixin {
     @Inject(method = "isPositionTickingWithEntitiesLoaded", at = @At("RETURN"), cancellable = true)
     private void stasis$columnTicks(long chunkKey, CallbackInfoReturnable<Boolean> cir) {
         if (cir.getReturnValueZ() && !Stasis.mayRunInColumn(self(), chunkKey) && !org.erisia.stasis.UnboundTicks.column(self(), chunkKey))
-            cir.setReturnValue(false);   // (a column where a Rift signal's tick waits: UnboundTicks; its other blocks wait below)
+            cir.setReturnValue(false);   // (a column where an unbound tick waits: UnboundTicks; its other blocks wait below)
     }
 
     /**

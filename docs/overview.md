@@ -62,7 +62,7 @@ Javadocs often cite them as `notes/...`.
 - [bug-reports.md](bug-reports.md): the F7 pipeline, `Redactor`, `ReportResponder`.
 - [gpu-profile.md](gpu-profile.md): `/stasisprofile`, chunked upload (`ProfileUpload`), server store (`ProfileStore`).
 - [testing.md](testing.md): unit, property and GameTests, the known flaky ones, how to run them.
-- [trainmod.md](trainmod.md): optional trainmod integration: trains as one body, field wagon and dock, unbound signal ticks.
+- [trainmod.md](trainmod.md): optional trainmod integration: trains as one body, field wagon and dock, Rift signals and detectors, stands in stopped land.
 
 ## Cross-cutting facts
 - **One rule:** `Stasis.rateAt` gives the rate in [0, 1]. Stopped means rate 0. Nearly every gameplay

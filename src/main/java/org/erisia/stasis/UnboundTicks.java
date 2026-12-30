@@ -35,8 +35,12 @@ public final class UnboundTicks {
 
     public static final TagKey<Block> TAG = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "unbound_ticks"));
 
-    /** trainmod's signal blocks (its own tag: empty without it, so nothing here then loads its classes). */
-    private static final TagKey<Block> SIGNALS = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("trainmod", "signals"));
+    /** trainmod's equipment blocks (its own tags: empty without it, so nothing here then loads its classes). */
+    private static final TagKey<Block> SIGNALS = trainmod("signals"), DETECTORS = trainmod("defect_detectors");
+
+    private static TagKey<Block> trainmod(String name) {
+        return TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("trainmod", name));
+    }
 
     private record Waiting(long pos, Block block) {
     }
@@ -44,11 +48,20 @@ public final class UnboundTicks {
     /** The unbound ticks waiting in each column (chunk key), per level; dropped as chunks and levels unload. */
     private static final Map<Level, Map<Long, Set<Waiting>>> COLUMNS = new ConcurrentHashMap<>();
 
-    /** Does a scheduled tick of this type (a Block or a Fluid) at pos run in stopped land? The chunk must be loaded. */
+    /**
+     * Does a scheduled tick of this type (a Block or a Fluid) at pos run in stopped land? The chunk must be loaded. (Asked
+     * and noted where time doesn't stop too, so that nothing waits unseen if the level comes to stop; two tag checks for
+     * any other block.)
+     */
     public static boolean runs(ServerLevel level, BlockPos pos, Object type) {
         if (!(type instanceof Block b)) return false;
         BlockState s = b.defaultBlockState();
         return s.is(TAG) || s.is(SIGNALS) && Trackside.riftSignal(level, pos);
+    }
+
+    /** Is this block entity's block a detector that runs in stopped land (Stasis.exemptBlockEntity: it ticks as one)? */
+    static boolean detector(ServerLevel level, BlockPos pos, BlockState state) {
+        return state.is(DETECTORS) && Trackside.riftDetector(level, pos);
     }
 
     /** An unbound tick was scheduled at pos: its column may tick. */
@@ -57,13 +70,19 @@ public final class UnboundTicks {
             .computeIfAbsent(ChunkPos.pack(pos), k -> ConcurrentHashMap.newKeySet()).add(new Waiting(pos.asLong(), type));
     }
 
-    /** A block tick came up at pos (it runs now, or is held and scheduled again): it no longer keeps the column open. */
-    public static void cameUp(Level level, BlockPos pos, Block type) {
+    /**
+     * A block tick came up at pos (it runs now, or is held and scheduled again): it no longer keeps the column open, unless
+     * another of the same was scheduled since it was collected (LevelTicks lets it: a neighbour's tick just before).
+     */
+    public static void cameUp(ServerLevel level, BlockPos pos, Block type) {
         Map<Long, Set<Waiting>> columns = COLUMNS.get(level);
         if (columns == null) return;
         long key = ChunkPos.pack(pos);
         Set<Waiting> waiting = columns.get(key);
-        if (waiting != null && waiting.remove(new Waiting(pos.asLong(), type)) && waiting.isEmpty()) columns.remove(key);
+        Waiting tick = new Waiting(pos.asLong(), type);
+        if (waiting == null || !waiting.contains(tick) || level.getBlockTicks().hasScheduledTick(pos, type)) return;
+        waiting.remove(tick);
+        if (waiting.isEmpty()) columns.remove(key);
     }
 
     /** Does an unbound tick wait in this column (ServerLevelMixin's column gate lets it through)? */
@@ -83,9 +102,13 @@ public final class UnboundTicks {
     }
 
     static void chunkUnload(ChunkEvent.Unload e) {
-        if (!(e.getLevel() instanceof Level level)) return;
+        if (e.getLevel() instanceof Level level) dropColumn(level, e.getChunk().getPos().pack());
+    }
+
+    /** The chunk goes, with the ticks that wait in it. */
+    public static void dropColumn(Level level, long chunkKey) {
         Map<Long, Set<Waiting>> columns = COLUMNS.get(level);
-        if (columns != null) columns.remove(e.getChunk().getPos().pack());
+        if (columns != null) columns.remove(chunkKey);
     }
 
     static void levelUnload(LevelAccessor level) {

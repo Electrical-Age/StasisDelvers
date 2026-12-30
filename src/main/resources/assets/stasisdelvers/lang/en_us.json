@@ -192,5 +192,6 @@
   "message.stasisdelvers.field_wagon.low": "Field wagon below 10 %: find a field or a dock",
   "trackside.stasisdelvers.rift_searchlight": "Rift Searchlight Signal",
   "trackside.stasisdelvers.rift_color_position_light": "Rift Color Position-Light Signal",
-  "trackside.stasisdelvers.rift_semaphore": "Rift Semaphore Signal"
+  "trackside.stasisdelvers.rift_semaphore": "Rift Semaphore Signal",
+  "trackside.stasisdelvers.rift_defect_detector": "Rift Defect Detector"
 }
