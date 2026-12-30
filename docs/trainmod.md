@@ -21,7 +21,7 @@ Baughn 2026-12-06 (board #89): the field wagon is the only way a train runs thro
   counting its own ticks (slow fields: the field's share).
 - **Signals and defect detectors**: where time is stopped only Rift types work, plain ones wait like any block (Baughn and
   jrddunbr 2026-12-29). The types are data (`data/stasisdelvers/trainmod/*_type`; the signals copy trainmod's own with a
-  violet housing, and need every aspect trainmod has: if it adds one, add it), each crafted from its plain kit and a rift
+  violet housing, light so that it shows in the grey by its brightness, and need every aspect trainmod has: if it adds one, add it), each crafted from its plain kit and a rift
   crystal. The tag `#stasisdelvers:rift` of each type registry says which run (`compat/trainmod/Trackside`): signals by
   block ticks (`UnboundTicks.runs`), detectors as block entities (`Stasis.exemptBlockEntity`). A recipe's result carries
   the type's name as `item_name`, or crafted and picked-up kits don't stack. trainmod's `color_position_signal` recipe is
