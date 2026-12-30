@@ -69,6 +69,7 @@ Stasis Delvers is a NeoForge mod for Minecraft 26.3 and a companion to Electrica
   multiblock, power, breach, hold and relax, the effective radius on both sides, the beam (L2).
 - `docs/spreading-mode.md`: config `mode = spreading`, `SpreadMap` ranks, the online clock, `Spread` in `rateAt`.
 - `docs/quern.md`: the rift quern (a crystal-fuelled pocket field) and why towers have no yard.
+- `docs/mini-tower.md`: the module for EA's quad bike: a small field while it is parked, and keeping the bike running.
 - `docs/fauna.md`: rift fauna: dread, the field wall, the spawner, Static (and later the Puppeteer).
 - `docs/client-rendering.md`: the post chain, data-texture slot layout, `MAX_FIELDS`, frozen textures, tower meshes.
 - `docs/networking.md`: the `StasisNet` payloads both ways, the protocol version, size limits.

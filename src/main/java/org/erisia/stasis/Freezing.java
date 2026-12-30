@@ -80,7 +80,7 @@ public final class Freezing {
     }
 
     /**
-     * The hazard at pos, as a player there meets it (Freezing.tick; a field wagon's train pays the same: trainDrain).
+     * The hazard at pos, as a player there meets it (Freezing.tick; a field wagon's train pays the same: holdDrain).
      * In a deep (Deeps): suits drain twice as fast. An open lance gate holds its rift small and its disc is a door; a
      * return rift is a door home (Lance, spared): no statue there, nor the eye's touch (the outer zone's rules instead).
      * Strata weather (Pockets): a rift pocket is a rift; mist and its violet warning count as the static outer zone (x2
@@ -109,11 +109,24 @@ public final class Freezing {
     }
 
     /**
-     * A field wagon's draw factor for one car (Baughn 2026-12-06: running through a hazard drains it faster, as a suit
-     * there drains: the static zone x3, a deep, mist or storm x2, each Static within reach adding the draw again). 1 where
-     * time runs or the car meets no hazard.
+     * The factor on what holding this vehicle in stopped land draws: a train car, for its field wagon, or a quad bike, for
+     * its mini tower (Baughn 2026-12-06: running through a hazard drains it faster, as a suit there drains: the static zone x3, a deep, mist or storm x2, each Static within reach adding the draw again). 1 where
+     * time runs or it meets no hazard. Judged once a second (the hazard lookups are too dear for every car every tick).
      */
-    public static int trainDrain(ServerLevel level, net.minecraft.world.entity.Entity car) {
+    public static int holdDrain(ServerLevel level, net.minecraft.world.entity.Entity vehicle) {
+        long now = level.getGameTime();
+        long[] d = HOLD_DRAIN.get(vehicle);
+        if (d == null || now - d[1] >= 20 || now < d[1]) {
+            d = new long[]{holdDrainUncached(level, vehicle), now};
+            HOLD_DRAIN.put(vehicle, d);
+        }
+        return (int) d[0];
+    }
+
+    private static final java.util.Map<net.minecraft.world.entity.Entity, long[]> HOLD_DRAIN = new java.util.WeakHashMap<>();
+
+    /** ... judged now. */
+    public static int holdDrainUncached(ServerLevel level, net.minecraft.world.entity.Entity car) {
         var pos = car.blockPosition();
         boolean stopped = !Stasis.isRunning(level, pos);
         if (!stopped) return 1;

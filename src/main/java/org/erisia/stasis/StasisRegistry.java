@@ -252,6 +252,9 @@ public final class StasisRegistry {
     /** Grip Gloves (todo #160): keep the thing a suited player rides ticking in stopped land (Grip). */
     public static final net.neoforged.neoforge.registries.DeferredItem<GripGlovesItem> GRIP_GLOVES = ITEMS.registerItem("grip_gloves",
         GripGlovesItem::new, p -> p.stacksTo(1));
+    /** The mini tower: a module for EA's quad bike (Baughn 2026-12-30). */
+    public static final net.neoforged.neoforge.registries.DeferredItem<MiniTowerItem> MINI_TOWER = ITEMS.registerItem("mini_tower",
+        MiniTowerItem::new, p -> p.stacksTo(1));
     /** The crystal grades (Crystals): dust from small and medium buds, charged shards from a cluster broken in violet. */
     public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> RIFT_DUST = ITEMS.registerSimpleItem("rift_dust");
     public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> CHARGED_RIFT_SHARD = ITEMS.registerSimpleItem("charged_rift_shard",

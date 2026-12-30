@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "eln:low_voltage_cable",
+    "C": "eln:copper_coil",
+    "S": "stasisdelvers:charged_rift_shard",
+    "I": "#c:plates/iron"
+  },
+  "pattern": [
+    "WCW",
+    "CSC",
+    "WIW"
+  ],
+  "result": {
+    "count": 1,
+    "id": "stasisdelvers:mini_tower"
+  }
+}
