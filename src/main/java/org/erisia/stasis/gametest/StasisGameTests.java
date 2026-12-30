@@ -554,13 +554,10 @@ public final class StasisGameTests {
             for (int i = 2; i < 4; i++) level.setBlock(points[i].east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
             boolean[] vetoed = new boolean[2];
             for (int i = 0; i < 2; i++) {
-                var motor = org.ja4.trainmod.api.TracksideEquipment.SWITCH_MOTOR.type(level, stands[i]);
-                vetoed[i] = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new org.ja4.trainmod.api.AutomaticPointThrowEvent(level, points[i],
-                    java.util.Optional.of(stands[i]), motor, true, org.ja4.trainmod.api.AutomaticPointThrowEvent.Source.AUTOMATIC_DISPATCH)).isCanceled();
+                vetoed[i] = Dispatch.refused(level, points[i], java.util.Optional.of(stands[i]));
             }
             c.check("the dispatcher may throw the Rift stand's points, not the plain one's", vetoed[0] && !vetoed[1], vetoed[0] + " " + vetoed[1]);
-            c.check("nor points with no stand", net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new org.ja4.trainmod.api.AutomaticPointThrowEvent(level, points[0],
-                java.util.Optional.empty(), java.util.Optional.empty(), true, org.ja4.trainmod.api.AutomaticPointThrowEvent.Source.AUTOMATIC_DISPATCH)).isCanceled(), "");
+            c.check("nor points with no stand", Dispatch.refused(level, points[0], java.util.Optional.empty()), "");
             java.util.function.IntPredicate thrown = i -> level.getBlockState(points[i]).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED);
             java.util.function.IntPredicate waits = i -> org.erisia.stasis.compat.trainmod.Trackside.pending(level.getBlockState(stands[i]));
             int[] changes = {0};
@@ -8469,6 +8466,16 @@ public final class StasisGameTests {
         for (int i = 1; i <= segments; i++) h.setBlock(base.above(1 + i), org.erisia.stasis.StasisRegistry.TOWER_SEGMENT.get());
         if (!org.erisia.stasis.TowerBlock.placeCore(h.getLevel(), h.absolutePos(base))) throw new IllegalStateException("no room for the core");
         return (org.erisia.stasis.TowerBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(base));
+    }
+
+    /** trainmod's dispatcher wants these points thrown. A class of its own: verifying the event's use loads it, and
+     *  StasisGameTests is loaded without trainmod too. */
+    static final class Dispatch {
+        static boolean refused(ServerLevel level, BlockPos points, java.util.Optional<BlockPos> stand) {
+            return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new org.ja4.trainmod.api.AutomaticPointThrowEvent(level, points, stand,
+                stand.flatMap(s -> org.ja4.trainmod.api.TracksideEquipment.SWITCH_MOTOR.type(level, s)), true,
+                org.ja4.trainmod.api.AutomaticPointThrowEvent.Source.AUTOMATIC_DISPATCH)).isCanceled();
+        }
     }
 
     /** Our Rift trackside kits and the trainmod item each is made from. */
