@@ -37,7 +37,7 @@ final class ReportPrivacy {
     /** Everybody seen online since the game started: the log can name those who have left. */
     private static final Set<String> SEEN = new HashSet<>();
 
-    /** Now and then while in a world (client thread). */
+    /** Every client tick, so that a short visit counts too. */
     static void look(Minecraft mc) {
         if (mc.getConnection() != null) mc.getConnection().getOnlinePlayers().forEach(i -> SEEN.add(i.getProfile().name()));
     }
@@ -69,7 +69,7 @@ final class ReportPrivacy {
         return NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE, tag(t));
     }
 
-    /** Text without the names and ids (its addresses are the Redactor's, which knows versions from them). */
+    /** Text without the names and ids (addresses are the Redactor's, which spares the versions in report.json). */
     String scrub(String s) {
         return names.known(s);
     }

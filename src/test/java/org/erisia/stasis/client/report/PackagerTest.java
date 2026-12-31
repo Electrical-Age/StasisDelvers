@@ -21,7 +21,7 @@ class PackagerTest {
         "[10Nov2026 12:01:02.000] [Render thread/INFO] [mi.cl.gu.co.ChatComponent/]: [Not Secure] [CHAT] <Carol> unsigned",
         "[10Nov2026 12:01:03.000] [Server thread/INFO] [ne.mi.se.MinecraftServer/]: <Alice> my secret plans",
         "[10Nov2026 12:01:04.000] [Server thread/INFO] [ne.mi.se.MinecraftServer/]: [Not Secure] <Carol> unsigned",
-        "[10Nov2026 12:01:04.100] [Server thread/INFO] [ne.mi.se.MinecraftServer/]: [Carol] said secret plans",
+        "[10Nov2026 12:01:04.100] [Server thread/INFO] [ne.mi.se.MinecraftServer/]: [[Red] Carol] said secret plans",
         "[10Nov2026 12:01:04.200] [Server thread/INFO] [ne.mi.se.MinecraftServer/]: * Carol hides secret plans",
         "[10Nov2026 12:01:05.000] [Server thread/WARN] [ne.mi.se.MinecraftServer/]: Can't keep up! Is the server overloaded?",
         "[10Nov2026 12:01:06.000] [Render thread/ERROR] [stasisdelvers/]: Stasis post chain failed <java.io.IOException>");

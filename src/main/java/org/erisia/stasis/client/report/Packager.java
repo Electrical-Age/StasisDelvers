@@ -51,7 +51,7 @@ final class Packager {
      * integrated server logs public chat again, from MinecraftServer: "&lt;name&gt; text", /say "[name] text", /me "* name text".
      */
     static final java.util.regex.Pattern CHAT_LINE = java.util.regex.Pattern.compile(
-        "\\[CHAT\\] |MinecraftServer\\b[^:]*\\]: (?:\\[Not Secure\\] )?(?:<[^<>]+>|\\[[^\\[\\]:]+\\]|\\*) ");
+        "\\[CHAT\\] |MinecraftServer\\b[^:]*\\]: (?:\\[Not Secure\\] )?(?:<[^<>]+>|\\[[^:]+\\]|\\*) ");
 
     static boolean isChat(String line) {
         return CHAT_LINE.matcher(line).find();

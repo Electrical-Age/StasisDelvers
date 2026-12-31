@@ -140,7 +140,7 @@ public final class BugReport {
     static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         while (KEY.consumeClick()) request(mc.hasShiftDown());
-        if (mc.level != null && mc.level.getGameTime() % 100 == 0) ReportPrivacy.look(mc);
+        ReportPrivacy.look(mc);
         Report r = cur;
         if (r == null || r.packaging) return;
         try {
