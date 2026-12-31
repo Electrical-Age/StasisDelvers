@@ -4511,6 +4511,27 @@ public final class StasisGameTests {
                 c.check("out again: it stops", org.erisia.stasis.NodeFreezer.isFrozen(node[0]) && !node[0].isAdded());
             };
         }));
+        CASES.put("ea_trailer_bed_in_a_fast_field", new Spec(30, (h, c) -> {
+            halfField(h, c, 3.0);
+            ServerLevel l = h.getLevel();
+            var bed = mods.eln.bed.TrailerBed.TYPE.get().create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            Vec3 fast = h.absoluteVec(new Vec3(12.5, 1, 4.5)), normal = h.absoluteVec(new Vec3(3.5, 1, 4.5));
+            bed.snapTo(fast.x, fast.y, fast.z, 33, 0);
+            l.addFreshEntity(bed);
+            c.cleanup.add(bed::discard);
+            var node = new mods.eln.node.NodeBase[1];
+            h.runAfterDelay(15, () -> {
+                BlockPos at = mods.eln.bed.PlotGrid.anchor(bed.bed().plot).above();
+                var d = mods.eln.Eln.sixNodeItem.getDescriptor(0 + (3 << 6));
+                ((mods.eln.node.six.SixNodeItem) d.parentItem).placeAt(d.newItemStack(), net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(l), l, at,
+                    mods.eln.misc.Direction.YN);
+                node[0] = mods.eln.node.NodeManager.instance.getNodeFromCoordonate(new mods.eln.misc.Coordonate(at, l));
+                c.check("a trailer in a 3x field: EA's machines on it run three times as fast", node[0].timeScale() == 3, node[0].timeScale() + "");
+                c.check("... and other blocks", Stasis.speedAt(l, at) == 3, Stasis.speedAt(l, at) + "");
+                bed.snapTo(normal.x, normal.y, normal.z, 33, 0);
+            });
+            return () -> c.check("beside it, as fast as anything", node[0].timeScale() == 1, node[0].timeScale() + "");
+        }));
         // EA's robots stop before stopped land (RobotBogie.timeStops, set in StasisDelvers)
         CASES.put("ea_robot_stops_before_stopped_land", new Spec(1, (h, c) -> {
             var rail = mods.eln.robotics.Robotics.ROBOT_RAIL.get();

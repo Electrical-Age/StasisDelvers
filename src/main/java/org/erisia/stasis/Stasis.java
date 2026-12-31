@@ -245,13 +245,15 @@ public final class Stasis {
     }
 
     /**
-     * Where this block really is, if it is on a trailer's bed (EA's PlotGrid: kept far off); null: it is where it says. Off
-     * the server's thread, where the beds can't be read, a plot is land like any other.
+     * Where this block really is, if it is on a trailer's bed (kept in a plot far off: Sable Companion's question, which EA answers
+     * for its trailers); null: it is where it says. Off the server's thread, where the beds can't be read, a plot is land like any other.
      */
     private static BlockPos onBed(Level level, int x, int y, int z) {
-        if (!mods.eln.bed.PlotGrid.contains(x, z) || level instanceof ServerLevel s && !s.getServer().isSameThread()) return null;
+        var plots = dev.ryanhcode.sable.companion.SableCompanion.INSTANCE;
+        if (!plots.isInPlotGrid(level, x >> 4, z >> 4) || level instanceof ServerLevel s && !s.getServer().isSameThread()) return null;
         BlockPos p = new BlockPos(x, y, z), at = mods.eln.bed.BedCompanion.place(level, p);
-        return at.equals(p) ? null : at;
+        // (a bed standing in a plot itself: asked once, not for ever)
+        return at.equals(p) || plots.isInPlotGrid(level, at.getX() >> 4, at.getZ() >> 4) ? null : at;
     }
 
     static double rateAt(Level level, int x, int y, int z, boolean eddies, boolean grace, boolean deeps, int except) {
@@ -530,7 +532,7 @@ public final class Stasis {
         if (!stops(level)) return true;
         int cx = ChunkPos.getX(chunkKey), cz = ChunkPos.getZ(chunkKey);
         if (Spread.active(level) && Spread.chunk(level, cx, cz) != 0) return true;
-        return mods.eln.bed.PlotGrid.containsChunk(cx, cz) || inSpawn(level, cx, cz) || NewChunkGrace.active(level, chunkKey) || index(level).columns.containsKey(chunkKey)
+        return dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.isInPlotGrid(level, cx, cz) || inSpawn(level, cx, cz) || NewChunkGrace.active(level, chunkKey) || index(level).columns.containsKey(chunkKey)
             || Rooms.inColumn(level, chunkKey);
     }
 
