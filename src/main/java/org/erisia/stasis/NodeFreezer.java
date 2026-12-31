@@ -64,7 +64,8 @@ public final class NodeFreezer {
     /** Does this node belong in the simulation now? (Also EA's veto: NodeBase.simulationVeto, set in install.) */
     static boolean runs(NodeBase n) {
         if (!(n.coordonate.world() instanceof ServerLevel level)) return true;
-        BlockPos pos = n.coordonate.pos();
+        // (a machine on a trailer's bed is where the bed stands, not where its block is kept)
+        BlockPos pos = mods.eln.bed.BedCompanion.place(level, n.coordonate.pos());
         // eddies don't touch EA (Baughn): no networks connecting and disconnecting as pockets drift past
         // a node that asks to (a utility pole with a stasis anchor, Baughn 2026-11-08) runs in stopped land too
         return Stasis.isRunningSteady(level, pos) || n.timeExempt() || (Stasis.nearLance(level, pos) && infrastructure(n));
@@ -74,7 +75,7 @@ public final class NodeFreezer {
     static void install() {
         NodeBase.simulationVeto = n -> !runs(n);
         // acceleration fields (λ-Nero): EA's machines process that much faster, on that much more power
-        NodeBase.timeScale = n -> n.coordonate.world() instanceof ServerLevel level ? Stasis.speedAt(level, n.coordonate.pos()) : 1.0;
+        NodeBase.timeScale = n -> n.coordonate.world() instanceof ServerLevel level ? Stasis.speedAt(level, mods.eln.bed.BedCompanion.place(level, n.coordonate.pos())) : 1.0;
     }
 
     /** Is the node only cables, a battery or an EA-to-FE exporter? */

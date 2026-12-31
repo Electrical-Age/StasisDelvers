@@ -4474,6 +4474,43 @@ public final class StasisGameTests {
             return () -> c.check("EA nodes: time scale 3 in a 3x field, 1 in a normal one",
                 fast.sixNode.timeScale() == 3.0 && normal.sixNode.timeScale() == 1.0, fast.sixNode.timeScale() + " / " + normal.sixNode.timeScale());
         }));
+        // a trailer's bed (EA's test bed, board #122): its blocks are kept far off in stopped land, and run where the bed stands
+        CASES.put("ea_trailer_bed_runs_where_it_stands", new Spec(60, (h, c) -> {
+            ServerLevel l = h.getLevel();
+            var bed = mods.eln.bed.TrailerBed.TYPE.get().create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            Vec3 outside = h.absoluteVec(new Vec3(12.5, 1, 4.5)), inside = h.absoluteVec(new Vec3(3.5, 1, 4.5));
+            bed.snapTo(outside.x, outside.y, outside.z, 33, 0);
+            l.addFreshEntity(bed);
+            c.cleanup.add(bed::discard);
+            var node = new mods.eln.node.NodeBase[1];
+            var at = new BlockPos[1];
+            h.runAfterDelay(5, () -> {
+                var chunk = mods.eln.bed.PlotGrid.chunk(bed.bed().plot);
+                l.getChunk(chunk.x(), chunk.z());
+                org.erisia.stasis.NewChunkGrace.grant(l, chunk.pack(), 0);
+            });
+            h.runAfterDelay(15, () -> {
+                at[0] = mods.eln.bed.PlotGrid.anchor(bed.bed().plot).above();
+                var d = mods.eln.Eln.sixNodeItem.getDescriptor(0 + (3 << 6));
+                c.check("a source goes on the bed", ((mods.eln.node.six.SixNodeItem) d.parentItem).placeAt(d.newItemStack(),
+                    net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(l), l, at[0], mods.eln.misc.Direction.YN));
+                node[0] = mods.eln.node.NodeManager.instance.getNodeFromCoordonate(new mods.eln.misc.Coordonate(at[0], l));
+                org.erisia.stasis.NodeFreezer.pass();
+                c.check("time is stopped where its block is kept", !Stasis.isRunningSteady(l, at[0]));
+                c.check("the bed in stopped land: it stands still", org.erisia.stasis.NodeFreezer.isFrozen(node[0]) && !node[0].isAdded());
+                bed.snapTo(inside.x, inside.y, inside.z, 33, 0);
+            });
+            h.runAfterDelay(20, () -> {
+                org.erisia.stasis.NodeFreezer.pass();
+                c.check("still stopped where its block is kept", !Stasis.isRunningSteady(l, at[0]));
+                c.check("the bed in a field: it runs", !org.erisia.stasis.NodeFreezer.isFrozen(node[0]) && node[0].isAdded());
+                bed.snapTo(outside.x, outside.y, outside.z, 33, 0);
+            });
+            return () -> {
+                org.erisia.stasis.NodeFreezer.pass();
+                c.check("out again: it stops", org.erisia.stasis.NodeFreezer.isFrozen(node[0]) && !node[0].isAdded());
+            };
+        }));
         // EA's robots stop before stopped land (RobotBogie.timeStops, set in StasisDelvers)
         CASES.put("ea_robot_stops_before_stopped_land", new Spec(1, (h, c) -> {
             var rail = mods.eln.robotics.Robotics.ROBOT_RAIL.get();
