@@ -140,6 +140,7 @@ public final class BugReport {
     static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         while (KEY.consumeClick()) request(mc.hasShiftDown());
+        if (mc.level != null && mc.level.getGameTime() % 100 == 0) ReportPrivacy.look(mc);
         Report r = cur;
         if (r == null || r.packaging) return;
         try {
@@ -198,7 +199,7 @@ public final class BugReport {
     static String id(Minecraft mc) {
         String name = mc.player.getName().getString().replaceAll("[^A-Za-z0-9_]", "");
         if (name.isEmpty()) name = "player";
-        return "incognito-" + FILE_TIME.format(ZonedDateTime.now(ZoneOffset.UTC)) + "-" + name + "-"
+        return Packager.PREFIX + FILE_TIME.format(ZonedDateTime.now(ZoneOffset.UTC)) + "-" + name + "-"
             + String.format("%04x", ThreadLocalRandom.current().nextInt(0x10000));
     }
 
@@ -407,7 +408,7 @@ public final class BugReport {
         Redactor red = r.redactor;
         ReportPrivacy pv = r.privacy;
         JsonElement clean = redact(o, red);
-        if (r.note != null) r.sentNote = pv.scrub(clean.getAsJsonObject().get("player_note").getAsString());
+        if (r.note != null) r.sentNote = ClientCollector.cap(pv.scrub(clean.getAsJsonObject().get("player_note").getAsString()), NoteScreen.MAX);
         String elnHost = server instanceof JsonObject s && s.get("eln_upload") instanceof JsonPrimitive h ? h.getAsString() : null;
         String f3 = r.f3 == null ? null : red.redact(r.f3);
         String chat = r.chat == null ? null : red.redact(r.chat);
@@ -539,7 +540,7 @@ public final class BugReport {
                 .executes(c -> send(c.getSource(), null))
                 .then(Commands.argument("name", StringArgumentType.greedyString())
                     .suggests((c, b) -> {
-                        for (String n : Packager.pendingNames(root())) b.suggest(n);
+                        for (String n : Packager.sendable(root())) b.suggest(n);
                         return b.buildFuture();
                     })
                     .executes(c -> send(c.getSource(), StringArgumentType.getString(c, "name").strip()))))

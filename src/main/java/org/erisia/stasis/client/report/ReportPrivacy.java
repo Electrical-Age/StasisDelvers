@@ -8,8 +8,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import org.erisia.stasis.StasisDelvers;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * What keeps text that players wrote out of one bug report, by EA's rules (mods.eln.bugreport.Privacy): saved data
@@ -32,9 +34,18 @@ final class ReportPrivacy {
         return new Privacy(Privacy::registered, (x, y, z) -> true, StasisDelvers.MODID);
     }
 
+    /** Everybody seen online since the game started: the log can name those who have left. */
+    private static final Set<String> SEEN = new HashSet<>();
+
+    /** Now and then while in a world (client thread). */
+    static void look(Minecraft mc) {
+        if (mc.getConnection() != null) mc.getConnection().getOnlinePlayers().forEach(i -> SEEN.add(i.getProfile().name()));
+    }
+
     static ReportPrivacy of(Minecraft mc) {
+        look(mc);
         ReportPrivacy p = new ReportPrivacy(mc.player.getGameProfile().name());
-        if (mc.getConnection() != null) mc.getConnection().getOnlinePlayers().forEach(i -> p.name(i.getProfile().name()));
+        SEEN.forEach(p::name);
         return p;
     }
 
@@ -58,13 +69,13 @@ final class ReportPrivacy {
         return NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE, tag(t));
     }
 
-    /** Text without the names. */
+    /** Text without the names and ids (its addresses are the Redactor's, which knows versions from them). */
     String scrub(String s) {
-        return names.scrub(s);
+        return names.known(s);
     }
 
     JsonElement scrub(JsonElement e) {
-        return names.scrub(e);
+        return Privacy.each(e, names::known);
     }
 
     /** The zip's texts, all but report.json (which is scrubbed as a tree). */

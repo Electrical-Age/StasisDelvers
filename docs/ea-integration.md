@@ -73,8 +73,8 @@ locally at `/var/lib/mclab/agent/eln/develop` (EA `develop`).
 - `SpawnCottage.placeNodes`: recreates EA nodes from `data/stasisdelvers/spawn/spawn_cottage_eln.nbt`,
   because EA keeps node data outside the chunks.
 - `SpawnUse.java` (+ `SpawnUseMixin`): EA blocks stay usable under spawn protection.
-- Bug reports: `client/report/ElnReport.java` (client GUI and look target) and `ReportResponder` (nodes near
-  the player).
+- Bug reports: `client/report/ElnReport.java` (client GUI and look target) and `ReportResponder`, which has EA send its
+  own report of the machines nearby (`BugReports.wouldSend`, `sendWith`).
 
 ## Invariants and tests
 - Nodes outside fields stop; inside, they run: `ea_nodes_stop_outside`.

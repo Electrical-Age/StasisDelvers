@@ -33,9 +33,9 @@ class ReportPrivacyTest {
         p.name(null);
         JsonObject o = new JsonObject();
         o.addProperty("a", "Alice stood by Bob_7");
-        String s = p.scrub(o).toString() + p.scrub("[12:34:56] Bob_7 fell near 100, 64, -2000 (26.3.0.119-beta)");
+        String s = p.scrub(o).toString() + p.scrub("[12:34:56] Bob_7 fell near 100, 64, -2000 (26.3.0.119)");
         assertFalse(s.contains("Bob_7"), s);
         assertTrue(s.contains("Alice stood by ~"), s);
-        assertTrue(s.contains("[12:34:56]") && s.contains("100, 64, -2000 (26.3.0.119-beta)"), s);
+        assertTrue(s.contains("[12:34:56]") && s.contains("100, 64, -2000 (26.3.0.119)"), s);
     }
 }

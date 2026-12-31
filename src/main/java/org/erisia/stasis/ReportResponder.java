@@ -36,11 +36,14 @@ public final class ReportResponder {
     static final double FIELD_RANGE = 512;
     private static final Map<UUID, Long> LAST = new ConcurrentHashMap<>();
 
-    /** Where each player's newest report was made. */
-    private record Place(int nonce, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, BlockPos pos, long at) {
+    /** Where the last minutes' reports were made (ReportSend.WITHIN_MS). */
+    private record Asked(UUID who, int nonce) {
     }
 
-    private static final Map<UUID, Place> PLACES = new ConcurrentHashMap<>();
+    private record Place(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, BlockPos pos, long at) {
+    }
+
+    private static final Map<Asked, Place> PLACES = new ConcurrentHashMap<>();
 
     /** The JSON answer, or null when rate limited (1 query per player per 10 s). */
     public static String answer(ServerPlayer sp, StasisNet.ReportQuery q) {
@@ -53,8 +56,9 @@ public final class ReportResponder {
         BlockPos look = q.look().filter(p -> sp.getEyePosition().distanceToSqr(Vec3.atCenterOf(p)) <= LOOK_RANGE * LOOK_RANGE
             && level.isLoaded(p)).orElse(null);
         // (where EA's part would be about, should the player press Send)
-        Place at = new Place(q.nonce(), level.dimension(), look == null ? sp.blockPosition() : look, now);
-        PLACES.put(sp.getUUID(), at);
+        PLACES.values().removeIf(p -> now - p.at > StasisNet.ReportSend.WITHIN_MS);
+        Place at = new Place(level.dimension(), look == null ? sp.blockPosition() : look, now);
+        PLACES.put(new Asked(sp.getUUID(), q.nonce()), at);
 
         JsonObject o = new JsonObject();
         o.addProperty("status", "ok");
@@ -89,15 +93,15 @@ public final class ReportResponder {
 
     /** The player agreed to the upload: EA gathers and sends its part, under its own limits (/eln bugreport's). Once a report. */
     static void sendEln(ServerPlayer sp, StasisNet.ReportSend p) {
-        Place at = PLACES.get(sp.getUUID());
+        Place at = PLACES.get(new Asked(sp.getUUID(), p.nonce()));
         if (!p.link().matches("[0-9a-f]{32}")) return;
         ServerLevel level = at == null ? null : sp.level().getServer().getLevel(at.dimension);
-        if (level == null || at.nonce != p.nonce() || System.currentTimeMillis() - at.at > StasisNet.ReportSend.WITHIN_MS
+        if (level == null || System.currentTimeMillis() - at.at > StasisNet.ReportSend.WITHIN_MS
             || !Stasis.loaded(level, at.pos.getX(), at.pos.getZ())) {
             StasisNet.send(sp, new StasisNet.ReportPart("", "it's too long since you made it, or they're too far away"));
             return;
         }
-        PLACES.remove(sp.getUUID());
+        PLACES.remove(new Asked(sp.getUUID(), p.nonce()));
         mods.eln.bugreport.BugReports.sendWith(sp, level, at.pos, p.note(), p.link(), r ->
             StasisNet.send(sp, new StasisNet.ReportPart(r.id() == null ? "" : r.id(), r.problem() == null ? "" : r.problem())));
     }

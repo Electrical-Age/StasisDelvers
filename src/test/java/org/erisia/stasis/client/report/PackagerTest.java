@@ -21,6 +21,8 @@ class PackagerTest {
         "[10Nov2026 12:01:02.000] [Render thread/INFO] [mi.cl.gu.co.ChatComponent/]: [Not Secure] [CHAT] <Carol> unsigned",
         "[10Nov2026 12:01:03.000] [Server thread/INFO] [ne.mi.se.MinecraftServer/]: <Alice> my secret plans",
         "[10Nov2026 12:01:04.000] [Server thread/INFO] [ne.mi.se.MinecraftServer/]: [Not Secure] <Carol> unsigned",
+        "[10Nov2026 12:01:04.100] [Server thread/INFO] [ne.mi.se.MinecraftServer/]: [Carol] said secret plans",
+        "[10Nov2026 12:01:04.200] [Server thread/INFO] [ne.mi.se.MinecraftServer/]: * Carol hides secret plans",
         "[10Nov2026 12:01:05.000] [Server thread/WARN] [ne.mi.se.MinecraftServer/]: Can't keep up! Is the server overloaded?",
         "[10Nov2026 12:01:06.000] [Render thread/ERROR] [stasisdelvers/]: Stasis post chain failed <java.io.IOException>");
 
@@ -31,7 +33,15 @@ class PackagerTest {
             assertFalse(log.contains(secret), "chat left in the log: " + secret + "\n" + log);
         assertTrue(log.contains("Starting FancyModLoader") && log.contains("Can't keep up") && log.contains("Stasis post chain failed"),
             "the rest of the log stays\n" + log);
-        assertTrue(log.contains("6 chat lines left out"), log);
+        assertTrue(log.contains("8 chat lines left out"), log);
+    }
+
+    @Test
+    void reportsOfTheOldKindAreNotUploaded(@org.junit.jupiter.api.io.TempDir java.nio.file.Path root) throws Exception {
+        java.nio.file.Path pending = java.nio.file.Files.createDirectories(Packager.pending(root));
+        for (String n : List.of("incognito-20261230-120000-Alice-0001.zip", "stasis-20270101-120000-Alice-0002.zip")) java.nio.file.Files.writeString(pending.resolve(n), "x");
+        org.junit.jupiter.api.Assertions.assertEquals(List.of("stasis-20270101-120000-Alice-0002.zip"), Packager.sendable(root));
+        org.junit.jupiter.api.Assertions.assertEquals(2, Packager.pendingNames(root).size());
     }
 
     @Test

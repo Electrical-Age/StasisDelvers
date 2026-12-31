@@ -20,16 +20,16 @@ The spec is `/var/lib/mclab/agent/notes/bugreport/SPEC.md`.
      plus raw, and `data_path`: the chain drawing, ubo / texture / off), towers, remnants, sprites. `ReportData.java` exposes package-private common state.
    - `ElnReport.java`: EA client state (node entities, the EA block looked at, open EA GUI).
    - `FrameTimes.java`: frame-time percentiles.
-2. `StasisNet.ReportQuery(nonce, look, face)` goes to the server. `poll` waits for the screenshot (≤ 6 s), the
+2. `StasisNet.ReportQuery(nonce, look)` goes to the server. `poll` waits for the screenshot (≤ 6 s), the
    note, and the server reply (≤ 3 s, `SERVER_WAIT_MS`). Then the server status is ok / timeout / no_channel /
    error.
 3. `finish`: `redact` runs `Redactor` over every JSON key and string, then builds `report.json`.
 4. Off-thread, `Packager.java` does the rest:
    - writes `report.json`, `f3.txt`, `log.txt` (head 200 lines + tail ≤ 3000 lines / 512 KiB, redacted),
      `chat.txt`, `crash.txt` (this session's crash report, if any), and the screenshot
-   - `log.txt` has no chat lines (`Packager.isChat`: the client's `[CHAT]` lines, and the integrated server's `<name> text`
-     lines in single player or on a LAN host); a line says how many were left out. `chat.txt` has the last 50 system lines
-     (by `GuiMessageSource`; Baughn 2026-12-31). What a bridge or `/say` relays counts as a system line.
+   - `log.txt` has no chat lines (`Packager.isChat`: the client's `[CHAT]` lines, and the integrated server's `<name> text`,
+     `/say` and `/me` lines in single player or on a LAN host); a line says how many were left out. `chat.txt` has the last 50 system lines
+     (by `GuiMessageSource`; Baughn 2026-12-31), so no `/say` or `/me` either. What a chat bridge relays is a system line.
    - zips them in `.tmp/` and publishes to `pending/`
    - over EA's `ReportZip.MAX_ZIP` (7.5 MB; the service takes 8,000,000 bytes), halves the screenshot (at most twice), then
      leaves it out
@@ -42,8 +42,10 @@ The spec is `/var/lib/mclab/agent/notes/bugreport/SPEC.md`.
 2. The zip moves to `sent/`, with its ID in `<name>.receipt.txt`.
 3. Then `StasisNet.ReportSend` asks the server for EA's part: `ReportResponder.sendEln` calls EA's `BugReports.sendWith`, under
    the limits of `/eln bugreport`. It is about the place F7 was pressed (kept on the server, `PLACES`), for 10 minutes, once.
+   Several reports can wait at once.
    `StasisNet.ReportPart` answers with its ID (`ELN-...`) or why there is none.
 - Both reports hold the same code: `link` in this `report.json`, `with` in EA's.
+- Only zips named `stasis-...` are uploaded: older ones (`incognito-...`) hold chat and texts as players wrote them.
 - EA's part doesn't pass through the client: it has coordinates of whole networks, other players' machines among them.
 - The server's answer to F7 says where that part would go (`eln_upload`; null: no machines near, or uploads are off), so
   that the message before Send can say so. Without an answer there is no EA part.
@@ -75,12 +77,12 @@ The spec is `/var/lib/mclab/agent/notes/bugreport/SPEC.md`.
 
 ## What players wrote (`ReportPrivacy.java`)
 EA's `Privacy` with Stasis's own item data kept. Saved data (inventory, the block entity or entity looked at, texts in an open
-EA screen) loses signs, books, names and container contents. Other players' names (those online, a statue's owner, names given
-to what is looked at) are replaced in every text of the zip. The reporter's own name stays; the message before Send says so.
+EA screen) loses signs, books, names and container contents. Other players' names (all seen online since the game started, a
+statue's owner, names given to what is looked at) and ids are replaced in every text of the zip. The reporter's own name stays; the message before Send says so.
 
 ## Invariants and tests
 - No chat in `log.txt`: `PackagerTest` (review of 2026-11-09).
-- No text a player wrote in saved data, no other player's name: `ReportPrivacyTest`, EA's `PrivacyTest`.
+- No text a player wrote in saved data, no name of a player seen online: `ReportPrivacyTest`, EA's `PrivacyTest`.
 - No private path, IP or user name leaves unredacted. Redacting twice changes nothing.
   - `src/test/java/org/erisia/stasis/client/report/RedactorTest.java`: `noPrivateNameSurvives`,
     `redactingTwiceChangesNothing`, `theUserNameNeverSurvives`, `knownLeaks` (regressions), and
@@ -91,7 +93,7 @@ to what is looked at) are replaced in every text of the zip. The reporter's own 
 - A failing collector never breaks the report: each `section(...)` is caught on its own, on both sides.
 
 ## Gotchas
-- `ReportResponder.LAST` and `PLACES` are never pruned (one entry per UUID that ever reported). That is small, but unbounded.
+- `ReportResponder.LAST` is never pruned (one entry per UUID that ever reported). That is small, but unbounded.
 - The client's report payloads are optional channels. Against a server without them the report still
   completes, with `server: no_channel`.
 - Anything new written into a report must go through `redact` (JSON) or `Redactor.redact` (text), and saved data through

@@ -23,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
@@ -35,11 +36,12 @@ final class ReportUpload {
     private ReportUpload() {
     }
 
-    /** The newest report of this session, while the server still knows where it was made. */
-    private record Newest(String file, String link, int nonce, String note, String elnHost, long at, ClientPacketListener server) {
+    /** A report of this session, for the request for EA's part: the server knows for a while where it was made. */
+    private record Made(String link, int nonce, String note, String elnHost, long at, ClientPacketListener server) {
     }
 
-    private static Newest newest;
+    /** By file name: the last few. */
+    private static final LinkedHashMap<String, Made> MADE = new LinkedHashMap<>();
     private static boolean uploading;
 
     static URI address() {
@@ -49,17 +51,18 @@ final class ReportUpload {
     /** The saved report's message. elnHost: where the server would send EA's part, null if it wouldn't. */
     static void offer(Minecraft mc, BugReport.Report r, Path zip, String elnHost) throws IOException {
         String name = zip.getFileName().toString();
-        newest = new Newest(name, r.link, r.nonce, r.sentNote, elnHost, Util.getMillis(), mc.getConnection());
+        while (MADE.size() >= 10) MADE.pollFirstEntry();
+        MADE.put(name, new Made(r.link, r.nonce, r.sentNote, elnHost, Util.getMillis(), mc.getConnection()));
         MutableComponent folder = Component.literal("[Open folder]").withStyle(ChatFormatting.GRAY)
             .withStyle(s -> s.withClickEvent(new ClickEvent.OpenFile(Packager.pending(r.root).toAbsolutePath())));
         BugReport.say(mc, Component.literal("Bug report saved on your PC (" + Meters.of(Files.size(zip), "B") + "): " + (r.shotIncluded ? "screenshot, " : "")
-            + "game log, system messages, inventory, mods, your name and coordinates."));
+            + "game log, system messages, inventory, what you look at, mods and settings, your name and coordinates."));
         URI to = address();
         if (to == null) {
             BugReport.say(mc, Component.literal("Uploading is off in your settings. Please post the file in the Discord bug channel. ").append(folder));
             return;
         }
-        if (elnHost != null) BugReport.say(mc, Component.literal("Send also makes the server send the Electrical Age machines nearby, their programs and whole networks, with coordinates"
+        if (elnHost != null) BugReport.say(mc, Component.literal("Send also makes the server send the Electrical Age machines nearby, their programs and whole networks, with coordinates" + (r.sentNote.isEmpty() ? "" : " and your note")
             + (elnHost.equals(to.getHost()) ? "." : ", to " + elnHost + " (set by this server).")));
         BugReport.say(mc, Component.literal(ReportConfig.uploadUrl().equals(ReportConfig.DEFAULT_URL)
             ? "Uploads to " + to.getHost() + " for Baughn and the mods' maintainers, including AI agents. Deleted within 180 days."
@@ -74,7 +77,7 @@ final class ReportUpload {
         if (to == null) return "Uploading bug reports is off (bugReport.url in stasisdelvers-client.toml).";
         if (uploading) return "A bug report is being uploaded already.";
         Path root = BugReport.root();
-        List<String> pending = Packager.pendingNames(root);   // (oldest first; only a name in the folder is taken)
+        List<String> pending = Packager.sendable(root);   // (oldest first; only a name in the folder is taken)
         String file = which == null ? pending.isEmpty() ? null : pending.getLast()
             : pending.stream().filter(n -> n.equals(which) || n.equals(which + ".zip")).findFirst().orElse(null);
         if (file == null) return which == null ? "No unsent bug report." : "No unsent bug report named " + which + ".";
@@ -114,10 +117,9 @@ final class ReportUpload {
         } catch (IOException | RuntimeException e) {
             StasisDelvers.LOG.warn("Could not mark bug report {} as sent", file, e);
         }
-        Newest n = newest;
-        if (n == null || !n.file.equals(file) || n.elnHost == null) return;
-        newest = null;
-        if (n.server != mc.getConnection() || !n.server.hasChannel(StasisNet.ReportSend.TYPE) || Util.getMillis() - n.at > StasisNet.ReportSend.WITHIN_MS)
+        Made n = MADE.remove(file);
+        if (n == null || n.elnHost == null) return;
+        if (n.server == null || n.server != mc.getConnection() || !n.server.hasChannel(StasisNet.ReportSend.TYPE) || Util.getMillis() - n.at > StasisNet.ReportSend.WITHIN_MS)
             machines(mc, "it's too long since you made it");
         else ClientPacketDistributor.sendToServer(new StasisNet.ReportSend(n.nonce, n.link, n.note));
     }
@@ -130,7 +132,7 @@ final class ReportUpload {
     }
 
     private static void machines(Minecraft mc, String why) {
-        BugReport.say(mc, Component.literal("The Electrical Age machines nearby weren't sent: " + why + ". Look at the machine and use /eln bugreport if they matter.")
+        BugReport.say(mc, Component.literal("The Electrical Age machines nearby weren't sent: " + why + ". If they matter, look at the machine later and use /eln bugreport.")
             .withStyle(ChatFormatting.YELLOW));
     }
 

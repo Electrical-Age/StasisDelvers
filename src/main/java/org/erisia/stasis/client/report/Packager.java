@@ -48,10 +48,10 @@ final class Packager {
      * A chat line in the client log: everything the chat shows is logged as "[CHAT] ..." ("[System] [CHAT] ..." for
      * system lines, but also for disguised player chat: /say, /msg from the console, and servers that send player chat
      * unsigned, so system lines can't be told apart from player chat here). In single player and on a LAN host, the
-     * integrated server logs public chat again, as "&lt;name&gt; text" from MinecraftServer.
+     * integrated server logs public chat again, from MinecraftServer: "&lt;name&gt; text", /say "[name] text", /me "* name text".
      */
     static final java.util.regex.Pattern CHAT_LINE = java.util.regex.Pattern.compile(
-        "\\[CHAT\\] |MinecraftServer\\b[^:]*\\]: (?:\\[Not Secure\\] )?<[^<>]+> ");
+        "\\[CHAT\\] |MinecraftServer\\b[^:]*\\]: (?:\\[Not Secure\\] )?(?:<[^<>]+>|\\[[^\\[\\]:]+\\]|\\*) ");
 
     static boolean isChat(String line) {
         return CHAT_LINE.matcher(line).find();
@@ -241,6 +241,15 @@ final class Packager {
             while (sent.size() > SENT_KEEP) deleteWithReceipt(sent.removeFirst());
         }
         return moved;
+    }
+
+    /** Reports of today's kind have this in front. Those of before 2027 ("incognito-...") hold chat and players' texts: they
+     *  are never uploaded, only posted by hand. */
+    static final String PREFIX = "stasis-";
+
+    /** The unsent reports that may be uploaded, oldest first. */
+    static List<String> sendable(Path root) {
+        return pendingNames(root).stream().filter(n -> n.startsWith(PREFIX)).toList();
     }
 
     static List<String> pendingNames(Path root) {

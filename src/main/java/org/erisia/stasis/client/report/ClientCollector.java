@@ -383,8 +383,9 @@ public final class ClientCollector {
             return o;
         }
         o.addProperty("class", s.getClass().getName());
-        // (a vanilla container's title that isn't the game's own words is what somebody named it)
-        if (s instanceof AbstractContainerScreen<?> && s.getClass().getName().startsWith("net.minecraft.") && !(s.getTitle().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents))
+        // (a container's title that isn't the game's own words is what somebody named it; EA's and our screens write their own)
+        String of = s.getClass().getName();
+        if (s instanceof AbstractContainerScreen<?> && !of.startsWith("mods.eln.") && !of.startsWith("org.erisia.") && !(s.getTitle().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents))
             pv.name(s.getTitle().getString());
         o.addProperty("title", s.getTitle().getString());
         if (s instanceof AbstractContainerScreen<?> cs) {
@@ -511,7 +512,7 @@ public final class ClientCollector {
 
     // ---- 1.10 chat
 
-    /** The last system lines (Baughn 2026-12-31: no player chat; what a bridge or /say relays counts as a system line). */
+    /** The last system lines (Baughn 2026-12-31: no player chat, /say and /me with it; what a chat bridge relays counts as a system line). */
     static String chat(Minecraft mc) {
         List<GuiMessage> all = mc.gui.hud.getChat().allMessages;
         List<String> lines = new ArrayList<>();
