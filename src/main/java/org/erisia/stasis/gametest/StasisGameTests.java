@@ -4922,6 +4922,32 @@ public final class StasisGameTests {
             return () -> c.check("a lease nobody renews ends", rigFields(level, a) == 0, "");
         }, false, true));
         // ... and where time runs it does nothing, and burns nothing
+        // with a trailer its field reaches over a full load, and shrinks again as the trailer is let go
+        CASES.put("stasis_rig_covers_a_trailer", new Spec(190, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            var q = quadBike(h, new BlockPos(12, 1, 4), 2, true);
+            q.setYRot(-90);
+            BlockPos at = q.blockPosition();
+            var t = mods.eln.registry.ElnRegistry.QUAD_BIKE_TRAILER_ENTITY.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            t.snapTo(q.getX() - 4.7, q.getY(), q.getZ(), -120, 0);
+            level.addFreshEntity(t);
+            int settle = org.erisia.stasis.StasisConfig.freezeTicks();
+            h.runAtTickTime(5, () -> t.hitch(q));
+            h.runAtTickTime(settle + 30, () -> {
+                int stopped = 0;
+                for (BlockPos p : mods.eln.bed.PlotGrid.room(t.carried().bed().plot)) if (!Stasis.isRunning(level, p)) stopped++;
+                c.check("the whole deck runs, three high", t.bike() == q && stopped == 0, stopped + " stopped, bike " + t.bike());
+                Field f = FieldData.get(level).leased(q.getUUID());
+                c.check("so do the bike and who stands beside it, but not the ground", f != null && f.radius() == org.erisia.stasis.StasisRigItem.TRAILER_RADIUS
+                    && Stasis.isRunning(level, at) && Stasis.isRunning(level, at.south(2)) && Stasis.isRunning(level, at.east(2)) && !Stasis.isRunning(level, at.below()), f + "");
+                t.letGo();
+            });
+            return () -> {
+                c.check("let go: the small field at once", rigFields(level, at) == 1 && q.working(mods.eln.quadbike.VehicleModule.Place.FRAME) && !Stasis.isRunning(level, at.west(6)), rigFields(level, at) + "");
+                t.discard();
+                q.discard();
+            };
+        }, false, true));
         CASES.put("stasis_rig_idle_where_time_runs", new Spec(130, (h, c) -> {
             ServerLevel level = h.getLevel();
             var q = quadBike(h, new BlockPos(3, 2, 4), 1, true);

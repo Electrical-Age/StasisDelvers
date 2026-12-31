@@ -7,7 +7,8 @@ implements EA's `mods.eln.quadbike.VehicleModule`, place FRAME. EA's `docs/quadb
 | | |
 |---|---|
 | Parked | In stopped or slow land its field comes up once the bike has stood as long as an unsuited player takes to freeze (`freezeTicks`, 5 s): with less, someone without a suit could cross the grey from stop to stop. Radius 2, stretched 2.5 times along the ground (`Field.Stretch`), centred 1 block over the bottom of the bike's block. By the whole-block rule 90 blocks run on flat ground: two layers, 7 across along the axes. The ground under them stays stopped. It runs at a tower's rate (`towerFieldRate`). |
-| Moving | The field goes once the bike has moved half a block, or into another block up or down. The bike itself keeps running (`StasisRigItem.holds`, asked by `Stasis.frozenByPlace`), so its driver needs no Grip Gloves, and worn ones aren't charged for it. Riders need suits as ever. |
+| Parked with a trailer | The field covers EA's trailer with a full load too, however it stands to the bike: radius 4, 7.5 blocks along the ground, its middle 0.3 of the way from the bike to the trailer, its lowest layer the same. It changes as a trailer is hitched up or let go. 250 W. |
+| Moving | The field goes once the bike has moved half a block, or into another block up or down. The bike itself keeps running, but not what stands on its trailer (`StasisRigItem.holds`, asked by `Stasis.frozenByPlace`), so its driver needs no Grip Gloves, and worn ones aren't charged for it. Riders need suits as ever. |
 | Power | From the bike's engine: 100 W with the field up; 20 W times `Freezing.holdDrain` (the factor a field wagon pays) without. Nothing where time runs. In its own field the bike runs at the field's rate as everything does (unless a player rides it), so by the world's clock it draws 60 W. |
 | Without power | No usable fuel, or switched off on the bike's screen: no field, and the bike stands still with the land. Its engine is off then, and its screen says why (`QuadBike.standStill`, called from `StasisEvents.entityTick`). Fuel poured in, or the switch, starts it again; a bike that hasn't moved has its field back at once. |
 | Rifts | No field holds there; the bike is still kept running. |
@@ -25,4 +26,4 @@ Look: `client/StasisRigModel` (plain numbers: a mast on the front rack, standoff
 Known: who stands lower than the bike's own block (a path beside a bike on full blocks) has their feet under the field.
 A bike under more than 1.1 blocks of water can't run its engine, so in stopped land it stands still there until it is broken.
 
-Tests: `stasis_rig_on_a_quad_bike`, `stasis_rig_is_no_suit`, `stasis_rig_leaves_no_field_behind`, `stasis_rig_idle_where_time_runs`.
+Tests: `stasis_rig_on_a_quad_bike`, `stasis_rig_is_no_suit`, `stasis_rig_leaves_no_field_behind`, `stasis_rig_idle_where_time_runs`, `stasis_rig_covers_a_trailer`.

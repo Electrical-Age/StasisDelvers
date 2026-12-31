@@ -137,7 +137,7 @@
   "item.stasisdelvers.rift_pendant": "Rift Pendant",
   "item.stasisdelvers.charged_rift_pendant": "Charged Rift Pendant",
   "item.stasisdelvers.quad_bike_stasis_rig": "Quad Bike Stasis Rig",
-  "item.stasisdelvers.quad_bike_stasis_rig.tooltip": "Quad Bike module: parked in stopped land, holds a small field round the bike.",
+  "item.stasisdelvers.quad_bike_stasis_rig.tooltip": "Quad Bike module: parked in stopped land, holds a small field round the bike and its trailer.",
   "item.stasisdelvers.quad_bike_stasis_rig.tooltip2": "While driving, keeps the bike moving without Grip Gloves. Riders still need suits.",
   "message.stasisdelvers.stasis_rig.off": "Freezes in stopped land",
   "message.stasisdelvers.stasis_rig.no_power": "No engine power",

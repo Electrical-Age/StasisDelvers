@@ -25,6 +25,10 @@ import org.jspecify.annotations.Nullable;
 public class StasisRigItem extends Item implements VehicleModule {
     /** The field: its reach up and down, how much further it goes along the ground, and its centre's height over the bottom of the block the wheels are in (so the ground under that stays stopped, and who stands beside the bike is in it on a path or a slab too). */
     public static final double RADIUS = 2, STRETCH = 2.5, HEIGHT = 1;
+    /** The field with a trailer hitched to the bike: it covers a full load too, at any angle to the bike and on raised legs. Its reach up and down (its lowest layer is the same), along the ground, and how far from the bike to the trailer its middle is. */
+    public static final double TRAILER_RADIUS = 4, TRAILER_REACH = 7.5, TRAILER_BACK = 0.3;
+    /** Its draw with that up. */
+    public static final double TRAILER_FIELD_W = 250;
     /** Its draw with the field up, and holding the bike without one (as a Grip Glove's THING_W; times the weather's factor). */
     public static final double FIELD_W = 100, HOLD_W = 20;
     /** How far it may shift before that counts as moving (blocks). */
@@ -57,7 +61,7 @@ public class StasisRigItem extends Item implements VehicleModule {
     @Override
     public double watts(QuadBike bike, ItemStack self, CompoundTag data) {
         if (!(bike.level() instanceof ServerLevel level) || !bike.switchedOn(Place.FRAME)) return 0;
-        if (settled(bike, data) && wanted(level, bike)) return FIELD_W;
+        if (settled(bike, data) && wanted(level, bike)) return bike.trailer() != null ? TRAILER_FIELD_W : FIELD_W;
         // (rateAt, with eddies: the rate that would freeze it, Stasis.frozenByPlace)
         return Stasis.isRunning(level, bike.blockPosition()) ? 0 : HOLD_W * Freezing.holdDrain(level, bike);
     }
@@ -76,9 +80,17 @@ public class StasisRigItem extends Item implements VehicleModule {
         }
         boolean up = powered && bike.switchedOn(Place.FRAME) && bike.hasUsableFuel() && settled(bike, data) && wanted(level, bike);
         if (up) {
-            FieldData.get(level).lease(level, bike.getUUID(), LEASE, data.getDoubleOr("x", 0), Math.floor(data.getDoubleOr("y", 0)) + HEIGHT, data.getDoubleOr("z", 0),
-                RADIUS, new Field.Stretch(STRETCH, STRETCH, STRETCH, STRETCH), StasisConfig.towerFieldRate());
+            boolean load = bike.trailer() != null;
+            double x = data.getDoubleOr("x", 0), z = data.getDoubleOr("z", 0), r = load ? TRAILER_RADIUS : RADIUS, s = load ? TRAILER_REACH / r : STRETCH;
+            if (load) {
+                x += TRAILER_BACK * (bike.trailer().getX() - x);
+                z += TRAILER_BACK * (bike.trailer().getZ() - z);
+            }
             Field f = FieldData.get(level).leased(bike.getUUID());
+            if (f != null && (f.radius() != r || Math.hypot(f.x() - x, f.z() - z) > SHIFT)) takeDown(level, bike);   // (a trailer hitched up, or let go)
+            FieldData.get(level).lease(level, bike.getUUID(), LEASE, x, Math.floor(data.getDoubleOr("y", 0)) + r - RADIUS + HEIGHT, z,
+                r, new Field.Stretch(s, s, s, s), StasisConfig.towerFieldRate());
+            f = FieldData.get(level).leased(bike.getUUID());
             if (f != null && lowFuel(bike) && bike.tickCount % WARN_EVERY == 0) warn(level, f);
         } else takeDown(level, bike);
         return up;
