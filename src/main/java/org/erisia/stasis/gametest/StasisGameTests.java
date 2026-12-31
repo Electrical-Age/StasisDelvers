@@ -4474,10 +4474,10 @@ public final class StasisGameTests {
             return () -> c.check("EA nodes: time scale 3 in a 3x field, 1 in a normal one",
                 fast.sixNode.timeScale() == 3.0 && normal.sixNode.timeScale() == 1.0, fast.sixNode.timeScale() + " / " + normal.sixNode.timeScale());
         }));
-        // a trailer's bed (EA's test bed, board #122): its blocks are kept far off in stopped land, and run where the bed stands
+        // a trailer's bed (EA): its blocks are kept far off in stopped land, and run where the bed stands
         CASES.put("ea_trailer_bed_runs_where_it_stands", new Spec(60, (h, c) -> {
             ServerLevel l = h.getLevel();
-            var bed = mods.eln.bed.TrailerBed.TYPE.get().create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            var bed = mods.eln.registry.ElnRegistry.QUAD_BIKE_TRAILER_ENTITY.get().create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
             Vec3 outside = h.absoluteVec(new Vec3(12.5, 1, 4.5)), inside = h.absoluteVec(new Vec3(3.5, 1, 4.5));
             bed.snapTo(outside.x, outside.y, outside.z, 33, 0);
             l.addFreshEntity(bed);
@@ -4485,12 +4485,12 @@ public final class StasisGameTests {
             var node = new mods.eln.node.NodeBase[1];
             var at = new BlockPos[1];
             h.runAfterDelay(5, () -> {
-                var chunk = mods.eln.bed.PlotGrid.chunk(bed.bed().plot);
+                var chunk = mods.eln.bed.PlotGrid.chunk(bed.carried().bed().plot);
                 l.getChunk(chunk.x(), chunk.z());
                 org.erisia.stasis.NewChunkGrace.grant(l, chunk.pack(), 0);
             });
             h.runAfterDelay(15, () -> {
-                at[0] = mods.eln.bed.PlotGrid.anchor(bed.bed().plot).above();
+                at[0] = mods.eln.bed.PlotGrid.anchor(bed.carried().bed().plot).above();
                 var d = mods.eln.Eln.sixNodeItem.getDescriptor(0 + (3 << 6));
                 c.check("a source goes on the bed", ((mods.eln.node.six.SixNodeItem) d.parentItem).placeAt(d.newItemStack(),
                     net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(l), l, at[0], mods.eln.misc.Direction.YN));
@@ -4514,14 +4514,14 @@ public final class StasisGameTests {
         CASES.put("ea_trailer_bed_in_a_fast_field", new Spec(30, (h, c) -> {
             halfField(h, c, 3.0);
             ServerLevel l = h.getLevel();
-            var bed = mods.eln.bed.TrailerBed.TYPE.get().create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            var bed = mods.eln.registry.ElnRegistry.QUAD_BIKE_TRAILER_ENTITY.get().create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
             Vec3 fast = h.absoluteVec(new Vec3(12.5, 1, 4.5)), normal = h.absoluteVec(new Vec3(3.5, 1, 4.5));
             bed.snapTo(fast.x, fast.y, fast.z, 33, 0);
             l.addFreshEntity(bed);
             c.cleanup.add(bed::discard);
             var node = new mods.eln.node.NodeBase[1];
             h.runAfterDelay(15, () -> {
-                BlockPos at = mods.eln.bed.PlotGrid.anchor(bed.bed().plot).above();
+                BlockPos at = mods.eln.bed.PlotGrid.anchor(bed.carried().bed().plot).above();
                 var d = mods.eln.Eln.sixNodeItem.getDescriptor(0 + (3 << 6));
                 ((mods.eln.node.six.SixNodeItem) d.parentItem).placeAt(d.newItemStack(), net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(l), l, at,
                     mods.eln.misc.Direction.YN);
