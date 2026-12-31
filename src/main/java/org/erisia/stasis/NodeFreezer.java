@@ -75,7 +75,7 @@ public final class NodeFreezer {
     static void install() {
         NodeBase.simulationVeto = n -> !runs(n);
         // acceleration fields (λ-Nero): EA's machines process that much faster, on that much more power
-        NodeBase.timeScale = n -> n.coordonate.world() instanceof ServerLevel level ? Stasis.speedAt(level, mods.eln.bed.BedCompanion.place(level, n.coordonate.pos())) : 1.0;
+        NodeBase.timeScale = n -> n.coordonate.world() instanceof ServerLevel level ? Stasis.speedAt(level, n.coordonate.pos()) : 1.0;
     }
 
     /** Is the node only cables, a battery or an EA-to-FE exporter? */

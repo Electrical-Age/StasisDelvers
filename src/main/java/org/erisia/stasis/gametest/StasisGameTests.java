@@ -4496,16 +4496,16 @@ public final class StasisGameTests {
                     net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(l), l, at[0], mods.eln.misc.Direction.YN));
                 node[0] = mods.eln.node.NodeManager.instance.getNodeFromCoordonate(new mods.eln.misc.Coordonate(at[0], l));
                 org.erisia.stasis.NodeFreezer.pass();
-                c.check("time is stopped where its block is kept", !Stasis.isRunningSteady(l, at[0]));
-                c.check("the bed in stopped land: it stands still", org.erisia.stasis.NodeFreezer.isFrozen(node[0]) && !node[0].isAdded());
+                c.check("time is stopped where its plot is", !Stasis.isRunningSteady(l, at[0].offset(2048, 0, 0)));
+                c.check("the bed in stopped land: it stands still", org.erisia.stasis.NodeFreezer.isFrozen(node[0]) && !node[0].isAdded() && !Stasis.isRunning(l, at[0]));
                 bed.snapTo(inside.x, inside.y, inside.z, 33, 0);
             });
             h.runAfterDelay(20, () -> {
                 org.erisia.stasis.NodeFreezer.pass();
-                c.check("still stopped where its block is kept", !Stasis.isRunningSteady(l, at[0]));
+                c.check("... and any other block on it", Stasis.isRunning(l, at[0]) && Stasis.mayRunInColumn(l, net.minecraft.world.level.ChunkPos.pack(at[0])));
                 c.check("the bed in a field: it runs", !org.erisia.stasis.NodeFreezer.isFrozen(node[0]) && node[0].isAdded());
-                bed.snapTo(outside.x, outside.y, outside.z, 33, 0);
             });
+            h.runAfterDelay(35, () -> bed.snapTo(outside.x, outside.y, outside.z, 33, 0));
             return () -> {
                 org.erisia.stasis.NodeFreezer.pass();
                 c.check("out again: it stops", org.erisia.stasis.NodeFreezer.isFrozen(node[0]) && !node[0].isAdded());

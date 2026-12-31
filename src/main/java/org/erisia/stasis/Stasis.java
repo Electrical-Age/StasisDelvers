@@ -244,7 +244,19 @@ public final class Stasis {
         return rateAt(level, x, y, z, false, true, true, except);
     }
 
+    /**
+     * Where this block really is, if it is on a trailer's bed (EA's PlotGrid: kept far off); null: it is where it says. Off
+     * the server's thread, where the beds can't be read, a plot is land like any other.
+     */
+    private static BlockPos onBed(Level level, int x, int y, int z) {
+        if (!mods.eln.bed.PlotGrid.contains(x, z) || level instanceof ServerLevel s && !s.getServer().isSameThread()) return null;
+        BlockPos p = new BlockPos(x, y, z), at = mods.eln.bed.BedCompanion.place(level, p);
+        return at.equals(p) ? null : at;
+    }
+
     static double rateAt(Level level, int x, int y, int z, boolean eddies, boolean grace, boolean deeps, int except) {
+        BlockPos bed = onBed(level, x, y, z);
+        if (bed != null) return rateAt(level, bed.getX(), bed.getY(), bed.getZ(), eddies, grace, deeps, except);
         // a chronal damper's room caps whatever the rest of the rule says, in running land and levels that never stop too
         return Rooms.cap(level, x, y, z, rateAtUndamped(level, x, y, z, eddies, grace, deeps, except));
     }
@@ -305,6 +317,8 @@ public final class Stasis {
      */
     public static double speedAt(Level level, int x, int y, int z) {
         if (!anyFast || !StasisConfig.enabled) return 1.0;
+        BlockPos bed = onBed(level, x, y, z);
+        if (bed != null) return speedAt(level, bed);
         double s = 1.0;
         Field[] fs = index(level).fast.get(ChunkPos.pack(x >> 4, z >> 4));
         if (fs != null)
@@ -516,7 +530,7 @@ public final class Stasis {
         if (!stops(level)) return true;
         int cx = ChunkPos.getX(chunkKey), cz = ChunkPos.getZ(chunkKey);
         if (Spread.active(level) && Spread.chunk(level, cx, cz) != 0) return true;
-        return inSpawn(level, cx, cz) || NewChunkGrace.active(level, chunkKey) || index(level).columns.containsKey(chunkKey)
+        return mods.eln.bed.PlotGrid.containsChunk(cx, cz) || inSpawn(level, cx, cz) || NewChunkGrace.active(level, chunkKey) || index(level).columns.containsKey(chunkKey)
             || Rooms.inColumn(level, chunkKey);
     }
 
