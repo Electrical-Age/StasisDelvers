@@ -491,7 +491,7 @@ public final class BugReport {
             StasisDelvers.LOG.warn("Bug report {}: no upload offered", r.id, e);
             say(mc, Component.literal("Bug report saved: " + zip.getFileName()));
         }
-        if (!"ok".equals(serverStatus)) say(mc, Component.literal("No server info in it: " + serverStatusText(serverStatus) + ".").withStyle(ChatFormatting.GRAY));
+        if (!"ok".equals(serverStatus)) say(mc, Component.literal("No server info in it, and no Electrical Age machines: " + serverStatusText(serverStatus) + ".").withStyle(ChatFormatting.GRAY));
         if (warn != null) say(mc, Component.literal(warn).withStyle(ChatFormatting.YELLOW));
     }
 

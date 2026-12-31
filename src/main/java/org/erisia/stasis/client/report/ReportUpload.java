@@ -55,7 +55,7 @@ final class ReportUpload {
         MADE.put(name, new Made(r.link, r.nonce, r.sentNote, elnHost, Util.getMillis(), mc.getConnection()));
         MutableComponent folder = Component.literal("[Open folder]").withStyle(ChatFormatting.GRAY)
             .withStyle(s -> s.withClickEvent(new ClickEvent.OpenFile(Packager.pending(r.root).toAbsolutePath())));
-        BugReport.say(mc, Component.literal("Bug report saved on your PC (" + Meters.of(Files.size(zip), "B") + "): " + (r.shotIncluded ? "screenshot, " : "")
+        BugReport.say(mc, Component.literal("Bug report saved on your PC (" + Meters.of(Files.size(zip), "B") + "): " + (r.shotIncluded ? "screenshot (with any chat on it), " : "")
             + "game log, system messages, inventory, what you look at, mods and settings, your name and coordinates."));
         URI to = address();
         if (to == null) {
