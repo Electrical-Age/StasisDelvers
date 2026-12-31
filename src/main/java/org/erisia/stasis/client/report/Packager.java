@@ -29,7 +29,6 @@ final class Packager {
 
     static final int LOG_TAIL_BYTES = 512 * 1024, LOG_TAIL_LINES = 3000, LOG_HEAD_LINES = 200;
     static final int CRASH_CAP = 256 * 1024;
-    static final long ZIP_MAX = 8L * 1024 * 1024;
     static final int PENDING_MAX = 20, SENT_KEEP = 10;
     static final long PENDING_MAX_BYTES = 100L * 1024 * 1024;
 
@@ -70,10 +69,10 @@ final class Packager {
 
     /**
      * logs/latest.log: the first 200 lines (mod loading, mixin errors) and the last 512 KB, at most 3000 lines.
-     * keepChat false: without chat lines (isChat). BugReport passes false unless the player allows all chat
-     * (includeChat, not chatSystemOnly: chat.txt has the system lines then; the log can't tell them apart).
+     * Without chat lines (isChat): other players never agreed to an upload. chat.txt has the system lines; the log can't
+     * tell them apart.
      */
-    static String log(Path gameDir, Redactor r, boolean keepChat) throws IOException {
+    static String log(Path gameDir, Redactor r) throws IOException {
         Path f = gameDir.resolve("logs/latest.log");
         if (!Files.isRegularFile(f)) return "(no logs/latest.log)\n";
         List<String> head = new ArrayList<>();
@@ -98,18 +97,15 @@ final class Packager {
             int from = Math.max(0, tl.length - LOG_TAIL_LINES);
             tailLines = Arrays.asList(tl).subList(from, tl.length);
         }
-        return logText(head, tailLines, r, keepChat);
+        return logText(head, tailLines, r);
     }
 
     /** The log's text from its head and tail lines (log; pure, for tests). */
-    static String logText(List<String> head, List<String> tail, Redactor r, boolean keepChat) {
-        String note = "";
-        if (!keepChat) {
-            int[] dropped = new int[1];
-            head = withoutChat(head, dropped);
-            tail = withoutChat(tail, dropped);
-            if (dropped[0] > 0) note = "--- " + dropped[0] + " chat lines left out (bug report chat settings) ---\n";
-        }
+    static String logText(List<String> head, List<String> tail, Redactor r) {
+        int[] dropped = new int[1];
+        head = withoutChat(head, dropped);
+        tail = withoutChat(tail, dropped);
+        String note = dropped[0] > 0 ? "--- " + dropped[0] + " chat lines left out ---\n" : "";
         return r.redact("--- head ---\n" + String.join("\n", head) + "\n--- tail ---\n" + String.join("\n", tail) + "\n" + note);
     }
 
@@ -216,8 +212,17 @@ final class Packager {
 
     static void deleteWithReceipt(Path zip) throws IOException {
         Files.deleteIfExists(zip);
+        Files.deleteIfExists(receiptOf(zip));
+    }
+
+    private static Path receiptOf(Path zip) {
         String n = zip.getFileName().toString();
-        Files.deleteIfExists(zip.resolveSibling(n.substring(0, n.length() - 4) + ".receipt.txt"));
+        return zip.resolveSibling(n.substring(0, n.length() - 4) + ".receipt.txt");
+    }
+
+    /** Beside a sent zip: the ID its upload got. */
+    static void receipt(Path root, String name, String id) throws IOException {
+        Files.writeString(receiptOf(sent(root).resolve(name)), id + "\n");
     }
 
     /** /bugreport sent: move pending zips to sent/ ("all", or a name with or without .zip). Returns the moved names. */

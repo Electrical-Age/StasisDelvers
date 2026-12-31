@@ -8,8 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * log.txt without chat when the player keeps chat out of a report (includeChat false, or chatSystemOnly): the client log
- * carries every chat line, whispers too (review of 2026-11-09).
+ * log.txt without chat: the client log carries every chat line, whispers too (review of 2026-11-09).
  */
 class PackagerTest {
     static final Redactor RED = new Redactor(List.of("/opt/game/instance"), "play.example.org:25565", null);
@@ -26,8 +25,8 @@ class PackagerTest {
         "[10Nov2026 12:01:06.000] [Render thread/ERROR] [stasisdelvers/]: Stasis post chain failed <java.io.IOException>");
 
     @Test
-    void chatOffLeavesTheChatOutOfTheLog() {
-        String log = Packager.logText(HEAD, TAIL, RED, false);
+    void theLogHasNoChat() {
+        String log = Packager.logText(HEAD, TAIL, RED);
         for (String secret : List.of("Welcome to the server", "secret plans", "meet at spawn", "unsigned"))
             assertFalse(log.contains(secret), "chat left in the log: " + secret + "\n" + log);
         assertTrue(log.contains("Starting FancyModLoader") && log.contains("Can't keep up") && log.contains("Stasis post chain failed"),
@@ -36,8 +35,15 @@ class PackagerTest {
     }
 
     @Test
-    void allChatAllowedKeepsTheLogWhole() {
-        String log = Packager.logText(HEAD, TAIL, RED, true);
-        assertTrue(log.contains("secret plans") && log.contains("meet at spawn") && !log.contains("left out"), log);
+    void aSentReportKeepsItsReceiptUntilItGoes(@org.junit.jupiter.api.io.TempDir java.nio.file.Path root) throws Exception {
+        java.nio.file.Path pending = java.nio.file.Files.createDirectories(Packager.pending(root)), sent = Packager.sent(root);
+        java.nio.file.Files.writeString(pending.resolve("a.zip"), "x");
+        Packager.markSent(root, "a.zip");
+        Packager.receipt(root, "a.zip", "STASIS-7K3FQ2X9");
+        assertTrue(java.nio.file.Files.readString(sent.resolve("a.receipt.txt")).startsWith("STASIS-7K3FQ2X9"));
+        Packager.deleteWithReceipt(sent.resolve("a.zip"));
+        try (var left = java.nio.file.Files.list(sent)) {
+            assertTrue(left.findAny().isEmpty());
+        }
     }
 }

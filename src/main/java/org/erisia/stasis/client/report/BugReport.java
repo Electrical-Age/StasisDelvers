@@ -16,9 +16,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import net.minecraft.world.phys.BlockHitResult;
@@ -31,6 +29,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
+import mods.eln.bugreport.ReportZip;
 import org.erisia.stasis.StasisDelvers;
 import org.erisia.stasis.StasisNet;
 
@@ -51,8 +50,8 @@ import java.util.function.Supplier;
 /**
  * The bug-report key (notes/bugreport/SPEC.md): F7 (Controls: "Send bug report") takes a screenshot, collects the
  * client's state, asks the server for its view (StasisNet.ReportQuery, 3 s), then packages a zip in
- * &lt;game&gt;/bugreports/pending off-thread and says so in chat. Shift+F7 asks for a one-line note first. Uploading is
- * manual (post the zip in Discord, then /bugreport sent). One report at a time; 5 s between.
+ * &lt;game&gt;/bugreports/pending off-thread and says so in chat, with a [Send] that uploads it (ReportUpload). Shift+F7
+ * asks for a one-line note first. One report at a time; 5 s between.
  * Every collector is caught on its own and lands in "errors" instead of breaking the report or the game.
  */
 public final class BugReport {
@@ -69,6 +68,8 @@ public final class BugReport {
     /** When this game session started (the class loads at mod construction): crash reports newer than this are included. */
     static final long SESSION_START = System.currentTimeMillis();
 
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+
     /** The report in flight (client thread), or null. */
     private static Report cur;
     private static long cooldownUntil;
@@ -83,12 +84,14 @@ public final class BugReport {
         final Redactor redactor;
         final JsonObject json = new JsonObject();
         final JsonArray errors = new JsonArray();
+        final ReportPrivacy privacy;
         final int nonce;
+        /** The code this report and EA's part share, so that either leads to the other. */
+        final String link = String.format("%016x%016x", RANDOM.nextLong(), RANDOM.nextLong());
         final long started;
         String f3, chat;
-        boolean chatIncluded;
-        /** Does log.txt keep its chat lines? Only when the player allows all chat (Packager.log). */
-        boolean logChat;
+        /** The player's note as EA's part gets it. */
+        String sentNote = "";
         String serverStatus;
         volatile String serverJson;
         /** 0: being taken, 1: written, 2: failed or timed out */
@@ -99,11 +102,12 @@ public final class BugReport {
         boolean packaging;
         boolean shotIncluded;
 
-        Report(String id, Path root, Redactor redactor, int nonce) {
+        Report(String id, Path root, Redactor redactor, ReportPrivacy privacy, int nonce) {
             this.id = id;
             this.root = root;
             this.tmp = Packager.tmp(root).resolve(id);
             this.redactor = redactor;
+            this.privacy = privacy;
             this.nonce = nonce;
             this.started = Util.getMillis();
         }
@@ -128,6 +132,7 @@ public final class BugReport {
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, e -> FrameTimes.frame());
         NeoForge.EVENT_BUS.addListener(RegisterClientCommandsEvent.class, e -> registerCommand(e));
         StasisNet.reportSink = BugReport::reply;
+        StasisNet.reportPartSink = ReportUpload::part;
     }
 
     // ---- trigger
@@ -221,7 +226,7 @@ public final class BugReport {
             tmpCleaned = true;
             Packager.cleanTmp(root);
         }
-        Report r = new Report(id(mc), root, redactor(mc), ++nonces);
+        Report r = new Report(id(mc), root, redactor(mc), ReportPrivacy.of(mc), ++nonces);
         Files.createDirectories(r.tmp);
         r.wantNote = withNote;
         // 1. the screenshot first (the frame as the player sees it, GUI included; before any message about the report)
@@ -231,6 +236,7 @@ public final class BugReport {
         o.addProperty("schema", 1);
         o.addProperty("created_utc", DateTimeFormatter.ISO_INSTANT.format(java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)));
         o.addProperty("report_id", r.id);
+        o.addProperty("link", r.link);
         o.add("player_note", null);
         JsonArray mods = new JsonArray();
         try {
@@ -244,27 +250,22 @@ public final class BugReport {
         section(r, "client", () -> ClientCollector.client(mc));
         section(r, "player", () -> ClientCollector.player(mc));
         section(r, "world", () -> ClientCollector.world(mc));
-        section(r, "look", () -> ClientCollector.look(mc));
-        section(r, "screen", () -> ClientCollector.screen(mc));
-        section(r, "inventory", () -> ClientCollector.inventory(mc));
+        section(r, "look", () -> ClientCollector.look(mc, r.privacy));
+        section(r, "screen", () -> ClientCollector.screen(mc, r.privacy));
+        section(r, "inventory", () -> ClientCollector.inventory(mc, r.privacy));
         section(r, "stasis", () -> org.erisia.stasis.client.StasisReport.collect(mc));
-        section(r, "eln", () -> ElnReport.collect(mc));
+        section(r, "eln", () -> ElnReport.collect(mc, r.privacy));
         try {
             r.f3 = ClientCollector.f3(mc);
         } catch (Throwable t) {
             if (t instanceof VirtualMachineError v) throw v;
             r.errors.add("f3: " + t);
         }
-        // (the log carries every chat line too: kept only when all chat may go, review of 2026-11-09)
-        r.logChat = ReportConfig.includeChat() && !ReportConfig.chatSystemOnly();
-        if (ReportConfig.includeChat()) {
-            try {
-                r.chat = ClientCollector.chat(mc, ReportConfig.chatSystemOnly());
-                r.chatIncluded = true;
-            } catch (Throwable t) {
-                if (t instanceof VirtualMachineError v) throw v;
-                r.errors.add("chat: " + t);
-            }
+        try {
+            r.chat = ClientCollector.chat(mc);
+        } catch (Throwable t) {
+            if (t instanceof VirtualMachineError v) throw v;
+            r.errors.add("chat: " + t);
         }
         // 3. the server's view
         try {
@@ -273,13 +274,9 @@ public final class BugReport {
                 r.serverStatus = "rate_limited (one server query per 10 s)";
             else if (conn != null && conn.hasChannel(StasisNet.ReportQuery.TYPE)) {
                 lastQuery = Util.getMillis();
-                Optional<net.minecraft.core.BlockPos> look = Optional.empty();
-                byte face = -1;
-                if (mc.hitResult instanceof BlockHitResult bh && mc.hitResult.getType() == HitResult.Type.BLOCK) {
-                    look = Optional.of(bh.getBlockPos());
-                    face = (byte) bh.getDirection().get3DDataValue();
-                }
-                ClientPacketDistributor.sendToServer(new StasisNet.ReportQuery(r.nonce, look, face));
+                Optional<net.minecraft.core.BlockPos> look = mc.hitResult instanceof BlockHitResult bh && mc.hitResult.getType() == HitResult.Type.BLOCK
+                    ? Optional.of(bh.getBlockPos()) : Optional.empty();
+                ClientPacketDistributor.sendToServer(new StasisNet.ReportQuery(r.nonce, look));
                 r.serverStatus = "pending";
             } else r.serverStatus = "no_channel";
         } catch (Throwable t) {
@@ -405,17 +402,18 @@ public final class BugReport {
         o.add("server", server);
         o.addProperty("screenshot", r.shotNote);
         if (r.note != null) o.addProperty("player_note", r.note.length() > NoteScreen.MAX ? r.note.substring(0, NoteScreen.MAX) : r.note);
-        o.addProperty("chat_included", r.chatIncluded);
         o.add("errors", r.errors);
         // redact every string in the report (mod-provided strings are untrusted too), then the texts
         Redactor red = r.redactor;
-        String json = GSON.toJson(redact(o, red));
+        ReportPrivacy pv = r.privacy;
+        JsonElement clean = redact(o, red);
+        if (r.note != null) r.sentNote = pv.scrub(clean.getAsJsonObject().get("player_note").getAsString());
+        String elnHost = server instanceof JsonObject s && s.get("eln_upload") instanceof JsonPrimitive h ? h.getAsString() : null;
         String f3 = r.f3 == null ? null : red.redact(r.f3);
         String chat = r.chat == null ? null : red.redact(r.chat);
         boolean shotOk = r.shot == 1;
         r.shotIncluded = shotOk;
         String serverStatus = status;
-        boolean logChat = r.logChat;
         Path gameDir = mc.gameDirectory.toPath();
         Util.ioPool().execute(() -> {
             Path zip = null;
@@ -423,26 +421,29 @@ public final class BugReport {
             Throwable err = null;
             try {
                 Map<String, byte[]> e = Packager.entries();
-                e.put("report.json", json.getBytes(StandardCharsets.UTF_8));
-                if (f3 != null) e.put("f3.txt", f3.getBytes(StandardCharsets.UTF_8));
+                e.put("report.json", GSON.toJson(pv.scrub(clean)).getBytes(StandardCharsets.UTF_8));
+                ReportPrivacy.put(e, "f3.txt", f3, pv);
                 try {
-                    e.put("log.txt", Packager.log(gameDir, red, logChat).getBytes(StandardCharsets.UTF_8));
+                    ReportPrivacy.put(e, "log.txt", Packager.log(gameDir, red), pv);
                 } catch (Exception ex) {
                     e.put("log.txt", ("(could not read the log: " + ex + ")\n").getBytes(StandardCharsets.UTF_8));
                 }
-                if (chat != null) e.put("chat.txt", chat.getBytes(StandardCharsets.UTF_8));
+                ReportPrivacy.put(e, "chat.txt", chat, pv);
                 try {
-                    String crash = Packager.crash(gameDir, SESSION_START, red);
-                    if (crash != null) e.put("crash.txt", crash.getBytes(StandardCharsets.UTF_8));
+                    ReportPrivacy.put(e, "crash.txt", Packager.crash(gameDir, SESSION_START, red), pv);
                 } catch (Exception ex) {
                     // (no crash report then)
                 }
                 Path shot = shotOk ? r.tmp.resolve("screenshot.png") : null;
                 Path z = Packager.zip(r.root, r.id, e, shot);
-                // over 8 MB (Discord's limit is 10): the screenshot at half size, twice at most
-                for (int i = 0; i < 2 && shot != null && Files.size(z) > Packager.ZIP_MAX; i++) {
+                // over what the service takes: the screenshot at half size, twice at most, then none
+                for (int i = 0; i < 2 && shot != null && Files.size(z) > ReportZip.MAX_ZIP; i++) {
                     halve(shot);
                     z = Packager.zip(r.root, r.id, e, shot);
+                }
+                if (shot != null && Files.size(z) > ReportZip.MAX_ZIP) {
+                    r.shotIncluded = false;
+                    z = Packager.zip(r.root, r.id, e, null);
                 }
                 zip = Packager.publish(r.root, z);
                 warn = Packager.retain(r.root);
@@ -454,7 +455,7 @@ public final class BugReport {
             Path fz = zip;
             String fw = warn;
             Throwable fe = err;
-            mc.execute(() -> done(mc, r, fz, fw, fe, serverStatus));
+            mc.execute(() -> done(mc, r, fz, fw, fe, serverStatus, elnHost));
         });
     }
 
@@ -474,7 +475,7 @@ public final class BugReport {
 
     // ---- done
 
-    static void done(Minecraft mc, Report r, Path zip, String warn, Throwable err, String serverStatus) {
+    static void done(Minecraft mc, Report r, Path zip, String warn, Throwable err, String serverStatus, String elnHost) {
         if (cur == r) cur = null;
         cooldownUntil = Util.getMillis() + COOLDOWN_MS;
         if (err != null || zip == null) {
@@ -483,19 +484,13 @@ public final class BugReport {
             return;
         }
         StasisDelvers.LOG.info("Bug report saved: {}", zip.getFileName());
-        String name = zip.getFileName().toString();
-        MutableComponent file = Component.literal(name).withStyle(ChatFormatting.UNDERLINE)
-            .withStyle(s -> s.withClickEvent(new ClickEvent.OpenFile(zip.toAbsolutePath())));
-        MutableComponent folder = Component.literal("(open folder)").withStyle(ChatFormatting.UNDERLINE)
-            .withStyle(s -> s.withClickEvent(new ClickEvent.OpenFile(Packager.pending(r.root).toAbsolutePath())));
-        MutableComponent sent = Component.literal("/bugreport sent").withStyle(ChatFormatting.UNDERLINE)
-            .withStyle(s -> s.withClickEvent(new ClickEvent.SuggestCommand("/bugreport sent " + name)));
-        String parts = (r.shotIncluded ? "screenshot, " : "") + "game log tail, " + (r.chatIncluded ? "last 50 chat lines, " : "") + "inventory";
-        MutableComponent msg = Component.literal("Bug report saved: ").append(file).append(" ").append(folder)
-            .append(Component.literal(" - includes " + parts + "."));
-        if (!"ok".equals(serverStatus)) msg.append(Component.literal(" (no server info: " + serverStatusText(serverStatus) + ")").withStyle(ChatFormatting.GRAY));
-        say(mc, msg);
-        say(mc, Component.literal("Please post it in the Discord bug channel, then run ").append(sent).append(Component.literal(".")));
+        try {
+            ReportUpload.offer(mc, r, zip, elnHost);
+        } catch (IOException | RuntimeException e) {
+            StasisDelvers.LOG.warn("Bug report {}: no upload offered", r.id, e);
+            say(mc, Component.literal("Bug report saved: " + zip.getFileName()));
+        }
+        if (!"ok".equals(serverStatus)) say(mc, Component.literal("No server info in it: " + serverStatusText(serverStatus) + ".").withStyle(ChatFormatting.GRAY));
         if (warn != null) say(mc, Component.literal(warn).withStyle(ChatFormatting.YELLOW));
     }
 
@@ -525,10 +520,29 @@ public final class BugReport {
         }
     }
 
-    // ---- /bugreport sent <name|all>, /bugreport list
+    static String version() {
+        return String.valueOf(ClientCollector.modVersion(StasisDelvers.MODID));
+    }
+
+    // ---- /bugreport send [name], /bugreport sent <name|all>, /bugreport list
+
+    private static int send(CommandSourceStack src, String which) {
+        String why = ReportUpload.send(Minecraft.getInstance(), which);
+        if (why == null) return 1;
+        src.sendFailure(Component.literal(why));
+        return 0;
+    }
 
     static void registerCommand(RegisterClientCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("bugreport")
+            .then(Commands.literal("send")
+                .executes(c -> send(c.getSource(), null))
+                .then(Commands.argument("name", StringArgumentType.greedyString())
+                    .suggests((c, b) -> {
+                        for (String n : Packager.pendingNames(root())) b.suggest(n);
+                        return b.buildFuture();
+                    })
+                    .executes(c -> send(c.getSource(), StringArgumentType.getString(c, "name").strip()))))
             .then(Commands.literal("sent")
                 .executes(c -> sent(c.getSource(), "all"))
                 .then(Commands.argument("name", StringArgumentType.greedyString())

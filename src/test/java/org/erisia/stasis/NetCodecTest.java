@@ -122,12 +122,16 @@ class NetCodecTest {
     }
 
     @Property(tries = 300)
-    void reportPayloadsRoundTrip(@ForAll int nonce, @ForAll("positions") BlockPos look, @ForAll boolean hasLook, @ForAll byte face,
+    void reportPayloadsRoundTrip(@ForAll int nonce, @ForAll("positions") BlockPos look, @ForAll boolean hasLook,
                                  @ForAll @Size(max = 2000) String json) {
-        var q = new StasisNet.ReportQuery(nonce, hasLook ? Optional.of(look) : Optional.empty(), face);
+        var q = new StasisNet.ReportQuery(nonce, hasLook ? Optional.of(look) : Optional.empty());
         assertEquals(q, trip(StasisNet.ReportQuery.CODEC, q));
         var s = new StasisNet.ReportState(nonce, json);
         assertEquals(s, trip(StasisNet.ReportState.CODEC, s));
+        var send = new StasisNet.ReportSend(nonce, "0123456789abcdef0123456789abcdef", json.substring(0, Math.min(500, json.length())));
+        assertEquals(send, trip(StasisNet.ReportSend.CODEC, send));
+        var part = new StasisNet.ReportPart("ELN-7K3FQ2X9", "");
+        assertEquals(part, trip(StasisNet.ReportPart.CODEC, part));
     }
 
     @Example

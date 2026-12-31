@@ -9,8 +9,8 @@ public final class ReportConfig {
     }
 
     public static final ModConfigSpec SPEC;
-    static final ModConfigSpec.BooleanValue INCLUDE_CHAT;
-    static final ModConfigSpec.BooleanValue CHAT_SYSTEM_ONLY;
+    static final String DEFAULT_URL = "https://bugs.brage.info/v1/report/stasis";
+    static final ModConfigSpec.ConfigValue<String> UPLOAD_URL;
     static final ModConfigSpec.BooleanValue INCLUDE_POST_DATA;
     static final ModConfigSpec.IntValue DISTANT_RIFTS;
     static final ModConfigSpec.ConfigValue<String> POST_DATA_PATH;
@@ -18,12 +18,8 @@ public final class ReportConfig {
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         b.push("bugReport");
-        INCLUDE_CHAT = b.comment("Bug reports (F7) include the last 50 chat lines, and the game log keeps its chat lines. They can hold",
-                "other players' messages, whispers too. Off: no chat anywhere in the report.")
-            .define("includeChat", true);
-        CHAT_SYSTEM_ONLY = b.comment("With includeChat: only system lines (server and client messages), no player chat. The game log's chat",
-                "lines are left out then (the log can't tell system lines from player chat).")
-            .define("chatSystemOnly", false);
+        UPLOAD_URL = b.comment("Where the bug report key's [Send] uploads a report (https). Empty: reports are only saved, for you to post yourself.")
+            .define("url", DEFAULT_URL);
         INCLUDE_POST_DATA = b.comment("Bug reports include a summary of the stasis effect's per-frame data (small).")
             .define("includePostData", true);
         b.pop();
@@ -47,12 +43,13 @@ public final class ReportConfig {
         return "ubo".equals(v) || "texture".equals(v);
     }
 
-    static boolean includeChat() {
-        return get(INCLUDE_CHAT, true);
-    }
-
-    static boolean chatSystemOnly() {
-        return get(CHAT_SYSTEM_ONLY, false);
+    /** Where a report goes when the player presses Send ("": nowhere). */
+    static String uploadUrl() {
+        try {
+            return SPEC.isLoaded() ? UPLOAD_URL.get() : DEFAULT_URL;
+        } catch (RuntimeException e) {
+            return DEFAULT_URL;
+        }
     }
 
     public static boolean includePostData() {

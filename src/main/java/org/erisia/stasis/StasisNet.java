@@ -275,12 +275,12 @@ public final class StasisNet {
     // pressed (client/report/BugReport); the server answers with a JSON string (ReportResponder). Optional channels:
     // a client or server without them still connects, and the report says "no_channel".
 
-    /** look: the block the player looks at (honoured within 8 blocks); face: its Direction ordinal, -1 if none. */
-    public record ReportQuery(int nonce, java.util.Optional<net.minecraft.core.BlockPos> look, byte face) implements CustomPacketPayload {
+    /** look: the block the player looks at (honoured within 8 blocks). */
+    public record ReportQuery(int nonce, java.util.Optional<net.minecraft.core.BlockPos> look) implements CustomPacketPayload {
         public static final Type<ReportQuery> TYPE = new Type<>(Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "report_query"));
         public static final StreamCodec<RegistryFriendlyByteBuf, ReportQuery> CODEC = StreamCodec.composite(
             ByteBufCodecs.INT, ReportQuery::nonce, net.minecraft.core.BlockPos.STREAM_CODEC.apply(ByteBufCodecs::optional), ReportQuery::look,
-            ByteBufCodecs.BYTE, ReportQuery::face, ReportQuery::new);
+            ReportQuery::new);
 
         @Override
         public Type<ReportQuery> type() {
@@ -300,6 +300,39 @@ public final class StasisNet {
             return TYPE;
         }
     }
+
+    /** The player pressed Send: the server is to send EA's part of report nonce, with the report's code (link, 32 hex
+     *  digits) and what the player wrote. */
+    public record ReportSend(int nonce, String link, String note) implements CustomPacketPayload {
+        /** How long after its F7 a report's EA part can still be sent. */
+        public static final long WITHIN_MS = 600_000;
+        public static final int NOTE_MAX = 1000;
+        public static final Type<ReportSend> TYPE = new Type<>(Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "report_send"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ReportSend> CODEC = StreamCodec.composite(
+            ByteBufCodecs.INT, ReportSend::nonce, ByteBufCodecs.stringUtf8(32), ReportSend::link, ByteBufCodecs.stringUtf8(NOTE_MAX), ReportSend::note, ReportSend::new);
+
+        @Override
+        public Type<ReportSend> type() {
+            return TYPE;
+        }
+    }
+
+    /** What became of it: the ID EA's part got, or ("") why there is none. */
+    public record ReportPart(String id, String problem) implements CustomPacketPayload {
+        public static final int TEXT_MAX = 256;
+        public static final Type<ReportPart> TYPE = new Type<>(Identifier.fromNamespaceAndPath(StasisDelvers.MODID, "report_part"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ReportPart> CODEC = StreamCodec.composite(
+            ByteBufCodecs.stringUtf8(TEXT_MAX), ReportPart::id, ByteBufCodecs.stringUtf8(TEXT_MAX), ReportPart::problem, ReportPart::new);
+
+        @Override
+        public Type<ReportPart> type() {
+            return TYPE;
+        }
+    }
+
+    /** Client: where the answers to ReportSend go (client/report/ReportUpload). */
+    public static volatile java.util.function.Consumer<ReportPart> reportPartSink = s -> {
+    };
 
     /** Client: where report replies go (client/report/BugReport). */
     public static volatile java.util.function.Consumer<ReportState> reportSink = s -> {
@@ -617,6 +650,10 @@ public final class StasisNet {
                 }
             });
             opt.playToClient(ReportState.TYPE, ReportState.CODEC, (p, ctx) -> reportSink.accept(p));
+            opt.playToServer(ReportSend.TYPE, ReportSend.CODEC, (p, ctx) -> {
+                if (ctx.player() instanceof ServerPlayer sp) ReportResponder.sendEln(sp, p);
+            });
+            opt.playToClient(ReportPart.TYPE, ReportPart.CODEC, (p, ctx) -> reportPartSink.accept(p));
             // GPU profile uploads: optional too, so the version stays (as it did for the report channels, 79d6c89)
             opt.playToServer(ProfileChunk.TYPE, ProfileChunk.CODEC, (p, ctx) -> {
                 if (ctx.player() instanceof ServerPlayer sp) {

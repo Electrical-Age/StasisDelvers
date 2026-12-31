@@ -16,7 +16,6 @@ import net.minecraft.world.phys.Vec3;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
@@ -37,6 +36,12 @@ public final class ReportResponder {
     static final double FIELD_RANGE = 512;
     private static final Map<UUID, Long> LAST = new ConcurrentHashMap<>();
 
+    /** Where each player's newest report was made. */
+    private record Place(int nonce, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, BlockPos pos, long at) {
+    }
+
+    private static final Map<UUID, Place> PLACES = new ConcurrentHashMap<>();
+
     /** The JSON answer, or null when rate limited (1 query per player per 10 s). */
     public static String answer(ServerPlayer sp, StasisNet.ReportQuery q) {
         long now = System.currentTimeMillis();
@@ -47,7 +52,9 @@ public final class ReportResponder {
         ServerLevel level = sp.level();
         BlockPos look = q.look().filter(p -> sp.getEyePosition().distanceToSqr(Vec3.atCenterOf(p)) <= LOOK_RANGE * LOOK_RANGE
             && level.isLoaded(p)).orElse(null);
-        net.minecraft.core.Direction face = q.face() >= 0 && q.face() < 6 ? net.minecraft.core.Direction.from3DDataValue(q.face()) : null;
+        // (where EA's part would be about, should the player press Send)
+        Place at = new Place(q.nonce(), level.dimension(), look == null ? sp.blockPosition() : look, now);
+        PLACES.put(sp.getUUID(), at);
 
         JsonObject o = new JsonObject();
         o.addProperty("status", "ok");
@@ -58,13 +65,15 @@ public final class ReportResponder {
         section(o, "fields", () -> fields(level, sp));
         section(o, "towers", () -> towers(sp));
         if (q.look().isPresent() && look == null) o.addProperty("look_refused", "out of range or not loaded");
-        if (look != null) {
-            o.addProperty("look", look.toShortString());
-            section(o, "eln", () -> eln(level, look, face));
-        }
+        if (look != null) o.addProperty("look", look.toShortString());
+        // null: no EA part. Else its host, for the player to agree to
+        section(o, "eln_upload", () -> {
+            String host = mods.eln.bugreport.BugReports.wouldSend(level, at.pos);
+            return host == null ? com.google.gson.JsonNull.INSTANCE : new com.google.gson.JsonPrimitive(host);
+        });
         // at most 64 KB: drop whole sections, the biggest first, never cut the JSON
         String s = GSON.toJson(o);
-        for (String drop : new String[]{"eln", "towers", "fields", "world", "statue"}) {
+        for (String drop : new String[]{"towers", "fields", "world", "statue"}) {
             if (s.getBytes(StandardCharsets.UTF_8).length <= StasisNet.ReportState.REPORT_MAX - 256) break;
             if (!o.has(drop)) continue;
             JsonObject d = new JsonObject();
@@ -76,6 +85,21 @@ public final class ReportResponder {
         if (s.getBytes(StandardCharsets.UTF_8).length > StasisNet.ReportState.REPORT_MAX - 256)
             s = "{\"status\":\"ok\",\"error\":\"reply over 64 KB\"}";
         return s;
+    }
+
+    /** The player agreed to the upload: EA gathers and sends its part, under its own limits (/eln bugreport's). Once a report. */
+    static void sendEln(ServerPlayer sp, StasisNet.ReportSend p) {
+        Place at = PLACES.get(sp.getUUID());
+        if (!p.link().matches("[0-9a-f]{32}")) return;
+        ServerLevel level = at == null ? null : sp.level().getServer().getLevel(at.dimension);
+        if (level == null || at.nonce != p.nonce() || System.currentTimeMillis() - at.at > StasisNet.ReportSend.WITHIN_MS
+            || !Stasis.loaded(level, at.pos.getX(), at.pos.getZ())) {
+            StasisNet.send(sp, new StasisNet.ReportPart("", "it's too long since you made it, or they're too far away"));
+            return;
+        }
+        PLACES.remove(sp.getUUID());
+        mods.eln.bugreport.BugReports.sendWith(sp, level, at.pos, p.note(), p.link(), r ->
+            StasisNet.send(sp, new StasisNet.ReportPart(r.id() == null ? "" : r.id(), r.problem() == null ? "" : r.problem())));
     }
 
     static void section(JsonObject o, String name, Supplier<JsonElement> s) {
@@ -272,73 +296,5 @@ public final class ReportResponder {
             o.addProperty(name, v.get(i));
         }
         return o;
-    }
-
-    static JsonObject eln(ServerLevel level, BlockPos look, net.minecraft.core.Direction face) {
-        JsonObject o = new JsonObject();
-        var coord = new mods.eln.misc.Coordonate(look, level);
-        mods.eln.node.NodeBase node = mods.eln.node.NodeManager.instance == null ? null : mods.eln.node.NodeManager.instance.getNodeFromCoordonate(coord);
-        if (node == null && mods.eln.Eln.ghostManager != null) {
-            var ghost = mods.eln.Eln.ghostManager.getGhost(coord);
-            if (ghost != null && ghost.getObservatorCoordonate() != null) {
-                BlockPos base = ghost.getObservatorCoordonate().pos();
-                o.addProperty("ghost_of", base.toShortString());
-                node = mods.eln.node.NodeManager.instance.getNodeFromCoordonate(new mods.eln.misc.Coordonate(base, level));
-            }
-        }
-        if (node == null) {
-            o.addProperty("node", (String) null);
-            return o;
-        }
-        o.addProperty("node", node.getClass().getName());
-        o.addProperty("added", node.isAdded());
-        if (node instanceof mods.eln.node.Node n) o.addProperty("light", n.getLightValue());
-        mods.eln.misc.Direction ef = face == null ? null : mods.eln.misc.Direction.fromEnumFacing(face);
-        if (node instanceof mods.eln.node.transparent.TransparentNode tn && tn.element != null) {
-            JsonObject e = new JsonObject();
-            e.addProperty("class", tn.element.getClass().getName());
-            e.add("waila", waila(tn.element.getWaila()));
-            if (ef != null) {
-                e.addProperty("multimeter", safe(() -> tn.element.multiMeterString(ef)));
-                e.addProperty("thermometer", safe(() -> tn.element.thermoMeterString(ef)));
-            }
-            try {
-                if (tn.getFluidHandler() instanceof mods.eln.fluid.ElementFluidHandler h)
-                    e.addProperty("tank", h.getFluidAmount() + " / " + h.getCapacity() + " mB of " + h.getFluid().getFluid());
-            } catch (RuntimeException ex) {
-                e.addProperty("tank_error", ex.toString());
-            }
-            o.add("transparent", e);
-        }
-        if (node instanceof mods.eln.node.six.SixNode six) {
-            JsonArray sides = new JsonArray();
-            for (var el : six.sideElementList) {
-                if (el == null) continue;
-                JsonObject e = new JsonObject();
-                e.addProperty("side", String.valueOf(el.side));
-                e.addProperty("class", el.getClass().getName());
-                e.add("waila", waila(el.getWaila()));
-                e.addProperty("multimeter", safe(el::multiMeterString));
-                e.addProperty("thermometer", safe(el::thermoMeterString));
-                sides.add(e);
-            }
-            o.add("six", sides);
-        }
-        return o;
-    }
-
-    static JsonElement waila(Map<String, String> m) {
-        JsonObject o = new JsonObject();
-        if (m == null) return o;
-        new TreeMap<>(m).forEach(o::addProperty);
-        return o;
-    }
-
-    static String safe(Supplier<String> s) {
-        try {
-            return s.get();
-        } catch (RuntimeException e) {
-            return "error: " + e;
-        }
     }
 }

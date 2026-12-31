@@ -22,21 +22,21 @@ final class ElnReport {
 
     static final int MAX_FIELDS = 64, MAX_STRING = 256;
 
-    static JsonObject collect(Minecraft mc) {
+    static JsonObject collect(Minecraft mc, ReportPrivacy pv) {
         JsonObject o = new JsonObject();
         o.addProperty("version", ClientCollector.modVersion("eln"));
         o.addProperty("client_node_entities", mods.eln.node.NodeBlockEntity.clientList.size());
         HitResult hit = mc.hitResult;
         if (hit instanceof BlockHitResult bh && hit.getType() == HitResult.Type.BLOCK) {
             BlockEntity be = mc.level.getBlockEntity(bh.getBlockPos());
-            if (be != null && be.getClass().getName().startsWith("mods.eln.")) o.add("look", look(be, bh));
+            if (be != null && be.getClass().getName().startsWith("mods.eln.")) o.add("look", look(be, bh, pv));
         }
         Screen s = mc.gui.screen();
-        if (s instanceof mods.eln.client.gui.ElnScreen es) o.add("gui", gui(es));
+        if (s instanceof mods.eln.client.gui.ElnScreen es) o.add("gui", gui(es, pv));
         return o;
     }
 
-    static JsonObject look(BlockEntity be, BlockHitResult bh) {
+    static JsonObject look(BlockEntity be, BlockHitResult bh, ReportPrivacy pv) {
         JsonObject o = new JsonObject();
         o.addProperty("class", be.getClass().getName());
         o.addProperty("hit_face", bh.getDirection().getName());
@@ -74,7 +74,7 @@ final class ElnReport {
                     f.addProperty("front", String.valueOf(r.front));
                     f.addProperty("burnt", r.burnt);
                     f.addProperty("connected_side", String.valueOf(r.connectedSide));
-                    f.add("values", values(r, mods.eln.node.six.SixNodeElementRender.class));
+                    f.add("values", values(r, mods.eln.node.six.SixNodeElementRender.class, pv));
                 }
                 faces.add(f);
             }
@@ -90,14 +90,14 @@ final class ElnReport {
                 o.addProperty("front", String.valueOf(r.front));
                 o.addProperty("grounded", r.grounded);
                 o.addProperty("burnt", r.burnt);
-                o.add("values", values(r, mods.eln.node.transparent.TransparentNodeElementRender.class));
+                o.add("values", values(r, mods.eln.node.transparent.TransparentNodeElementRender.class, pv));
             }
         }
         return o;
     }
 
     /** An open EA screen: its class and menu, and the render it reads from (a field holding one). */
-    static JsonObject gui(mods.eln.client.gui.ElnScreen s) {
+    static JsonObject gui(mods.eln.client.gui.ElnScreen s, ReportPrivacy pv) {
         JsonObject o = new JsonObject();
         o.addProperty("screen", s.getClass().getName());
         o.addProperty("menu", s.getMenu().getClass().getName());
@@ -122,7 +122,7 @@ final class ElnReport {
                     JsonObject r = new JsonObject();
                     r.addProperty("field", c.getSimpleName() + "." + f.getName());
                     r.addProperty("class", v.getClass().getName());
-                    r.add("values", values(v, stop));
+                    r.add("values", values(v, stop, pv));
                     renders.add(r);
                 }
             }
@@ -131,8 +131,9 @@ final class ElnReport {
         return o;
     }
 
-    /** Every non-static primitive, String or enum field of o's class, up to (not including) stop. */
-    static JsonObject values(Object o, Class<?> stop) {
+    /** Every non-static primitive, String or enum field of o's class, up to (not including) stop; texts as codes, for a
+     *  player may have typed them (a channel, a password). */
+    static JsonObject values(Object o, Class<?> stop, ReportPrivacy pv) {
         JsonObject out = new JsonObject();
         int n = 0;
         for (Class<?> c = o.getClass(); c != null && c != stop && c != Object.class; c = c.getSuperclass()) {
@@ -150,6 +151,7 @@ final class ElnReport {
                     String key = out.has(f.getName()) ? c.getSimpleName() + "." + f.getName() : f.getName();
                     if (v instanceof Number num) out.addProperty(key, num);
                     else if (v instanceof Boolean b) out.addProperty(key, b);
+                    else if (v instanceof String t2) out.addProperty(key, pv.text(t2));
                     else out.addProperty(key, v == null ? null : ClientCollector.cap(String.valueOf(v), MAX_STRING));
                 } catch (ReflectiveOperationException | RuntimeException e) {
                     out.addProperty(f.getName(), "error: " + e.getClass().getSimpleName());

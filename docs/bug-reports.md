@@ -7,8 +7,9 @@ The spec is `/var/lib/mclab/agent/notes/bugreport/SPEC.md`.
 - F7 ("Save bug report", key category `stasisdelvers:keys`) takes a screenshot, collects the client's state,
   asks the server for its view, and writes a redacted zip to `<game>/bugreports/pending/`. Shift+F7 asks for
   a one-line note first (`NoteScreen.java`).
-- Uploading is manual: the player posts the zip in Discord, then runs `/bugreport sent [name]` (a client
-  command; with no name, all pending reports), which moves it to `sent/`. `/bugreport list` shows what is pending.
+- Chat then says what is in it and offers **[Send]** (`ReportUpload.java`). Nothing leaves the PC before that. Not sent, the
+  zip stays in `pending/`; `/bugreport send [name]` sends it later, `/bugreport list` shows what is pending, and
+  `/bugreport sent [name]` moves one posted by hand to `sent/`.
 - One report at a time, with 5 s between reports (`COOLDOWN_MS`).
 
 ## Pipeline (`BugReport.java`)
@@ -26,20 +27,33 @@ The spec is `/var/lib/mclab/agent/notes/bugreport/SPEC.md`.
 4. Off-thread, `Packager.java` does the rest:
    - writes `report.json`, `f3.txt`, `log.txt` (head 200 lines + tail ≤ 3000 lines / 512 KiB, redacted),
      `chat.txt`, `crash.txt` (this session's crash report, if any), and the screenshot
-   - `log.txt` keeps its chat lines only when `includeChat` is on and `chatSystemOnly` off (`Packager.isChat`: the
-     client's `[CHAT]` lines, and the integrated server's `<name> text` lines in single player or on a LAN host).
-     Otherwise they are left out and a line says how many. All of them go under `chatSystemOnly`, because the log
-     can't tell system lines from player chat: disguised player chat (`/say`, `/msg` from the console, servers that
-     send chat unsigned) is logged as `[System] [CHAT]` too. `chat.txt` keeps the system lines (by `GuiMessageSource`).
+   - `log.txt` has no chat lines (`Packager.isChat`: the client's `[CHAT]` lines, and the integrated server's `<name> text`
+     lines in single player or on a LAN host); a line says how many were left out. `chat.txt` has the last 50 system lines
+     (by `GuiMessageSource`; Baughn 2026-12-31). What a bridge or `/say` relays counts as a system line.
    - zips them in `.tmp/` and publishes to `pending/`
-   - over `ZIP_MAX` = 8 MiB, halves the screenshot (at most twice)
-5. `done` says so in chat, with a click to open the folder.
+   - over EA's `ReportZip.MAX_ZIP` (7.5 MB; the service takes 8,000,000 bytes), halves the screenshot (at most twice), then
+     leaves it out
+5. `done` hands over to `ReportUpload.offer`.
+
+## Sending
+1. `/bugreport send` uploads the zip with EA's `Upload` to the client's own setting `bugReport.url` (default
+   `https://bugs.brage.info/v1/report/stasis`; empty: only saved). Never to an address a server names: that server could
+   collect logs and screenshots.
+2. The zip moves to `sent/`, with its ID in `<name>.receipt.txt`.
+3. Then `StasisNet.ReportSend` asks the server for EA's part: `ReportResponder.sendEln` calls EA's `BugReports.sendWith`, under
+   the limits of `/eln bugreport`. It is about the place F7 was pressed (kept on the server, `PLACES`), for 10 minutes, once.
+   `StasisNet.ReportPart` answers with its ID (`ELN-...`) or why there is none.
+- Both reports hold the same code: `link` in this `report.json`, `with` in EA's.
+- EA's part doesn't pass through the client: it has coordinates of whole networks, other players' machines among them.
+- The server's answer to F7 says where that part would go (`eln_upload`; null: no machines near, or uploads are off), so
+  that the message before Send can say so. Without an answer there is no EA part.
+
 - Retention (`Packager.retain`): `sent/` keeps `SENT_KEEP` = 10; `pending/` keeps ≤ `PENDING_MAX` = 20 files, and
   `pending/` + `sent/` combined stay ≤ 100 MiB (evicting oldest `sent/` first, then oldest `pending/`).
 
 ## Server side (`src/main/java/org/erisia/stasis/ReportResponder.java`)
 - `answer(player, query)` runs on the server thread and returns JSON sections: server, player, statue, world,
-  fields, towers, and eln (nodes around the looked-at block).
+  fields, towers, and `eln_upload`. EA's machines themselves are in EA's part.
 - Rate limit: one per 10 s per UUID (`LAST`, `MIN_INTERVAL_MS`). The look position is honoured within 8 blocks.
 - The answer is capped at `ReportState.REPORT_MAX - 256`; sections are dropped until it fits.
 
@@ -57,12 +71,16 @@ The spec is `/var/lib/mclab/agent/notes/bugreport/SPEC.md`.
   address and `user.name`.
 
 ## Config
-- Client config `stasisdelvers-client.toml` (`ReportConfig.java`, registered in `StasisClient`): `includeChat`,
-  `chatSystemOnly`, `includePostData`.
+- Client config `stasisdelvers-client.toml` (`ReportConfig.java`, registered in `StasisClient`): `url`, `includePostData`.
+
+## What players wrote (`ReportPrivacy.java`)
+EA's `Privacy` with Stasis's own item data kept. Saved data (inventory, the block entity or entity looked at, texts in an open
+EA screen) loses signs, books, names and container contents. Other players' names (those online, a statue's owner, names given
+to what is looked at) are replaced in every text of the zip. The reporter's own name stays; the message before Send says so.
 
 ## Invariants and tests
-- No chat in `log.txt` unless the player allows all chat: `PackagerTest` (review of 2026-11-09: the log carried it
-  with `includeChat` off).
+- No chat in `log.txt`: `PackagerTest` (review of 2026-11-09).
+- No text a player wrote in saved data, no other player's name: `ReportPrivacyTest`, EA's `PrivacyTest`.
 - No private path, IP or user name leaves unredacted. Redacting twice changes nothing.
   - `src/test/java/org/erisia/stasis/client/report/RedactorTest.java`: `noPrivateNameSurvives`,
     `redactingTwiceChangesNothing`, `theUserNameNeverSurvives`, `knownLeaks` (regressions), and
@@ -73,8 +91,9 @@ The spec is `/var/lib/mclab/agent/notes/bugreport/SPEC.md`.
 - A failing collector never breaks the report: each `section(...)` is caught on its own, on both sides.
 
 ## Gotchas
-- `ReportResponder.LAST` is never pruned (one entry per UUID that ever reported). That is small, but unbounded.
+- `ReportResponder.LAST` and `PLACES` are never pruned (one entry per UUID that ever reported). That is small, but unbounded.
 - The client's report payloads are optional channels. Against a server without them the report still
   completes, with `server: no_channel`.
-- Anything new written into a report must go through `redact` (JSON) or `Redactor.redact` (text). The log and
+- Anything new written into a report must go through `redact` (JSON) or `Redactor.redact` (text), and saved data through
+  `ReportPrivacy.tag` first. The log and
   crash text are redacted in `Packager`.

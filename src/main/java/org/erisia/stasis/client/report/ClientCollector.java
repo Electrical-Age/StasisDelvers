@@ -3,7 +3,6 @@ package org.erisia.stasis.client.report;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.mojang.serialization.JsonOps;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
@@ -286,7 +285,7 @@ public final class ClientCollector {
 
     // ---- 1.2 looked-at target
 
-    static JsonObject look(Minecraft mc) {
+    static JsonObject look(Minecraft mc, ReportPrivacy pv) {
         ClientLevel level = mc.level;
         HitResult hit = mc.hitResult;
         JsonObject o = new JsonObject();
@@ -312,19 +311,20 @@ public final class ClientCollector {
                 b.addProperty("type", String.valueOf(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType())));
                 b.addProperty("class", be.getClass().getName());
                 try {
-                    b.addProperty("snbt", cap(be.saveWithoutMetadata(level.registryAccess()).toString(), SNBT_CAP));
+                    b.addProperty("snbt", cap(pv.tag(be.saveWithoutMetadata(level.registryAccess())).toString(), SNBT_CAP));
                 } catch (RuntimeException e) {
                     b.addProperty("snbt_error", e.toString());
                 }
+                if (be instanceof net.minecraft.world.Nameable n && n.getCustomName() != null) pv.name(n.getCustomName().getString());
                 o.add("block_entity", b);
             }
         } else if (hit instanceof EntityHitResult eh) {
             o.addProperty("type", "entity");
-            o.add("entity", entity(mc, eh.getEntity()));
+            o.add("entity", entity(mc, eh.getEntity(), pv));
         } else {
             o.addProperty("type", "miss");
         }
-        if (!o.has("entity") && mc.crosshairPickEntity != null) o.add("crosshair_entity", entity(mc, mc.crosshairPickEntity));
+        if (!o.has("entity") && mc.crosshairPickEntity != null) o.add("crosshair_entity", entity(mc, mc.crosshairPickEntity, pv));
         Entity cam = mc.getCameraEntity();
         if (cam != null) {
             HitResult fl = cam.pick(20.0, 0f, true);
@@ -341,18 +341,22 @@ public final class ClientCollector {
         return o;
     }
 
-    static JsonObject entity(Minecraft mc, Entity e) {
+    static JsonObject entity(Minecraft mc, Entity e, ReportPrivacy pv) {
         JsonObject o = new JsonObject();
         o.addProperty("type", String.valueOf(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType())));
         o.addProperty("uuid", e.getUUID().toString());
         o.add("pos", vec(e.position()));
-        if (e.getCustomName() != null) o.addProperty("custom_name", e.getCustomName().getString());
+        if (e.getCustomName() != null) {
+            pv.name(e.getCustomName().getString());   // (the report loses it everywhere: BugReport.finish)
+            o.addProperty("custom_name", e.getCustomName().getString());
+        }
         o.addProperty("string", e.toString());
         if (e instanceof LivingEntity le) {
             o.addProperty("health", le.getHealth());
             o.addProperty("max_health", le.getMaxHealth());
         }
         if (e instanceof org.erisia.stasis.Statue s) {
+            pv.name(s.syncedOwnerName());
             o.addProperty("statue_owner_name", s.syncedOwnerName());
             o.addProperty("statue_owner_id", s.syncedOwnerId());
         }
@@ -361,7 +365,7 @@ public final class ClientCollector {
             try {
                 TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, mc.level.registryAccess());
                 e.saveWithoutId(out);
-                o.addProperty("snbt", cap(out.buildResult().toString(), SNBT_CAP));
+                o.addProperty("snbt", cap(pv.tag(out.buildResult()).toString(), SNBT_CAP));
             } catch (RuntimeException ex) {
                 o.addProperty("snbt_error", ex.toString());
             }
@@ -371,7 +375,7 @@ public final class ClientCollector {
 
     // ---- 1.9 open screen
 
-    static JsonObject screen(Minecraft mc) {
+    static JsonObject screen(Minecraft mc, ReportPrivacy pv) {
         Screen s = mc.gui.screen();
         JsonObject o = new JsonObject();
         if (s == null) {
@@ -379,6 +383,9 @@ public final class ClientCollector {
             return o;
         }
         o.addProperty("class", s.getClass().getName());
+        // (a vanilla container's title that isn't the game's own words is what somebody named it)
+        if (s instanceof AbstractContainerScreen<?> && s.getClass().getName().startsWith("net.minecraft.") && !(s.getTitle().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents))
+            pv.name(s.getTitle().getString());
         o.addProperty("title", s.getTitle().getString());
         if (s instanceof AbstractContainerScreen<?> cs) {
             var menu = cs.getMenu();
@@ -395,7 +402,7 @@ public final class ClientCollector {
 
     // ---- 1.8 inventory
 
-    static JsonObject inventory(Minecraft mc) {
+    static JsonObject inventory(Minecraft mc, ReportPrivacy pv) {
         LocalPlayer p = mc.player;
         Inventory inv = p.getInventory();
         JsonObject o = new JsonObject();
@@ -403,19 +410,19 @@ public final class ClientCollector {
         JsonArray items = new JsonArray();
         for (int i = 0; i < 36; i++) {
             ItemStack st = inv.getItem(i);
-            if (!st.isEmpty()) items.add(stack(mc, String.valueOf(i), st));
+            if (!st.isEmpty()) items.add(stack(mc, String.valueOf(i), st, pv));
         }
         o.add("items", items);
         JsonObject armor = new JsonObject();
         for (EquipmentSlot s : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.BODY}) {
             ItemStack st = p.getItemBySlot(s);
-            if (!st.isEmpty()) armor.add(s.getName(), stack(mc, s.getName(), st));
+            if (!st.isEmpty()) armor.add(s.getName(), stack(mc, s.getName(), st, pv));
         }
         o.add("armor", armor);
         ItemStack off = p.getItemBySlot(EquipmentSlot.OFFHAND);
-        if (!off.isEmpty()) o.add("offhand", stack(mc, "offhand", off));
+        if (!off.isEmpty()) o.add("offhand", stack(mc, "offhand", off, pv));
         ItemStack carried = p.containerMenu == null ? ItemStack.EMPTY : p.containerMenu.getCarried();
-        if (!carried.isEmpty()) o.add("carried", stack(mc, "carried", carried));
+        if (!carried.isEmpty()) o.add("carried", stack(mc, "carried", carried, pv));
         if (p.containerMenu != null && p.containerMenu != p.inventoryMenu) {
             JsonObject m = new JsonObject();
             m.addProperty("class", p.containerMenu.getClass().getName());
@@ -425,17 +432,18 @@ public final class ClientCollector {
         return o;
     }
 
-    static JsonObject stack(Minecraft mc, String slot, ItemStack st) {
+    /** An item without its name, pages and contents (ReportPrivacy). */
+    static JsonObject stack(Minecraft mc, String slot, ItemStack st, ReportPrivacy pv) {
         JsonObject o = new JsonObject();
         o.addProperty("slot", slot);
         o.addProperty("id", String.valueOf(BuiltInRegistries.ITEM.getKey(st.getItem())));
         o.addProperty("count", st.getCount());
         JsonElement comp;
         try {
-            comp = ItemStack.OPTIONAL_CODEC.encodeStart(mc.level.registryAccess().createSerializationContext(JsonOps.INSTANCE), st)
-                .getOrThrow(IllegalStateException::new);
+            comp = pv.json((net.minecraft.nbt.CompoundTag) ItemStack.OPTIONAL_CODEC.encodeStart(mc.level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), st)
+                .getOrThrow(IllegalStateException::new));
         } catch (RuntimeException e) {
-            comp = new com.google.gson.JsonPrimitive(String.valueOf(st.getComponentsPatch()));
+            comp = new com.google.gson.JsonPrimitive("error: " + e.getClass().getSimpleName());
         }
         String s = comp.toString();
         if (s.length() > STACK_CAP) {
@@ -503,13 +511,14 @@ public final class ClientCollector {
 
     // ---- 1.10 chat
 
-    static String chat(Minecraft mc, boolean systemOnly) {
+    /** The last system lines (Baughn 2026-12-31: no player chat; what a bridge or /say relays counts as a system line). */
+    static String chat(Minecraft mc) {
         List<GuiMessage> all = mc.gui.hud.getChat().allMessages;
         List<String> lines = new ArrayList<>();
-        // newest first: the first 50 (those we may include), written oldest first
+        // newest first: the first 50, written oldest first
         for (GuiMessage m : List.copyOf(all)) {
             if (lines.size() >= 50) break;
-            if (systemOnly && m.source() == GuiMessageSource.PLAYER) continue;
+            if (m.source() == GuiMessageSource.PLAYER) continue;
             lines.add("[" + m.source() + "] " + m.content().getString());
         }
         StringBuilder sb = new StringBuilder();
