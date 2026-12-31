@@ -26,4 +26,4 @@ Look: `client/StasisRigModel` (plain numbers: a mast on the front rack, standoff
 Known: who stands lower than the bike's own block (a path beside a bike on full blocks) has their feet under the field.
 A bike under more than 1.1 blocks of water can't run its engine, so in stopped land it stands still there until it is broken.
 
-Tests: `stasis_rig_on_a_quad_bike`, `stasis_rig_is_no_suit`, `stasis_rig_leaves_no_field_behind`, `stasis_rig_idle_where_time_runs`, `stasis_rig_covers_a_trailer`.
+Tests: `stasis_rig_on_a_quad_bike`, `stasis_rig_is_no_suit`, `stasis_rig_leaves_no_field_behind`, `stasis_rig_idle_where_time_runs`, `stasis_rig_covers_a_trailer`, `stasis_trailer_on_stopped_water`.

@@ -4948,6 +4948,19 @@ public final class StasisGameTests {
                 q.discard();
             };
         }, false, true));
+        CASES.put("stasis_trailer_on_stopped_water", new Spec(60, (h, c) -> {
+            ServerLevel level = h.getLevel();
+            for (int x = 3; x < 14; x++) for (int z = 1; z < 9; z++) level.setBlockAndUpdate(h.absolutePos(new BlockPos(x, 1, z)), Blocks.WATER.defaultBlockState());
+            BlockPos over = h.absolutePos(new BlockPos(8, 2, 4));
+            var t = mods.eln.registry.ElnRegistry.QUAD_BIKE_TRAILER_ENTITY.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            t.snapTo(over.getX() + 0.5, over.getY(), over.getZ() + 0.5, -90, 0);
+            level.addFreshEntity(t);
+            return () -> {
+                c.check("stopped", !Stasis.isRunning(level, over.below()), "");
+                c.check("a trailer stands on stopped water, as a bike does", t.standing() && Math.abs(t.getY() - over.getY()) < 0.01, t.getY() - over.getY() + " " + t.standing());
+                t.discard();
+            };
+        }, false, true));
         CASES.put("stasis_rig_idle_where_time_runs", new Spec(130, (h, c) -> {
             ServerLevel level = h.getLevel();
             var q = quadBike(h, new BlockPos(3, 2, 4), 1, true);
